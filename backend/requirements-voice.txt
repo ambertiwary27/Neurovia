@@ -1,0 +1,3 @@
+Flask>=3.0,<4
+# Optional provider (install a compatible Transformers/PyTorch build separately):
+# transformers>=4.45

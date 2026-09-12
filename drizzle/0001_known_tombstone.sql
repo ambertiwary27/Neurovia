@@ -1,0 +1,2 @@
+CREATE INDEX `idx_sessions_patient_completed` ON `activity_sessions` (`patient_email`,`completed_at`);--> statement-breakpoint
+CREATE INDEX `idx_reminders_patient_due` ON `reminders` (`patient_email`,`due_at`);
