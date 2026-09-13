@@ -177,11 +177,16 @@ async function handleGET(request: Request) {
   const rawDetails = patientEmail
     ? await env.DB.prepare("SELECT * FROM patient_details WHERE patient_email=?").bind(patientEmail).first<Record<string, unknown>>()
     : null;
+  const rawNotes = String(rawDetails?.caregiver_notes || "");
+  const extractedKey = rawNotes.match(/\[CALLMEBOT_KEY:(.*?)\]/)?.[1] ?? "";
+  const cleanedNotes = rawNotes.replace(/\[CALLMEBOT_KEY:.*?\]/g, "").trim();
+
   const patientDetails: PatientDetails | null = rawDetails
     ? {
         ...EMPTY_PATIENT_DETAILS,
         ...(rawDetails as unknown as PatientDetails),
-        callmebot_api_key: String(rawDetails.callmebot_api_key || (String(rawDetails.caregiver_notes || "").match(/\[CALLMEBOT_KEY:(.*?)\]/)?.[1] ?? "")),
+        caregiver_notes: cleanedNotes,
+        callmebot_api_key: String(rawDetails.callmebot_api_key || extractedKey),
       }
     : null;
   const familyRows = patientEmail ? await env.DB.prepare("SELECT id,name,relationship,notes FROM family_members WHERE patient_email=? ORDER BY id DESC").bind(patientEmail).all() : { results: [] };
@@ -658,8 +663,9 @@ async function handlePOST(request: Request) {
       helpInstructions: short("help_instructions", 1000),
     };
     const callmebotApiKey = short("callmebot_api_key", 80);
+    values.caregiverNotes = values.caregiverNotes.replace(/\[CALLMEBOT_KEY:.*?\]/g, "").trim();
     if (callmebotApiKey) {
-      values.caregiverNotes = `${values.caregiverNotes.replace(/\[CALLMEBOT_KEY:.*?\]/g, "").trim()} [CALLMEBOT_KEY:${callmebotApiKey}]`.trim().slice(0, 1000);
+      values.caregiverNotes = `${values.caregiverNotes} [CALLMEBOT_KEY:${callmebotApiKey}]`.trim().slice(0, 1000);
     }
     const preferredLanguage = ["en", "hi", "as", "bn", "kha", "mni", "nag"].includes(String(input.preferred_language))
       ? String(input.preferred_language)
@@ -689,9 +695,6 @@ async function handlePOST(request: Request) {
       values.favoriteMusic, values.dailyRoutine, values.comfortNotes, values.distressTriggers,
       values.caregiverNotes, values.helpInstructions, now, auth.user.email, patientEmail,
     ).run();
-    try {
-      await env.DB.prepare("UPDATE patient_details SET callmebot_api_key=? WHERE patient_email=?").bind(callmebotApiKey, patientEmail).run();
-    } catch {}
     await env.DB.prepare("UPDATE profiles SET preferred_language=?,updated_at=? WHERE email=?")
       .bind(preferredLanguage, now, patientEmail).run();
     return Response.json({ ok: true, updatedAt: now });
