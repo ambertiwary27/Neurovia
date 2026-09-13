@@ -2257,7 +2257,7 @@ function ModelDecisionTimeline({
                   <div className="decision-title-line">
                     <div>
                       <h3>{decision.activity}</h3>
-                      <time>{new Date(decision.completedAt).toLocaleString()}</time>
+                      <time>{decision.completedAt && !isNaN(new Date(decision.completedAt).getTime()) ? new Date(decision.completedAt).toLocaleString() : "Recently"}</time>
                     </div>
                     <span className={`decision-status ${decision.label}`}>{decision.title}</span>
                   </div>

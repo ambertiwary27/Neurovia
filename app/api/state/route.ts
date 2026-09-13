@@ -278,7 +278,45 @@ async function handleGET(request: Request) {
       modelPolicy: "Free and open models only",
     },
     cognitiveHistory,
-    aiDecisions: patientEmail ? (await env.DB.prepare("SELECT id,decision FROM ai_decisions WHERE patient_email=? ORDER BY created_at DESC LIMIT 30").bind(patientEmail).all<{id:number;decision:Record<string,unknown>}>()).results.map(row=>({...row.decision,id:Number(row.id)})) : aiDecisions,
+    aiDecisions: patientEmail
+      ? (
+          await env.DB.prepare(
+            "SELECT id,activity,decision,created_at FROM ai_decisions WHERE patient_email=? ORDER BY created_at DESC LIMIT 30",
+          )
+            .bind(patientEmail)
+            .all<{
+              id: number;
+              activity: string;
+              decision: string | Record<string, unknown>;
+              created_at: string;
+            }>()
+        ).results.map((row) => {
+          let parsed: Record<string, unknown> = {};
+          if (typeof row.decision === "string") {
+            try {
+              parsed = JSON.parse(row.decision) as Record<string, unknown>;
+            } catch {
+              parsed = {};
+            }
+          } else if (row.decision && typeof row.decision === "object") {
+            parsed = row.decision as Record<string, unknown>;
+          }
+          return {
+            id: Number(row.id),
+            activity: (parsed.activity as string) || row.activity || "Activity",
+            score: typeof parsed.score === "number" ? parsed.score : Number(parsed.score) || 0,
+            playedLevel: typeof parsed.playedLevel === "number" ? parsed.playedLevel : Number(parsed.playedLevel) || 1,
+            nextLevel: typeof parsed.nextLevel === "number" ? parsed.nextLevel : Number(parsed.nextLevel) || 1,
+            delta: typeof parsed.delta === "number" ? (parsed.delta as -1 | 0 | 1 | 2) : 0,
+            confidence: typeof parsed.confidence === "number" ? parsed.confidence : Number(parsed.confidence) || 70,
+            label: ((parsed.label as string) || "steady") as "lighter" | "steady" | "harder" | "challenge",
+            title: (parsed.title as string) || "Level kept steady",
+            reason: (parsed.reason as string) || "The current level is the best fit for consistent practice.",
+            completedAt: (parsed.completedAt as string) || row.created_at || new Date().toISOString(),
+            model: (parsed.model as string) || "Neurovia-RF-v1",
+          };
+        })
+      : aiDecisions,
     careLinks: (await env.DB.prepare("SELECT l.id,l.status,l.caregiver_id,p.display_name FROM caregiver_patient_links l JOIN profiles p ON p.email=l.caregiver_id WHERE l.patient_id=? ORDER BY l.id DESC").bind(auth.user.email).all()).results,
     notifications: notifications.results,
     family: familyRows.results,
@@ -625,7 +663,7 @@ async function handlePOST(request: Request) {
         "INSERT INTO game_progress (patient_email,activity,level,best_score,plays,updated_at) VALUES (?,?,?,?,1,?) ON CONFLICT(patient_email,activity) DO UPDATE SET level=excluded.level,best_score=MAX(game_progress.best_score,excluded.best_score),plays=game_progress.plays+1,updated_at=excluded.updated_at",
       ).bind(patientEmail, activity, nextLevel, score, now),
     ]);
-    await env.DB.prepare("INSERT INTO ai_decisions(patient_email,activity,decision,created_at) VALUES (?,?,?::jsonb,?)").bind(patientEmail,activity,JSON.stringify({...prediction,score,playedLevel,completedAt:now,title:prediction.delta>0?"Ready for a challenge":prediction.delta<0?"A gentler next game":"Keep practicing"}),now).run();
+    await env.DB.prepare("INSERT INTO ai_decisions(patient_email,activity,decision,created_at) VALUES (?,?,?::jsonb,?)").bind(patientEmail,activity,JSON.stringify({...prediction,activity,score,playedLevel,completedAt:now,title:prediction.delta>0?"Ready for a challenge":prediction.delta<0?"A gentler next game":"Keep practicing"}),now).run();
     return Response.json({
       ok: true,
       playedLevel,
