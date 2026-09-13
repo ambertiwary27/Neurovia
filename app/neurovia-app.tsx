@@ -6,11 +6,19 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  type ClinicalRiskReport,
+  type ClinicalRiskPeriod,
+  type RiskLevel,
+  type RiskTrend,
+  CLINICAL_DISCLAIMER,
+} from "@/lib/ml/clinical-risk";
 import {
   Activity,
   BarChart3,
@@ -178,6 +186,8 @@ type State = {
   family?: FamilyMember[];
   memories?: MemoryItem[];
   cognitiveHistory?: CognitivePoint[];
+  clinicalRisk?: ClinicalRiskReport;
+  clinicalRiskWeekly?: ClinicalRiskReport;
   ai?: {
     recommendation: GameRecommendation;
     modelPolicy: string;
@@ -1592,6 +1602,10 @@ function Patient({
       </>
       )}
       {view === "progress" && <>
+      <ClinicalRiskDashboard
+        report={state.clinicalRisk}
+        weeklyReport={state.clinicalRiskWeekly}
+      />
       <CognitiveDashboard
         history={state.cognitiveHistory || []}
         recommendation={state.ai?.recommendation}
@@ -1783,10 +1797,15 @@ function Caregiver({
       </section>
       </>}
       {view === "progress" && <>
+      <ClinicalRiskDashboard
+        report={state.clinicalRisk}
+        weeklyReport={state.clinicalRiskWeekly}
+        patientName={state.patient?.display_name?.split(" ")[0]}
+      />
       <CognitiveDashboard
         history={state.cognitiveHistory || []}
         recommendation={state.ai?.recommendation}
-        patientName={state.patient.display_name.split(" ")[0]}
+        patientName={state.patient ? state.patient.display_name.split(" ")[0] : undefined}
       />
       <ModelDecisionTimeline
         decisions={state.aiDecisions || []}
@@ -1868,11 +1887,34 @@ function CareTeamPanel({ state, role, t, save, reload }: { state: State; role: "
   const [doctorCode, setDoctorCode] = useState("");
   const [doctorSearch, setDoctorSearch] = useState("");
   const [patientEmail, setPatientEmail] = useState(state.doctorPatients?.[0]?.patient_email || "");
+  const [patientData, setPatientData] = useState<{ clinicalRisk?: ClinicalRiskReport; clinicalRiskWeekly?: ClinicalRiskReport } | null>(null);
   const [startsAt, setStartsAt] = useState("");
   const [mode, setMode] = useState("video");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (role !== "doctor" || !patientEmail) {
+      setPatientData(null);
+      return;
+    }
+    let cancel = false;
+    fetch(`/api/state?patientEmail=${encodeURIComponent(patientEmail)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancel && d) {
+          setPatientData({
+            clinicalRisk: d.clinicalRisk,
+            clinicalRiskWeekly: d.clinicalRiskWeekly,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancel = true;
+    };
+  }, [role, patientEmail]);
   const matchingDoctors = (state.doctorDirectory || []).filter((item) => `${item.display_name} ${item.specialty} ${item.city} ${item.state}`.toLowerCase().includes(doctorSearch.toLowerCase()));
   const canSchedule = role === "doctor" ? Boolean(patientEmail) : role === "caregiver" && Boolean(state.doctorLink);
   const submitAppointment = async () => {
@@ -1922,6 +1964,22 @@ function CareTeamPanel({ state, role, t, save, reload }: { state: State; role: "
       </article>) : <div className="empty compact"><CalendarDays /><p>{t.noAppointments}</p></div>}</div>
       <p className="call-privacy"><ShieldCheck /> Calls open in Jitsi Meet. Do not put patient names or medical details in meeting-room titles. A production clinical service should use a self-hosted or audited telehealth deployment.</p>
     </section>
+    {role === "doctor" && patientEmail && (
+      <section className="care-card doctor-clinical-review-card wide-card">
+        <div className="care-card-title">
+          <Brain />
+          <div>
+            <p className="eyebrow">Clinical Risk Review</p>
+            <h2>{state.doctorPatients?.find((p) => p.patient_email === patientEmail)?.display_name || "Patient"}’s Trajectory</h2>
+          </div>
+        </div>
+        <ClinicalRiskDashboard
+          report={patientData?.clinicalRisk || state.clinicalRisk}
+          weeklyReport={patientData?.clinicalRiskWeekly || state.clinicalRiskWeekly}
+          patientName={state.doctorPatients?.find((p) => p.patient_email === patientEmail)?.display_name}
+        />
+      </section>
+    )}
     {notice && <p className="care-notice" role="status">{notice}</p>}
   </div>;
 }
@@ -2115,6 +2173,428 @@ function DoctorProfileSheet({ open, setOpen, profile, displayName, save }: { ope
     <div className="profile-field-grid"><InfoField label="Medical registration number"><input required value={draft.registrationNumber} onChange={(e) => update("registrationNumber", e.target.value)} /></InfoField><InfoField label="ABDM HPR ID (recommended)"><input value={draft.hprId} onChange={(e) => update("hprId", e.target.value)} /></InfoField><InfoField label="Specialty"><input value={draft.specialty} onChange={(e) => update("specialty", e.target.value)} /></InfoField><InfoField label="Clinic / hospital"><input value={draft.clinicName} onChange={(e) => update("clinicName", e.target.value)} /></InfoField><InfoField label="City"><input value={draft.city} onChange={(e) => update("city", e.target.value)} /></InfoField><InfoField label="State"><input value={draft.state} onChange={(e) => update("state", e.target.value)} /></InfoField><InfoField label="Professional phone"><input value={draft.phone} onChange={(e) => update("phone", e.target.value)} /></InfoField><InfoTextarea label="About your practice" value={draft.bio} onChange={(value) => update("bio", value)} /></div>
     {profile?.doctor_code && <div className="doctor-code"><small>Your private connection code</small><strong>{profile.doctor_code}</strong></div>}{error && <p className="auth-error">{error}</p>}<button className="primary" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : "Save doctor profile"}</button>
   </form></div></SheetContent></Sheet>;
+}
+function ClinicalRiskDashboard({
+  report,
+  weeklyReport,
+  patientName,
+}: {
+  report?: ClinicalRiskReport;
+  weeklyReport?: ClinicalRiskReport;
+  patientName?: string;
+}) {
+  const [interval, setInterval] = useState<"monthly" | "weekly">("monthly");
+  const [activePeriodIndex, setActivePeriodIndex] = useState<number | null>(null);
+
+  const activeReport = interval === "weekly" ? (weeklyReport || report) : report;
+  const timeline = activeReport?.timeline || [];
+  const selectedPeriod =
+    activePeriodIndex !== null && timeline[activePeriodIndex]
+      ? timeline[activePeriodIndex]
+      : timeline.at(-1);
+
+  if (!activeReport || timeline.length === 0) {
+    return (
+      <section className="clinical-risk-dashboard" aria-labelledby="clinical-risk-title">
+        <div className="clinical-risk-head">
+          <div>
+            <p className="eyebrow"><ShieldCheck /> Clinically Informed AI Staging</p>
+            <h2 id="clinical-risk-title">
+              {patientName ? `${patientName}’s Cognitive-Risk Progression` : "Cognitive-Risk Progression Tracking"}
+            </h2>
+            <p>Longitudinal cognitive risk tracking based on clinical dementia staging benchmarks (OASIS-2 cohort &amp; CDR scale analogs).</p>
+          </div>
+        </div>
+        <div className="clinical-empty-card">
+          <Brain />
+          <div>
+            <h3>Baseline assessment in progress</h3>
+            <p>Play cognitive games to begin weekly and monthly longitudinal risk tracking. The AI model will compare performance periods to identify improving, stable, or declining trajectories.</p>
+          </div>
+        </div>
+        <div className="clinical-disclaimer-box" role="note">
+          <ShieldCheck />
+          <p>
+            <strong>Clinical Safety Notice:</strong> {CLINICAL_DISCLAIMER}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  const currentLevel = activeReport.currentLevel;
+  const currentTrend = activeReport.currentTrend;
+  const isImproving = currentTrend === "Improving / Risk Decreasing";
+  const isDeclining = currentTrend === "Declining / Risk Increasing";
+
+  const TrendIcon = isImproving ? TrendingDown : isDeclining ? TrendingUp : Minus;
+
+  const levelColorClass =
+    currentLevel === "Low Risk"
+      ? "risk-low"
+      : currentLevel === "Moderate Risk"
+      ? "risk-moderate"
+      : "risk-high";
+
+  const trendColorClass =
+    isImproving
+      ? "trend-improving"
+      : isDeclining
+      ? "trend-declining"
+      : "trend-stable";
+
+  const chartData = timeline.map((p, idx) => ({
+    period: p.period,
+    dateLabel: p.dateLabel,
+    riskScore: p.riskScore,
+    averageScore: p.averageScore,
+    memoryScore: p.memoryScore,
+    attentionScore: p.attentionScore,
+    riskLevel: p.riskLevel,
+    trend: p.trend,
+    trendDescription: p.trendDescription,
+    clinicalStage: p.clinicalStage,
+    sessionCount: p.sessionCount,
+    idx,
+  }));
+
+  return (
+    <section className="clinical-risk-dashboard" aria-labelledby="clinical-risk-title">
+      <div className="clinical-risk-head">
+        <div>
+          <p className="eyebrow"><ShieldCheck /> Clinically Informed AI Staging</p>
+          <h2 id="clinical-risk-title">
+            {patientName
+              ? `${patientName}’s Cognitive-Risk Progression`
+              : "Cognitive-Risk Progression Tracking"}
+          </h2>
+          <p>
+            AI-driven interval risk classification grounded in OASIS-2 longitudinal dementia benchmarks and CDR staging analogs.
+          </p>
+        </div>
+        <div className="interval-toggle-group" role="group" aria-label="Risk tracking interval">
+          <button
+            type="button"
+            className={interval === "monthly" ? "active" : ""}
+            onClick={() => {
+              setInterval("monthly");
+              setActivePeriodIndex(null);
+            }}
+            aria-pressed={interval === "monthly"}
+          >
+            Monthly timeline
+          </button>
+          <button
+            type="button"
+            className={interval === "weekly" ? "active" : ""}
+            onClick={() => {
+              setInterval("weekly");
+              setActivePeriodIndex(null);
+            }}
+            aria-pressed={interval === "weekly"}
+          >
+            Weekly timeline
+          </button>
+        </div>
+      </div>
+
+      {/* Hero Status Banner */}
+      <div className={`clinical-risk-hero ${levelColorClass}`}>
+        <div className="hero-primary">
+          <div className="hero-badges">
+            <span className={`risk-tier-badge ${levelColorClass}`}>
+              <ShieldCheck /> {currentLevel}
+            </span>
+            <span className={`trend-status-badge ${trendColorClass}`}>
+              <TrendIcon /> {currentTrend}
+            </span>
+          </div>
+          <h3 className="hero-trajectory">
+            {selectedPeriod?.trendDescription || activeReport.currentDescription}
+          </h3>
+          <p className="hero-stage-subtitle">
+            {selectedPeriod?.clinicalStage || (currentLevel === "Low Risk"
+              ? "Normal / Minimal Task Impairment (CDR 0 Analog)"
+              : currentLevel === "Moderate Risk"
+              ? "Mild Cognitive Risk (MCI Pattern / CDR 0.5 Analog)"
+              : "Elevated Functional Deficit (CDR 1+ Analog)")}
+          </p>
+          <p className="hero-rationale">
+            {selectedPeriod?.clinicalRationale || "Consistent task response patterns observed across memory and attention exercises."}
+          </p>
+        </div>
+
+        <div className="hero-metrics-grid">
+          <div className="metric-cell">
+            <span className="metric-label">AI Risk Score</span>
+            <div className="metric-value-row">
+              <span className="metric-big-value">{selectedPeriod ? selectedPeriod.riskScore : activeReport.currentRiskScore}</span>
+              <span className="metric-scale">/100</span>
+            </div>
+            <div className="risk-meter-bar">
+              <div
+                className={`risk-meter-fill ${levelColorClass}`}
+                style={{ width: `${Math.min(100, Math.max(8, selectedPeriod ? selectedPeriod.riskScore : activeReport.currentRiskScore))}%` }}
+              />
+            </div>
+            <span className="metric-hint">Lower score = lower cognitive risk</span>
+          </div>
+
+          <div className="metric-cell">
+            <span className="metric-label">Memory Retention</span>
+            <div className="metric-value-row">
+              <span className="metric-big-value">{activeReport.memoryIndex}</span>
+              <span className="metric-scale">%</span>
+            </div>
+            <div className="risk-meter-bar">
+              <div
+                className="risk-meter-fill blue"
+                style={{ width: `${Math.min(100, Math.max(8, activeReport.memoryIndex))}%` }}
+              />
+            </div>
+            <span className="metric-hint">Recall &amp; recognition tasks</span>
+          </div>
+
+          <div className="metric-cell">
+            <span className="metric-label">Attention &amp; Executive</span>
+            <div className="metric-value-row">
+              <span className="metric-big-value">{activeReport.attentionIndex}</span>
+              <span className="metric-scale">%</span>
+            </div>
+            <div className="risk-meter-bar">
+              <div
+                className="risk-meter-fill amber"
+                style={{ width: `${Math.min(100, Math.max(8, activeReport.attentionIndex))}%` }}
+              />
+            </div>
+            <span className="metric-hint">Speed &amp; visual sequencing</span>
+          </div>
+
+          <div className="metric-cell">
+            <span className="metric-label">Performance Stability</span>
+            <div className="metric-value-row">
+              <span className="metric-big-value">{activeReport.stabilityIndex}</span>
+              <span className="metric-scale">%</span>
+            </div>
+            <div className="risk-meter-bar">
+              <div
+                className="risk-meter-fill purple"
+                style={{ width: `${Math.min(100, Math.max(8, activeReport.stabilityIndex))}%` }}
+              />
+            </div>
+            <span className="metric-hint">Low fatigue variance</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Trajectory Milestones Timeline */}
+      <div className="clinical-timeline-section">
+        <div className="section-title-line">
+          <div>
+            <h3>Period-by-Period Risk Milestones</h3>
+            <p>Chronological cognitive-risk classifications. Click any milestone to inspect clinical details.</p>
+          </div>
+          {activeReport.overallRiskDelta !== 0 && (
+            <span className={`delta-summary-chip ${activeReport.overallRiskDelta < 0 ? "positive" : "negative"}`}>
+              {activeReport.overallRiskDelta < 0
+                ? `${Math.abs(activeReport.overallRiskDelta)} pt risk reduction since baseline`
+                : `+${activeReport.overallRiskDelta} pt risk increase since baseline`}
+            </span>
+          )}
+        </div>
+
+        <div className="timeline-cards-strip" role="list" aria-label="Cognitive-risk milestones">
+          {timeline.map((period, idx) => {
+            const isSelected = selectedPeriod?.period === period.period;
+            const periodLevelClass =
+              period.riskLevel === "Low Risk"
+                ? "risk-low"
+                : period.riskLevel === "Moderate Risk"
+                ? "risk-moderate"
+                : "risk-high";
+            const periodTrendClass =
+              period.trend === "Improving / Risk Decreasing"
+                ? "trend-improving"
+                : period.trend === "Declining / Risk Increasing"
+                ? "trend-declining"
+                : "trend-stable";
+            const PeriodTrendIcon =
+              period.trend === "Improving / Risk Decreasing"
+                ? TrendingDown
+                : period.trend === "Declining / Risk Increasing"
+                ? TrendingUp
+                : Minus;
+
+            return (
+              <article
+                key={period.period}
+                role="listitem"
+                className={`timeline-card ${periodLevelClass} ${isSelected ? "selected" : ""}`}
+                onClick={() => setActivePeriodIndex(idx)}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    setActivePeriodIndex(idx);
+                  }
+                }}
+              >
+                <div className="card-top-header">
+                  <span className="period-step-number">0{idx + 1}</span>
+                  <span className="period-date-badge">{period.dateLabel}</span>
+                </div>
+
+                <div className="card-period-title">
+                  <h4>{period.period}</h4>
+                  <span className={`mini-tier-badge ${periodLevelClass}`}>{period.riskLevel}</span>
+                </div>
+
+                <div className={`card-trajectory-statement ${periodTrendClass}`}>
+                  <PeriodTrendIcon />
+                  <strong>{period.trendDescription}</strong>
+                </div>
+
+                <div className="card-stats-row">
+                  <div>
+                    <small>Task score</small>
+                    <b>{period.averageScore}%</b>
+                  </div>
+                  <div>
+                    <small>Risk score</small>
+                    <b>{period.riskScore}</b>
+                  </div>
+                  <div>
+                    <small>Sessions</small>
+                    <b>{period.sessionCount}</b>
+                  </div>
+                </div>
+
+                <p className="card-rationale">{period.clinicalRationale}</p>
+              </article>
+            );
+          })}
+        </div>
+
+        {timeline.length === 1 && (
+          <div className="timeline-continuation-note">
+            <Sparkles />
+            <div>
+              <b>Initial baseline recorded ({timeline[0].period})</b>
+              <p>As you continue engaging in daily and weekly exercises, Neurovia will track multi-period comparisons (e.g. Month 1 → High Risk, Month 2 → High Risk (slight improvement), Month 3 → Moderate Risk (improved), Month 4 → Low Risk (significant improvement)).</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Trajectory Graph */}
+      <div className="clinical-chart-panel">
+        <div className="chart-panel-header">
+          <div>
+            <h3>Longitudinal Risk &amp; Accuracy Timeline</h3>
+            <p>Risk Score (inverted gauge, lower is safer) compared to task performance over time.</p>
+          </div>
+          <div className="chart-legend-custom">
+            <span className="legend-item risk"><span className="legend-color risk" /> Risk Score (0-100)</span>
+            <span className="legend-item score"><span className="legend-color score" /> Task Accuracy (0-100)</span>
+            <span className="legend-item low-zone"><span className="legend-color low" /> Low Risk (≤28)</span>
+          </div>
+        </div>
+
+        <div className="trend-chart-box">
+          <ResponsiveContainer width="100%" height={280}>
+            <LineChart data={chartData} margin={{ top: 16, right: 24, left: -14, bottom: 8 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dbe8e5" />
+              <XAxis dataKey="period" tickLine={false} axisLine={false} />
+              <YAxis domain={[0, 100]} tickLine={false} axisLine={false} />
+              <Tooltip
+                content={({ active, payload }) => {
+                  if (!active || !payload?.length) return null;
+                  const d = payload[0].payload;
+                  return (
+                    <div className="clinical-tooltip-box">
+                      <p className="tooltip-period"><strong>{d.period}</strong> · {d.dateLabel}</p>
+                      <p className="tooltip-trajectory"><strong>{d.trendDescription}</strong></p>
+                      <div className="tooltip-metrics">
+                        <span>Risk Score: <b>{d.riskScore}/100</b></span>
+                        <span>Task Accuracy: <b>{d.averageScore}%</b></span>
+                        {d.memoryScore !== null && <span>Memory: <b>{d.memoryScore}%</b></span>}
+                        {d.attentionScore !== null && <span>Attention: <b>{d.attentionScore}%</b></span>}
+                      </div>
+                      <p className="tooltip-stage"><small>{d.clinicalStage}</small></p>
+                    </div>
+                  );
+                }}
+              />
+              <ReferenceLine
+                y={28}
+                stroke="#10b981"
+                strokeDasharray="4 4"
+                label={{ value: "Low Risk Threshold", position: "insideTopRight", fill: "#059669", fontSize: 11 }}
+              />
+              <ReferenceLine
+                y={58}
+                stroke="#f59e0b"
+                strokeDasharray="4 4"
+                label={{ value: "Moderate / MCI Threshold", position: "insideTopRight", fill: "#d97706", fontSize: 11 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="riskScore"
+                stroke="#5c52e8"
+                strokeWidth={3}
+                dot={{ r: 5, fill: "#5c52e8" }}
+                activeDot={{ r: 7 }}
+                name="Risk Score"
+              />
+              <Line
+                type="monotone"
+                dataKey="averageScore"
+                stroke="#10b981"
+                strokeWidth={2.5}
+                strokeDasharray="6 3"
+                dot={{ r: 4, fill: "#10b981" }}
+                activeDot={{ r: 6 }}
+                name="Task Accuracy"
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Clinical Evidence & Staging Rationale */}
+      <div className="clinical-evidence-card">
+        <div className="evidence-header">
+          <Brain />
+          <div>
+            <h4>Clinical Staging Framework (OASIS-2 &amp; CDR Scale Analogs)</h4>
+            <p>How Neurovia translates longitudinal task interactions into clinical risk estimates:</p>
+          </div>
+        </div>
+        <div className="evidence-points-grid">
+          <div className="evidence-point">
+            <b>CDR 0 Analog (Score 80–100)</b>
+            <p>Normal task engagement with high recall and executive stability. Minimal risk pattern.</p>
+          </div>
+          <div className="evidence-point">
+            <b>CDR 0.5 MCI Pattern (Score 58–79)</b>
+            <p>Mild Cognitive Impairment analog showing subtle memory delays or response latency.</p>
+          </div>
+          <div className="evidence-point">
+            <b>CDR 1+ Deficit Analog (Score &lt; 58)</b>
+            <p>Elevated functional challenge across dual domains, requiring closer caregiver support.</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Mandatory Non-Diagnostic Clinical Safety Disclaimer */}
+      <div className="clinical-disclaimer-box" role="note">
+        <ShieldCheck />
+        <p>
+          <strong>Clinical Framing &amp; Safety Notice:</strong>{" "}
+          {activeReport.clinicalDisclaimer || CLINICAL_DISCLAIMER}
+        </p>
+      </div>
+    </section>
+  );
 }
 
 function CognitiveDashboard({

@@ -3,6 +3,7 @@ import { predictDifficulty } from "../../../lib/ml/adaptive-difficulty";
 import { recommendGame } from "../../../lib/ml/recommendation";
 import { buildCognitiveSeries } from "../../../lib/ml/time-series";
 import { buildDecisionHistory } from "../../../lib/ml/decision-history";
+import { buildClinicalRiskTimeline } from "../../../lib/ml/clinical-risk";
 import { evaluateGeofence } from "../../../lib/safety/geofence";
 
 const GAME_NAMES = [
@@ -112,7 +113,19 @@ async function handleGET(request: Request) {
   const auth = await requireProfile();
   if (!auth)
     return Response.json({ error: "Sign in required" }, { status: 401 });
-  const patientEmail = patientFor(auth.profile);
+  const url = new URL(request.url);
+  const requestedPatient = url.searchParams.get("patientEmail");
+  let patientEmail = patientFor(auth.profile);
+  if (!patientEmail && auth.profile.role === "doctor" && requestedPatient) {
+    const isLinked = await env.DB.prepare(
+      "SELECT 1 FROM doctor_patient_links WHERE doctor_email=? AND patient_email=? AND status='active'",
+    )
+      .bind(auth.user.email, requestedPatient)
+      .first();
+    if (isLinked) {
+      patientEmail = requestedPatient;
+    }
+  }
   const doctorProfile = auth.profile.role === "doctor"
     ? await env.DB.prepare("SELECT registration_number,hpr_id,specialty,clinic_name,city,state,phone,bio,verification_status,doctor_code,updated_at FROM doctor_profiles WHERE doctor_email=?").bind(auth.user.email).first()
     : null;
@@ -244,6 +257,24 @@ async function handleGET(request: Request) {
       activity: session.activity,
     })),
   );
+  const clinicalRisk = buildClinicalRiskTimeline(
+    typedSessions.map((session) => ({
+      score: Number(session.score),
+      completedAt: session.completed_at,
+      activity: session.activity,
+      durationSeconds: Number(session.duration_seconds),
+    })),
+    "monthly",
+  );
+  const clinicalRiskWeekly = buildClinicalRiskTimeline(
+    typedSessions.map((session) => ({
+      score: Number(session.score),
+      completedAt: session.completed_at,
+      activity: session.activity,
+      durationSeconds: Number(session.duration_seconds),
+    })),
+    "weekly",
+  );
   const aiDecisions = buildDecisionHistory(
     recentSessions.map((session) => ({
       id: Number(session.id),
@@ -278,6 +309,8 @@ async function handleGET(request: Request) {
       modelPolicy: "Free and open models only",
     },
     cognitiveHistory,
+    clinicalRisk,
+    clinicalRiskWeekly,
     aiDecisions: patientEmail
       ? (
           await env.DB.prepare(
