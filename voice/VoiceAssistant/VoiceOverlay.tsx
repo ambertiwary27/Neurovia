@@ -15,6 +15,7 @@ export function VoiceOverlay({
   onToggleFeedback,
   onModeChange,
   onToggleSettings,
+  onSelectSuggestion,
 }: {
   open: boolean;
   state: VoiceState;
@@ -29,8 +30,18 @@ export function VoiceOverlay({
   onToggleFeedback: () => void;
   onModeChange: (mode: RecognitionMode) => void;
   onToggleSettings: () => void;
+  onSelectSuggestion?: (text: string) => void;
 }) {
   if (!open) return null;
+
+  const defaultChips = [
+    "Who is Neurovia?",
+    "What can you do?",
+    "What are my reminders?",
+    "Recommend a game",
+    "Who is in my family?",
+  ];
+
   return (
     <aside className="voice-access-panel" aria-label="Voice assistant status">
       <div className="voice-panel-head">
@@ -43,13 +54,33 @@ export function VoiceOverlay({
           <button type="button" onClick={onClose} aria-label="Close voice assistant panel"><X /></button>
         </div>
       </div>
-      <p className="voice-status" role="status">{status || "Ready. Tap Voice and speak a command."}</p>
-      {!transcript && suggestions?.length ? (
-        <div className="voice-suggestions" aria-label="Suggested things to say">
-          <span>Speak naturally, for example</span>
-          <p>{suggestions.map((suggestion) => `“${suggestion}”`).join(" · ")}</p>
+
+      <div className="siri-visual-container" aria-hidden="true">
+        <div className={`siri-orb state-${state.toLowerCase()}`}>
+          <span className="orb-core" />
         </div>
-      ) : null}
+      </div>
+
+      <p className="voice-status" role="status">{status || "Ready. Tap Voice and speak, or tap a question below."}</p>
+
+      {onSelectSuggestion && (
+        <div className="voice-suggestions" aria-label="Suggested things to say">
+          <span>Try asking:</span>
+          <div className="voice-chips">
+            {defaultChips.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className="voice-chip"
+                onClick={() => onSelectSuggestion(chip)}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {transcript && <div className="voice-message"><span>You said</span><p>{transcript}</p></div>}
       {response && <div className="voice-message response"><span>Response</span><p>{response}</p></div>}
       {settingsOpen && (

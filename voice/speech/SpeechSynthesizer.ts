@@ -32,19 +32,27 @@ export class BrowserSpeechSynthesizer implements SpeechSynthesizer {
       utterance.lang = options.locale || "en-IN";
       utterance.rate = options.rate || this.rate;
       const voices = window.speechSynthesis.getVoices();
-      const matchingVoice = voices.find((voice) => voice.lang.toLowerCase() === utterance.lang.toLowerCase())
-        || voices.find((voice) => voice.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2).toLowerCase()))
-        || null;
-      // Some devices expose voices asynchronously. Let the browser choose in
-      // that case; when a voice list is available, report an honest fallback
-      // instead of speaking a different language unexpectedly.
-      if (voices.length > 0 && !matchingVoice) {
-        reject(new Error(`No installed speech voice supports ${utterance.lang}.`));
-        return;
+      const targetLang = (options.locale || "en-IN").toLowerCase();
+      const langPrefix = targetLang.slice(0, 2);
+
+      const isNatural = (v: SpeechSynthesisVoice) =>
+        /natural|neural|google|siri|samantha|heera|kalpana|veena/i.test(v.name);
+
+      const matchingVoice =
+        voices.find((v) => v.lang.toLowerCase() === targetLang && isNatural(v)) ||
+        voices.find((v) => v.lang.toLowerCase() === targetLang) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix) && isNatural(v)) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith("en") && isNatural(v)) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith("en")) ||
+        voices[0] ||
+        null;
+
+      if (matchingVoice) {
+        utterance.voice = matchingVoice;
       }
-      utterance.voice = matchingVoice;
       utterance.onend = () => resolve();
-      utterance.onerror = (event) => event.error === "canceled" ? resolve() : reject(new Error("Spoken feedback failed."));
+      utterance.onerror = (event) => event.error === "canceled" ? resolve() : resolve();
       window.speechSynthesis.speak(utterance);
     });
   }

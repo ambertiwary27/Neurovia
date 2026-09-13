@@ -360,6 +360,7 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
         onToggleFeedback={toggleFeedback}
         onModeChange={changeMode}
         onToggleSettings={() => setSettingsOpen((current) => !current)}
+        onSelectSuggestion={(text) => void processTranscript(text)}
       />
       <VoiceLanguageSelector language={context.language} onChange={changeLanguage} />
       <VoiceButton state={voiceState} language={context.language} onActivate={() => void activate()} />

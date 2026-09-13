@@ -47,6 +47,12 @@ function privateAnswer(question: string, language: string, context: string) {
       ? `मैं आपकी बात सुन रहा हूँ। आपकी सुरक्षित यादों में यह जानकारी मिली: ${context}`
       : `I’m listening. From your securely saved information: ${context}`;
   }
+  const clean = question.toLowerCase();
+  if (/\b(?:who is neurovia|what is neurovia|who are you|what are you|tell me about neurovia|what can you do|how can you help|न्यूरोविया कौन|न्यूरोविया क्या|तुम कौन हो|आप कौन हैं)\b/i.test(clean)) {
+    return hindi
+      ? "नमस्ते! मैं न्यूरोविया हूँ—आपका शांत, सुरक्षित और व्यक्तिगत देखभाल साथी। मैं आपकी यादों को सहेजने, दवाइयों व दिनचर्या का ध्यान रखने, और दिमाग को सक्रिय रखने वाले अभ्यासों में आपकी मदद करता हूँ।"
+      : "I’m Neurovia, your personal cognitive care companion. I'm here to help you remember cherished moments and family, keep track of your daily routine and medications, and practice gentle brain games with you.";
+  }
   return hindi
     ? "मैं आपकी बात सुन रहा हूँ। आप मुझे अपने दिन, परिवार, यादों या चिंता के बारे में बता सकते हैं। अधिक व्यक्तिगत उत्तर के लिए पहले कुछ यादें या परिवार की जानकारी जोड़ें।"
     : "I’m listening. You can tell me about your day, family, memories or worries. Add memories or family details first for more personal answers.";
