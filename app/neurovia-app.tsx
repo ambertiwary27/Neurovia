@@ -169,6 +169,7 @@ type PatientDetails = {
   distress_triggers: string;
   caregiver_notes: string;
   help_instructions: string;
+  callmebot_api_key?: string;
   profile_photo_key: string | null;
   updated_at: string;
   updated_by: string;
@@ -701,6 +702,7 @@ export default function NeuroviaApp({
   const [dashboardView, setDashboardView] = useState<DashboardView>("overview");
   const [pendingReminderIds, setPendingReminderIds] = useState<Set<number>>(() => new Set());
   const [emergencySending, setEmergencySending] = useState(false);
+  const [sosModalOpen, setSosModalOpen] = useState(false);
   const t = copy[language] || copy.en;
   useEffect(() => {
     const root = document.documentElement;
@@ -936,13 +938,8 @@ export default function NeuroviaApp({
         });
       });
   };
-  const sendEmergency = async (confirmedByVoice = false) => {
-    if (emergencySending) return;
-    if (!confirmedByVoice && !window.confirm("Send an emergency alert to your connected caregiver?")) return;
-    setEmergencySending(true);
-    try { await post({ action: "emergency", message: `${state.profile.display_name} needs help or may be in an emergency.` }); window.alert("Emergency alert sent to your caregiver."); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not send emergency alert"); }
-    finally { setEmergencySending(false); }
+  const sendEmergency = () => {
+    setSosModalOpen(true);
   };
   const voicePageSummary = dashboardView === "progress"
     ? `Cognitive progress. Current score ${state.cognitive.score} out of 100. Cognitive level ${state.cognitive.level} of 50. ${state.cognitive.rating || "Performance is being tracked"}. Recent model decisions and progress history are available on this page.`
@@ -1014,7 +1011,7 @@ export default function NeuroviaApp({
       OPEN_PERSONAL_ASSISTANT: openToolkit("assistant", "Opening your personal assistant."),
       OPEN_MEMORY_PRIVACY: openToolkit("privacy", "Opening memory privacy controls."),
       UPLOAD_FILE: openToolkit("memories", "Opening private memories. Choose a photo to upload."),
-      SEND_EMERGENCY: async () => { await sendEmergency(true); return { message: "Emergency alert sent to your caregiver." }; },
+      SEND_EMERGENCY: () => { setSosModalOpen(true); return { message: "Opening Emergency SOS screen now." }; },
       START_ANALYSIS: () => { setDashboardView("games"); return { message: "Neurovia updates cognitive analysis after a game. Opening games so you can begin an assessment." }; },
       ...(state.ai?.recommendation?.activity ? {
         START_RECOMMENDED_GAME: () => { setGame(state.ai!.recommendation.activity); return { message: `Starting ${state.ai!.recommendation.activity}.` }; },
@@ -1213,6 +1210,15 @@ export default function NeuroviaApp({
         }}
         reload={() => load()}
       />}
+      <SosEmergencyModal
+        open={sosModalOpen}
+        setOpen={setSosModalOpen}
+        patientName={state.profile.display_name}
+        onSosDispatched={() => {
+          void load();
+        }}
+        post={post}
+      />
       <ReminderDialog
         open={reminderOpen}
         setOpen={setReminderOpen}
@@ -1595,6 +1601,11 @@ function Patient({
           <button className="launch-card safety" data-index="05" onClick={() => setView("safety")}>
             <span className="launch-icon"><MapPin /></span>
             <span><small>{t.safety}</small><b>{t.mySafetyZone}</b><em>{state.safetyZone?.enabled ? (state.safetyZone.patient_consent_at ? t.sharingActive : t.consentNeeded) : t.notActive}</em></span>
+            <ChevronRight />
+          </button>
+          <button className="launch-card sos-card" data-index="06" onClick={sendEmergency}>
+            <span className="launch-icon">🚨</span>
+            <span><small>1-Click SOS</small><b>{t.emergency}</b><em>Direct WhatsApp alert to caretaker with live GPS</em></span>
             <ChevronRight />
           </button>
         </div>
@@ -2789,7 +2800,11 @@ function PatientProfileSheet({
   save: (details: PatientDetailsForm) => Promise<void>;
   reload: () => Promise<void>;
 }) {
-  const [draft, setDraft] = useState<PatientDetailsForm>({ ...details, preferred_language: preferredLanguage });
+  const [draft, setDraft] = useState<PatientDetailsForm>({
+    ...details,
+    preferred_language: preferredLanguage,
+    callmebot_api_key: details.callmebot_api_key || (details.caregiver_notes?.match(/\[CALLMEBOT_KEY:(.*?)\]/)?.[1] ?? ""),
+  });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
@@ -2797,7 +2812,11 @@ function PatientProfileSheet({
 
   useEffect(() => {
     if (open) {
-      setDraft({ ...details, preferred_language: preferredLanguage });
+      setDraft({
+        ...details,
+        preferred_language: preferredLanguage,
+        callmebot_api_key: details.callmebot_api_key || (details.caregiver_notes?.match(/\[CALLMEBOT_KEY:(.*?)\]/)?.[1] ?? ""),
+      });
       setMessage("");
     }
   }, [details, open, preferredLanguage]);
@@ -2988,9 +3007,23 @@ function PatientProfileSheet({
                   <div className="profile-section-intro"><HeartHandshake /><div><h3>Caregiver and emergency</h3><p>People and instructions to use when help is needed.</p></div></div>
                   <div className="profile-field-grid">
                     <InfoField label="Primary caretaker"><input value={draft.caregiver_name} onChange={(e) => update("caregiver_name", e.target.value)} /></InfoField>
-                    <InfoField label="Caretaker phone"><input type="tel" inputMode="tel" value={draft.caregiver_phone} onChange={(e) => update("caregiver_phone", e.target.value)} /></InfoField>
-                    <InfoField label="Secondary emergency contact"><input value={draft.emergency_contact_name} onChange={(e) => update("emergency_contact_name", e.target.value)} /></InfoField>
-                    <InfoField label="Emergency contact phone"><input type="tel" inputMode="tel" value={draft.emergency_contact_phone} onChange={(e) => update("emergency_contact_phone", e.target.value)} /></InfoField>
+                    <InfoField label="Caretaker WhatsApp phone" hint="Include country code without + (e.g. 919876543210)"><input type="tel" inputMode="tel" value={draft.caregiver_phone} onChange={(e) => update("caregiver_phone", e.target.value)} placeholder="e.g. 919876543210" /></InfoField>
+                    <InfoField label="CallMeBot WhatsApp API Key" hint="For 1-click silent background WhatsApp SOS"><input value={draft.callmebot_api_key || ""} onChange={(e) => update("callmebot_api_key", e.target.value)} placeholder="e.g. 123456" /></InfoField>
+                    <InfoField label="Secondary emergency phone"><input type="tel" inputMode="tel" value={draft.emergency_contact_phone} onChange={(e) => update("emergency_contact_phone", e.target.value)} /></InfoField>
+                  </div>
+                  <div className="callmebot-setup-callout">
+                    <Sparkles />
+                    <div>
+                      <b>Enable 1-Click Silent WhatsApp SOS (100% Free):</b>
+                      <p>
+                        1. Open WhatsApp and message <code>I allow callmebot to send me messages</code> to{" "}
+                        <a href="https://wa.me/34644444961?text=I%20allow%20callmebot%20to%20send%20me%20messages" target="_blank" rel="noreferrer">
+                          +34 644 44 49 61
+                        </a>.
+                        <br />
+                        2. Enter the received API key above. Patient's 1-click SOS will silently reach your WhatsApp with their live Google Maps location!
+                      </p>
+                    </div>
                   </div>
                   <InfoTextarea label="Emergency instructions" value={draft.emergency_instructions} onChange={(value) => update("emergency_instructions", value)} placeholder="Who to call first and what the caregiver should know" />
                   {(draft.caregiver_phone || draft.emergency_contact_phone) && (
@@ -3047,6 +3080,283 @@ function PatientProfileSheet({
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function SosEmergencyModal({
+  open,
+  setOpen,
+  patientName,
+  onSosDispatched,
+  post,
+}: {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  patientName: string;
+  onSosDispatched?: () => void;
+  post: (data: Record<string, unknown>) => Promise<any>;
+}) {
+  const [countdown, setCountdown] = useState<number>(3);
+  const [status, setStatus] = useState<"countdown" | "sending" | "sent" | "error">("countdown");
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [result, setResult] = useState<{
+    silentDispatched?: boolean;
+    sentSilently?: boolean;
+    status?: string;
+    error?: string;
+    recipientName?: string;
+    recipientPhone?: string;
+    targetPhone?: string;
+    whatsappUrl?: string;
+    whatsappDirectUrl?: string;
+    phoneUrl?: string;
+    phoneDialerUrl?: string;
+    mapsUrl?: string;
+  } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string>("");
+
+  useEffect(() => {
+    if (!open) return;
+    setStatus("countdown");
+    setCountdown(3);
+    setResult(null);
+    setErrorMsg("");
+
+    if (typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        },
+        () => {
+          // Geolocation unavailable or denied
+        },
+        { timeout: 3500, enableHighAccuracy: true }
+      );
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || status !== "countdown") return;
+    if (countdown <= 0) {
+      void triggerDispatch();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setCountdown((prev) => prev - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [open, status, countdown]);
+
+  const triggerDispatch = async () => {
+    setStatus("sending");
+    try {
+      const resp = (await post({
+        action: "sos:trigger",
+        coords: coords || undefined,
+        message: `${patientName} triggered an Emergency SOS alert in Neurovia.`,
+      })) as {
+        silentDispatched?: boolean;
+        sentSilently?: boolean;
+        status?: string;
+        error?: string;
+        recipientName?: string;
+        recipientPhone?: string;
+        targetPhone?: string;
+        whatsappUrl?: string;
+        whatsappDirectUrl?: string;
+        phoneUrl?: string;
+        phoneDialerUrl?: string;
+        mapsUrl?: string;
+      };
+
+      setResult(resp);
+      setStatus("sent");
+      if (onSosDispatched) onSosDispatched();
+    } catch (err: unknown) {
+      setStatus("error");
+      setErrorMsg(err instanceof Error ? err.message : "Failed to trigger emergency alert");
+    }
+  };
+
+  const handleCancel = () => {
+    setOpen(false);
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(val) => {
+        if (!val && status === "sending") return;
+        setOpen(val);
+      }}
+    >
+      <DialogContent className="sos-modal-content" aria-describedby="sos-modal-desc">
+        <DialogHeader>
+          <div className="sos-header-badge">
+            <span className="sos-badge-icon">🚨</span>
+            <div>
+              <DialogTitle className="sos-title">Emergency SOS Alert</DialogTitle>
+              <DialogDescription id="sos-modal-desc" className="sos-description">
+                Notifying your connected caretaker immediately
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        {status === "countdown" && (
+          <div className="sos-countdown-view">
+            <div className="sos-countdown-circle">
+              <span className="sos-countdown-number">{countdown}</span>
+              <span className="sos-countdown-label">seconds</span>
+            </div>
+            <p className="sos-status-text">
+              Emergency alert sending automatically in <b>{countdown}s</b>.
+            </p>
+            {coords && (
+              <p className="sos-coords-pill">
+                <MapPin className="sos-mini-icon" /> Live GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+              </p>
+            )}
+            <div className="sos-button-group">
+              <button
+                type="button"
+                className="sos-send-now-btn"
+                onClick={() => void triggerDispatch()}
+              >
+                🚨 Send Alert Now
+              </button>
+              <button
+                type="button"
+                className="sos-cancel-btn"
+                onClick={handleCancel}
+              >
+                Cancel Alert
+              </button>
+            </div>
+          </div>
+        )}
+
+        {status === "sending" && (
+          <div className="sos-sending-view">
+            <div className="sos-pulse-ring" />
+            <p className="sos-status-text">
+              Contacting caretaker via WhatsApp & logging safety alert…
+            </p>
+            <p className="sos-sub-text">Please keep this window open.</p>
+          </div>
+        )}
+
+        {status === "sent" && result && (() => {
+          const isSilent = Boolean(result.silentDispatched || result.sentSilently);
+          const waUrl = result.whatsappUrl || result.whatsappDirectUrl;
+          const phoneUrl = result.phoneUrl || result.phoneDialerUrl;
+          const phoneNum = result.recipientPhone || result.targetPhone;
+          const caretakerName = result.recipientName || "Caretaker";
+
+          return (
+            <div className="sos-sent-view">
+              {isSilent ? (
+                <div className="sos-success-card">
+                  <div className="sos-success-icon">✅</div>
+                  <h3>WhatsApp Alert Sent Silently!</h3>
+                  <p>
+                    A direct emergency WhatsApp message was delivered to{" "}
+                    <b>{caretakerName}</b>{" "}
+                    {phoneNum ? `(${phoneNum})` : ""}.
+                  </p>
+                </div>
+              ) : (
+                <div className="sos-warning-card">
+                  <div className="sos-warning-icon">⚠️</div>
+                  <h3>In-App Safety Alert Recorded</h3>
+                  <p>
+                    {result.error
+                      ? result.error
+                      : `Caretaker ${caretakerName} does not have CallMeBot silent delivery activated yet.`}
+                  </p>
+                  <p className="sos-sub-text">
+                    Tap below to send via WhatsApp in 1 click or call immediately:
+                  </p>
+                </div>
+              )}
+
+              {result.mapsUrl && (
+                <a
+                  href={result.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="sos-map-pill"
+                >
+                  <MapPin className="sos-mini-icon" /> View Live Location on Google Maps ↗
+                </a>
+              )}
+
+              <div className="sos-action-buttons">
+                {waUrl && (
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`sos-action-btn ${isSilent ? "wa-btn" : "wa-primary-btn"}`}
+                  >
+                    <MessageCircle className="sos-mini-icon" />{" "}
+                    {isSilent ? "Open WhatsApp Chat" : "🟢 Send WhatsApp Message (1-Click)"}
+                  </a>
+                )}
+                {phoneUrl && (
+                  <a
+                    href={phoneUrl}
+                    className="sos-action-btn phone-btn"
+                  >
+                    <Phone className="sos-mini-icon" /> Call Caretaker ({phoneNum || ""})
+                  </a>
+                )}
+              </div>
+
+              {!isSilent && (
+                <div className="sos-tip-box">
+                  💡 <b>Tip for Caregiver:</b> To enable 100% silent zero-click WhatsApp delivery, get a free CallMeBot key (message <i>&quot;I allow callmebot to send me messages&quot;</i> to +34 644 44 49 61 on WhatsApp) and add it in Care Profile!
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="sos-close-btn"
+                onClick={() => setOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+          );
+        })()}
+
+        {status === "error" && (
+          <div className="sos-error-view">
+            <div className="sos-warning-card">
+              <div className="sos-warning-icon">⚠️</div>
+              <h3>Emergency Alert Note</h3>
+              <p>{errorMsg}</p>
+            </div>
+            <div className="sos-action-buttons">
+              <button
+                type="button"
+                className="sos-send-now-btn"
+                onClick={() => void triggerDispatch()}
+              >
+                Try Again
+              </button>
+              <button
+                type="button"
+                className="sos-close-btn"
+                onClick={() => setOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 

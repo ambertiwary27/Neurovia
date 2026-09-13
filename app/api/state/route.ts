@@ -5,6 +5,7 @@ import { buildCognitiveSeries } from "../../../lib/ml/time-series";
 import { buildDecisionHistory } from "../../../lib/ml/decision-history";
 import { buildClinicalRiskTimeline } from "../../../lib/ml/clinical-risk";
 import { evaluateGeofence } from "../../../lib/safety/geofence";
+import { dispatchSosAlert } from "../../../lib/safety/sos";
 
 const GAME_NAMES = [
   "Family Recognition",
@@ -57,6 +58,7 @@ type PatientDetails = {
   distress_triggers: string;
   caregiver_notes: string;
   help_instructions: string;
+  callmebot_api_key: string;
   profile_photo_key: string | null;
   updated_at: string;
   updated_by: string;
@@ -69,7 +71,7 @@ const EMPTY_PATIENT_DETAILS: PatientDetails = {
   medications: "", allergies: "", medical_conditions: "", accessibility_needs: "",
   emergency_instructions: "", favorite_activities: "", favorite_food: "",
   favorite_music: "", daily_routine: "", comfort_notes: "", distress_triggers: "",
-  caregiver_notes: "", help_instructions: "", profile_photo_key: null,
+  caregiver_notes: "", help_instructions: "", callmebot_api_key: "", profile_photo_key: null,
   updated_at: "", updated_by: "",
 };
 function codeFor(email: string) {
@@ -172,16 +174,15 @@ async function handleGET(request: Request) {
         .bind(patientEmail)
         .first()
     : null;
-  const patientDetails = patientEmail
-    ? await env.DB.prepare(
-        `SELECT date_of_birth,gender,height_cm,weight_kg,blood_group,home_address,
-        caregiver_name,caregiver_phone,emergency_contact_name,emergency_contact_phone,
-        doctor_name,doctor_phone,clinic_name,last_appointment,next_appointment,
-        medications,allergies,medical_conditions,accessibility_needs,emergency_instructions,
-        favorite_activities,favorite_food,favorite_music,daily_routine,comfort_notes,
-        distress_triggers,caregiver_notes,help_instructions,profile_photo_key,updated_at,updated_by
-        FROM patient_details WHERE patient_email=?`,
-      ).bind(patientEmail).first<PatientDetails>()
+  const rawDetails = patientEmail
+    ? await env.DB.prepare("SELECT * FROM patient_details WHERE patient_email=?").bind(patientEmail).first<Record<string, unknown>>()
+    : null;
+  const patientDetails: PatientDetails | null = rawDetails
+    ? {
+        ...EMPTY_PATIENT_DETAILS,
+        ...(rawDetails as unknown as PatientDetails),
+        callmebot_api_key: String(rawDetails.callmebot_api_key || (String(rawDetails.caregiver_notes || "").match(/\[CALLMEBOT_KEY:(.*?)\]/)?.[1] ?? "")),
+      }
     : null;
   const familyRows = patientEmail ? await env.DB.prepare("SELECT id,name,relationship,notes FROM family_members WHERE patient_email=? ORDER BY id DESC").bind(patientEmail).all() : { results: [] };
   const memoryRows = patientEmail ? await env.DB.prepare("SELECT id,kind,title,description,happened_on,family_member,content_type,created_at FROM memory_items WHERE patient_email=? AND kind='photo' ORDER BY COALESCE(happened_on,created_at) DESC LIMIT 24").bind(patientEmail).all() : { results: [] };
@@ -522,6 +523,93 @@ async function handlePOST(request: Request) {
     await env.DB.prepare("UPDATE safety_alerts SET acknowledged_at=? WHERE id=? AND caregiver_email=?").bind(now, Number(body.id), auth.user.email).run();
     return Response.json({ ok: true });
   }
+  if (action === "sos:trigger") {
+    const targetPatient = patientEmail;
+    if (!targetPatient) return Response.json({ error: "Patient identification required" }, { status: 400 });
+
+    const coords = (body.coords && typeof body.coords === "object" ? body.coords : null) as { lat?: number; lng?: number } | null;
+    const latitude = typeof body.latitude === "number" ? body.latitude : (typeof coords?.lat === "number" ? coords.lat : null);
+    const longitude = typeof body.longitude === "number" ? body.longitude : (typeof coords?.lng === "number" ? coords.lng : null);
+
+    // 1. Fetch patient profile and details
+    const patientProfile = await env.DB.prepare(
+      "SELECT display_name, patient_code FROM profiles WHERE email=?"
+    ).bind(targetPatient).first<{ display_name: string; patient_code: string }>();
+
+    const rawDetails = await env.DB.prepare(
+      "SELECT * FROM patient_details WHERE patient_email=?"
+    ).bind(targetPatient).first<Record<string, unknown>>();
+
+    const details: PatientDetails = {
+      ...EMPTY_PATIENT_DETAILS,
+      ...(rawDetails as unknown as PatientDetails),
+      callmebot_api_key: String(rawDetails?.callmebot_api_key || (String(rawDetails?.caregiver_notes || "").match(/\[CALLMEBOT_KEY:(.*?)\]/)?.[1] ?? "")),
+    };
+
+    // 2. Fetch linked caregiver email
+    const link = await env.DB.prepare(
+      "SELECT caregiver_id FROM caregiver_patient_links WHERE patient_id=? AND status='active' ORDER BY id DESC LIMIT 1"
+    ).bind(targetPatient).first<{ caregiver_id: string }>();
+
+    const caregiverEmail = link?.caregiver_id || "";
+
+    // 3. Fallback coordinates from patient_locations
+    let lat = latitude;
+    let lng = longitude;
+    if (lat === null || lng === null) {
+      const loc = await env.DB.prepare(
+        "SELECT latitude, longitude FROM patient_locations WHERE patient_email=?"
+      ).bind(targetPatient).first<{ latitude: number; longitude: number }>();
+      if (loc) {
+        lat = loc.latitude;
+        lng = loc.longitude;
+      }
+    }
+
+    // 4. Dispatch emergency SOS alert
+    const dispatchResult = await dispatchSosAlert({
+      patientName: patientProfile?.display_name || "Patient",
+      patientCode: patientProfile?.patient_code || "NV-000000",
+      caregiverName: details.caregiver_name,
+      caregiverPhone: details.caregiver_phone,
+      emergencyPhone: details.emergency_contact_phone,
+      callmebotApiKey: details.callmebot_api_key,
+      emergencyInstructions: details.emergency_instructions,
+      latitude: lat,
+      longitude: lng,
+      timestamp: now,
+    });
+
+    // 5. Record safety alert for caregiver dashboard
+    if (caregiverEmail) {
+      await env.DB.prepare(
+        "INSERT INTO safety_alerts (patient_email, caregiver_email, kind, message, latitude, longitude, created_at) VALUES (?,?,'sos',?,?,?,?)"
+      ).bind(
+        targetPatient,
+        caregiverEmail,
+        `🚨 EMERGENCY SOS: ${patientProfile?.display_name || "Patient"} activated emergency assistance!`,
+        lat ?? 0,
+        lng ?? 0,
+        now,
+      ).run();
+    }
+
+    return Response.json({
+      ok: true,
+      sentSilently: dispatchResult.sentSilently,
+      silentDispatched: dispatchResult.sentSilently,
+      targetPhone: dispatchResult.targetPhone,
+      recipientPhone: dispatchResult.targetPhone,
+      recipientName: details.caregiver_name || "Caretaker",
+      message: dispatchResult.message,
+      mapsUrl: dispatchResult.mapsUrl,
+      whatsappDirectUrl: dispatchResult.whatsappDirectUrl,
+      whatsappUrl: dispatchResult.whatsappDirectUrl,
+      phoneDialerUrl: dispatchResult.phoneDialerUrl,
+      phoneUrl: dispatchResult.phoneDialerUrl,
+      error: dispatchResult.error,
+    });
+  }
   if (action === "patient-details:update") {
     const input = (body.details && typeof body.details === "object"
       ? body.details
@@ -569,6 +657,10 @@ async function handlePOST(request: Request) {
       caregiverNotes: short("caregiver_notes", 1000),
       helpInstructions: short("help_instructions", 1000),
     };
+    const callmebotApiKey = short("callmebot_api_key", 80);
+    if (callmebotApiKey) {
+      values.caregiverNotes = `${values.caregiverNotes.replace(/\[CALLMEBOT_KEY:.*?\]/g, "").trim()} [CALLMEBOT_KEY:${callmebotApiKey}]`.trim().slice(0, 1000);
+    }
     const preferredLanguage = ["en", "hi", "as", "bn", "kha", "mni", "nag"].includes(String(input.preferred_language))
       ? String(input.preferred_language)
       : "en";
@@ -597,6 +689,9 @@ async function handlePOST(request: Request) {
       values.favoriteMusic, values.dailyRoutine, values.comfortNotes, values.distressTriggers,
       values.caregiverNotes, values.helpInstructions, now, auth.user.email, patientEmail,
     ).run();
+    try {
+      await env.DB.prepare("UPDATE patient_details SET callmebot_api_key=? WHERE patient_email=?").bind(callmebotApiKey, patientEmail).run();
+    } catch {}
     await env.DB.prepare("UPDATE profiles SET preferred_language=?,updated_at=? WHERE email=?")
       .bind(preferredLanguage, now, patientEmail).run();
     return Response.json({ ok: true, updatedAt: now });

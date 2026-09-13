@@ -39,6 +39,7 @@ export const patientDetails = sqliteTable("patient_details", {
   distressTriggers: text("distress_triggers").notNull().default(""),
   caregiverNotes: text("caregiver_notes").notNull().default(""),
   helpInstructions: text("help_instructions").notNull().default(""),
+  callmebotApiKey: text("callmebot_api_key").notNull().default(""),
   profilePhotoKey: text("profile_photo_key"),
   profilePhotoContentType: text("profile_photo_content_type"),
   updatedAt: text("updated_at").notNull(),
