@@ -3014,14 +3014,11 @@ function PatientProfileSheet({
                   <div className="callmebot-setup-callout">
                     <Sparkles />
                     <div>
-                      <b>Enable 1-Click Silent WhatsApp SOS (100% Free):</b>
+                      <b>Emergency WhatsApp Alerts:</b>
                       <p>
-                        1. Open WhatsApp and message <code>I allow callmebot to send me messages</code> to{" "}
-                        <a href="https://wa.me/34644444961?text=I%20allow%20callmebot%20to%20send%20me%20messages" target="_blank" rel="noreferrer">
-                          +34 644 44 49 61
-                        </a>.
+                        Enter your caretaker WhatsApp phone number above. When the patient taps <b>🚨 SOS</b>, Neurovia automatically provides an instant 1-tap WhatsApp alert with live Google Maps GPS coordinates directly to your phone.
                         <br />
-                        2. Enter the received API key above. Patient's 1-click SOS will silently reach your WhatsApp with their live Google Maps location!
+                        <i>(Optional) If you use an automated gateway key from <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noreferrer">CallMeBot.com ↗</a>, enter it above for silent background dispatch.</i>
                       </p>
                     </div>
                   </div>
@@ -3315,7 +3312,7 @@ function SosEmergencyModal({
 
               {!isSilent && (
                 <div className="sos-tip-box">
-                  💡 <b>Tip for Caregiver:</b> To enable 100% silent zero-click WhatsApp delivery, get a free CallMeBot key (message <i>&quot;I allow callmebot to send me messages&quot;</i> to +34 644 44 49 61 on WhatsApp) and add it in Care Profile!
+                  💡 <b>Emergency Contact:</b> Tap the green WhatsApp button above to send the pre-filled emergency alert with live GPS coordinates, or tap Call Caretaker to speak immediately.
                 </div>
               )}
 
