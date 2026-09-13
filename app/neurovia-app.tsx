@@ -3237,7 +3237,7 @@ function SosEmergencyModal({
           <div className="sos-sending-view">
             <div className="sos-pulse-ring" />
             <p className="sos-status-text">
-              Contacting caretaker via WhatsApp & logging safety alert…
+              Contacting caretaker & logging emergency safety alert…
             </p>
             <p className="sos-sub-text">Please keep this window open.</p>
           </div>
@@ -3255,9 +3255,9 @@ function SosEmergencyModal({
               {isSilent ? (
                 <div className="sos-success-card">
                   <div className="sos-success-icon">✅</div>
-                  <h3>WhatsApp Alert Sent Silently!</h3>
+                  <h3>Emergency Alert Sent Silently!</h3>
                   <p>
-                    A direct emergency WhatsApp message was delivered to{" "}
+                    A direct emergency alert was dispatched to{" "}
                     <b>{caretakerName}</b>{" "}
                     {phoneNum ? `(${phoneNum})` : ""}.
                   </p>
@@ -3265,14 +3265,14 @@ function SosEmergencyModal({
               ) : (
                 <div className="sos-warning-card">
                   <div className="sos-warning-icon">⚠️</div>
-                  <h3>In-App Safety Alert Recorded</h3>
+                  <h3>Emergency Alert Status</h3>
                   <p>
                     {result.error
                       ? result.error
-                      : `Caretaker ${caretakerName} does not have CallMeBot silent delivery activated yet.`}
+                      : `Alert recorded for ${caretakerName}. Use quick action below if urgent:`}
                   </p>
                   <p className="sos-sub-text">
-                    Tap below to send via WhatsApp in 1 click or call immediately:
+                    Tap below to contact your caretaker immediately:
                   </p>
                 </div>
               )}

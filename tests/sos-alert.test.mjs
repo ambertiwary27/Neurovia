@@ -6,6 +6,7 @@ import {
   composeSosMessage,
   buildCallmebotUrl,
   buildWhatsAppDirectUrl,
+  sendFast2Sms,
   dispatchSosAlert,
 } from "../lib/safety/sos.ts";
 
@@ -106,4 +107,16 @@ test("dispatchSosAlert returns error when no caretaker phone is provided", async
   assert.equal(result.ok, false);
   assert.equal(result.sentSilently, false);
   assert.match(result.error || "", /No caretaker phone number configured/);
+});
+
+test("sendFast2Sms handles API responses and reports status clearly", async () => {
+  const result = await sendFast2Sms({
+    phone: "9142165709",
+    message: "Test SOS alert",
+    apiKey: "dummy_fast2sms_api_key_for_testing",
+  });
+
+  // Since it's a dummy key, Fast2SMS returns failure but does NOT crash
+  assert.equal(result.ok, false);
+  assert.ok(typeof result.message === "string");
 });

@@ -11,6 +11,7 @@ export interface SosPayloadInput {
   caregiverName?: string;
   caregiverPhone?: string;
   emergencyPhone?: string;
+  fast2smsApiKey?: string;
   callmebotApiKey?: string;
   emergencyInstructions?: string;
   latitude?: number | null;
@@ -21,6 +22,7 @@ export interface SosPayloadInput {
 export interface SosDispatchResult {
   ok: boolean;
   sentSilently: boolean;
+  provider?: "fast2sms" | "callmebot" | "direct";
   targetPhone: string;
   message: string;
   mapsUrl: string;
@@ -104,6 +106,73 @@ export function buildWhatsAppDirectUrl(phone: string, message: string): string {
 }
 
 /**
+ * Dispatches automated SMS via Fast2SMS API
+ */
+export async function sendFast2Sms({
+  phone,
+  message,
+  apiKey,
+}: {
+  phone: string;
+  message: string;
+  apiKey: string;
+}): Promise<{ ok: boolean; message: string; error?: string }> {
+  let cleanPhone = normalizePhone(phone);
+  if (cleanPhone.startsWith("91") && cleanPhone.length === 12) {
+    cleanPhone = cleanPhone.slice(2);
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 7000);
+
+    const res = await fetch("https://www.fast2sms.com/dev/bulkV2", {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        authorization: apiKey.trim(),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        route: "q",
+        message: message.slice(0, 300),
+        language: "english",
+        flash: 0,
+        numbers: cleanPhone,
+      }),
+    });
+    clearTimeout(timeoutId);
+
+    const data = (await res.json().catch(() => ({}))) as {
+      return?: boolean;
+      status_code?: number;
+      message?: string[] | string;
+    };
+
+    if (data.return === true) {
+      return { ok: true, message: "Emergency SMS sent to caretaker via Fast2SMS." };
+    }
+
+    const errorMsg =
+      data.status_code === 999
+        ? "Fast2SMS requires an initial ₹100 wallet recharge before automated API route is active."
+        : Array.isArray(data.message)
+          ? data.message.join(", ")
+          : typeof data.message === "string"
+            ? data.message
+            : "Fast2SMS dispatch failed.";
+
+    return { ok: false, message: errorMsg, error: errorMsg };
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : "Network error contacting Fast2SMS",
+      error: err instanceof Error ? err.message : "Network error contacting Fast2SMS",
+    };
+  }
+}
+
+/**
  * Executes or prepares SOS dispatch
  */
 export async function dispatchSosAlert(input: SosPayloadInput): Promise<SosDispatchResult> {
@@ -125,9 +194,43 @@ export async function dispatchSosAlert(input: SosPayloadInput): Promise<SosDispa
     };
   }
 
-  const apiKey = (input.callmebotApiKey || "").trim();
+  // 1. Fast2SMS Dispatch (Primary direct cellular SMS route)
+  const fast2smsKey = (input.fast2smsApiKey || process.env.FAST2SMS_API_KEY || "").trim();
+  if (fast2smsKey) {
+    const smsResult = await sendFast2Sms({
+      phone: targetPhone,
+      message,
+      apiKey: fast2smsKey,
+    });
 
-  // If CallMeBot API key is present, attempt background silent dispatch
+    if (smsResult.ok) {
+      return {
+        ok: true,
+        sentSilently: true,
+        provider: "fast2sms",
+        targetPhone,
+        message,
+        mapsUrl,
+        whatsappDirectUrl,
+        phoneDialerUrl,
+      };
+    } else {
+      return {
+        ok: true,
+        sentSilently: false,
+        provider: "fast2sms",
+        targetPhone,
+        message,
+        mapsUrl,
+        whatsappDirectUrl,
+        phoneDialerUrl,
+        error: smsResult.error,
+      };
+    }
+  }
+
+  // 2. CallMeBot Dispatch (Secondary optional WhatsApp route)
+  const apiKey = (input.callmebotApiKey || "").trim();
   if (apiKey) {
     try {
       const url = buildCallmebotUrl(targetPhone, message, apiKey);
@@ -141,11 +244,11 @@ export async function dispatchSosAlert(input: SosPayloadInput): Promise<SosDispa
       clearTimeout(timeoutId);
 
       const responseText = await res.text();
-      // CallMeBot returns HTTP 200 with text like "Message queued" or "Success"
       if (res.ok && !responseText.toLowerCase().includes("error")) {
         return {
           ok: true,
           sentSilently: true,
+          provider: "callmebot",
           targetPhone,
           message,
           mapsUrl,
@@ -156,6 +259,7 @@ export async function dispatchSosAlert(input: SosPayloadInput): Promise<SosDispa
         return {
           ok: true,
           sentSilently: false,
+          provider: "callmebot",
           targetPhone,
           message,
           mapsUrl,
@@ -178,10 +282,11 @@ export async function dispatchSosAlert(input: SosPayloadInput): Promise<SosDispa
     }
   }
 
-  // Fallback mode: No API key provided, client uses direct link
+  // 3. Fallback direct 1-tap WhatsApp and phone dialing
   return {
     ok: true,
     sentSilently: false,
+    provider: "direct",
     targetPhone,
     message,
     mapsUrl,
