@@ -53,6 +53,10 @@ test("handles casual conversation without loading the local intent model", () =>
   assert.match(conversation.quickConversationReply("hello how are you", "en"), /ready to help/);
   assert.match(conversation.quickConversationReply("what can you do", "en"), /open sections/);
   assert.match(conversation.quickConversationReply("tell me a joke", "en"), /computer/);
+  assert.match(conversation.quickConversationReply("who is neurovia", "en"), /Neurovia/);
+  assert.match(conversation.quickConversationReply("न्यूरोविया क्या है", "hi"), /न्यूरोविया/);
+  assert.match(conversation.quickConversationReply("tum kaun ho", "hi"), /न्यूरोविया/);
+  assert.match(conversation.quickConversationReply("neurovia kya hai", "hi"), /न्यूरोविया/);
   assert.equal(conversation.looksConversational("who is my sister"), true);
   assert.equal(conversation.looksConversational("open settings"), false);
   assert.equal(conversation.looksLikeActionRequest("open family"), true);

@@ -43,6 +43,8 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
   const interpreterRef = useRef<LocalSlmInterpreter | null>(null);
   const lastResponseRef = useRef("");
   const mountedRef = useRef(true);
+  const openRef = useRef(false);
+  const continuousRef = useRef(true);
   const synthesizer = useMemo(() => getSpeechSynthesizer(), []);
 
   useEffect(() => {
@@ -59,17 +61,46 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
 
   useEffect(() => { synthesizer.setEnabled(feedback); }, [feedback, synthesizer]);
 
+  const startListeningTurn = useCallback(async () => {
+    if (!mountedRef.current || !continuousRef.current || !openRef.current) return;
+    try {
+      setVoiceState("LISTENING");
+      const isHindi = context.language === "hi";
+      setStatus(isHindi ? "सुन रहा हूँ... बोलिए।" : "Listening... speak freely.");
+      await recognizerRef.current?.start();
+    } catch {
+      // already listening or starting
+    }
+  }, [context.language]);
+
   const announce = useCallback(async (message: string, speak = true) => {
     if (!mountedRef.current) return;
     setResponse(message);
     setStatus(message);
     lastResponseRef.current = message;
-    if (!speak || !feedback || !synthesizer.isEnabled()) { setVoiceState("IDLE"); return; }
+    const isHindi = /[\u0900-\u097F]/.test(message) || context.language === "hi";
+    const speechLocale = isHindi ? "hi-IN" : context.locale;
+    if (!speak || !feedback || !synthesizer.isEnabled()) {
+      if (continuousRef.current && openRef.current) {
+        setTimeout(() => void startListeningTurn(), 400);
+      } else {
+        setVoiceState("IDLE");
+      }
+      return;
+    }
     setVoiceState("SPEAKING");
-    try { await synthesizer.speak(message, { locale: context.locale }); }
+    try { await synthesizer.speak(message, { locale: speechLocale }); }
     catch { setStatus(`${message} Spoken feedback is unavailable on this browser.`); }
-    finally { if (mountedRef.current) setVoiceState("IDLE"); }
-  }, [context.locale, feedback, synthesizer]);
+    finally {
+      if (mountedRef.current) {
+        if (continuousRef.current && openRef.current) {
+          setTimeout(() => void startListeningTurn(), 450);
+        } else {
+          setVoiceState("IDLE");
+        }
+      }
+    }
+  }, [context.language, context.locale, feedback, startListeningTurn, synthesizer]);
 
   const builtInActions = useMemo(() => ({
     SCROLL_DOWN: () => { window.scrollBy({ top: Math.max(window.innerHeight * 0.75, 420), behavior: "smooth" }); return { message: "Scrolling down." }; },
@@ -161,6 +192,18 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
     setTranscript(clean);
     setVoiceState("PROCESSING");
     setStatus(`You said: ${clean}`);
+
+    if (/(?:^|\s)(?:bye|goodbye|see you|bye bye|stop|exit|अलविदा|बंद करो|बस करो|चुप रहो|रुक जाओ)(?:\s|$)/i.test(clean)) {
+      continuousRef.current = false;
+      const isHindi = /[\u0900-\u097F]/.test(clean) || context.language === "hi";
+      const byeReply = isHindi ? "फिर मिलेंगे! अपना ध्यान रखिए।" : "Goodbye! Tap Voice anytime you want to talk.";
+      await announce(byeReply);
+      setTimeout(() => {
+        if (mountedRef.current) closeVoiceSession();
+      }, 1500);
+      return;
+    }
+
     if (pendingConfirmation || pendingFrontendConfirmation || pendingSuggestion) {
       if (isAffirmative(clean)) {
         const command = pendingConfirmation || pendingSuggestion;
@@ -247,48 +290,72 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
     }
   }, [announce, context.language, context.role, context.view, converse, execute, executeFrontend, handleParsedCommand, pendingConfirmation, pendingFrontendConfirmation, pendingSuggestion]);
 
+  const processTranscriptRef = useRef(processTranscript);
+  processTranscriptRef.current = processTranscript;
+
+  const closeVoiceSession = useCallback(() => {
+    continuousRef.current = false;
+    openRef.current = false;
+    synthesizer.stop();
+    void recognizerRef.current?.stop();
+    setOpen(false);
+    setVoiceState("IDLE");
+    setStatus(context.language === "hi" ? "वॉइस सहायक बंद हुआ।" : "Voice assistant closed.");
+  }, [context.language, synthesizer]);
+
+  const connectRecognizer = useCallback((recognizer: SpeechRecognizer, selectedMode: RecognitionMode) => {
+    recognizerRef.current = recognizer;
+    recognizer.onStatus((message) => {
+      if (!mountedRef.current) return;
+      setStatus(message);
+      if (message.startsWith("Listening")) setVoiceState("LISTENING");
+      if (message.includes("Transcribing") || message.includes("Processing")) setVoiceState("PROCESSING");
+    });
+    recognizer.onError((error) => {
+      if (!mountedRef.current) return;
+      if (selectedMode === "whisper" && error.code === "model-load-failed") return;
+      if (error.code === "no-speech" && continuousRef.current && openRef.current) {
+        const prompt = context.language === "hi" ? "मैं सुन रहा हूँ... बोलिए।" : "Still listening... speak whenever you're ready.";
+        setStatus(prompt);
+        setTimeout(() => {
+          if (mountedRef.current && continuousRef.current && openRef.current) {
+            recognizerRef.current?.start().catch(() => {});
+          }
+        }, 500);
+        return;
+      }
+      setVoiceState("ERROR");
+      setStatus(error.message);
+      setResponse(error.message);
+      if (feedback) void synthesizer.speak(error.message, { locale: context.locale }).catch(() => undefined);
+    });
+    recognizer.onTranscript((result) => {
+      if (!result.final) return;
+      void recognizer.stop().then(() => processTranscriptRef.current(result.text));
+    });
+  }, [context.language, context.locale, feedback, synthesizer]);
+
   const activate = useCallback(async () => {
-    setOpen(true);
-    if (voiceState === "LISTENING") {
-      setVoiceState("PROCESSING");
-      setStatus("Processing speech.");
-      await recognizerRef.current?.stop();
+    if (open && (voiceState === "LISTENING" || voiceState === "SPEAKING" || voiceState === "PROCESSING")) {
+      closeVoiceSession();
       return;
     }
-    if (["LOADING", "PROCESSING", "EXECUTING"].includes(voiceState)) return;
+    openRef.current = true;
+    continuousRef.current = true;
+    setOpen(true);
     synthesizer.stop();
     setTranscript("");
     setResponse("");
     setVoiceState("LOADING");
     setStatus(mode === "whisper" ? "Preparing the private speech model." : "Preparing microphone.");
-    const connectRecognizer = (recognizer: SpeechRecognizer, selectedMode: RecognitionMode) => {
-      recognizerRef.current = recognizer;
-      recognizer.onStatus((message) => {
-        if (!mountedRef.current) return;
-        setStatus(message);
-        if (message.startsWith("Listening")) setVoiceState("LISTENING");
-        if (message.includes("Transcribing") || message.includes("Processing")) setVoiceState("PROCESSING");
-      });
-      recognizer.onError((error) => {
-        if (!mountedRef.current) return;
-        if (selectedMode === "whisper" && error.code === "model-load-failed") return;
-        setVoiceState("ERROR");
-        setStatus(error.message);
-        setResponse(error.message);
-        if (feedback) void synthesizer.speak(error.message, { locale: context.locale }).catch(() => undefined);
-      });
-      recognizer.onTranscript((result) => {
-        if (!result.final) return;
-        void recognizer.stop().then(() => processTranscript(result.text));
-      });
-    };
     try {
       await recognizerRef.current?.destroy();
-      const recognizer = await createSpeechRecognizer(mode, context.locale);
+      const locale = context.language === "hi" ? "hi-IN" : context.locale;
+      const recognizer = await createSpeechRecognizer(mode, locale);
       connectRecognizer(recognizer, mode);
-      if (!lastResponseRef.current) await synthesizer.speak("Voice assistant activated. How can I help you?", { locale: context.locale }).catch(() => undefined);
       await recognizer.start();
       setVoiceState("LISTENING");
+      setStatus(context.language === "hi" ? "सुन रहा हूँ... बोलिए。" : "Listening... speak freely.");
     } catch (error) {
       if (!mountedRef.current) return;
       if (mode === "whisper") {
@@ -298,23 +365,20 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
           localStorage.setItem(MODE_KEY, "browser");
           setResponse("");
           setStatus("The private speech model is unavailable, so I switched to faster browser speech.");
-          const fallback = await createSpeechRecognizer("browser", context.locale);
+          const locale = context.language === "hi" ? "hi-IN" : context.locale;
+          const fallback = await createSpeechRecognizer("browser", locale);
           connectRecognizer(fallback, "browser");
           await fallback.start();
           setVoiceState("LISTENING");
           return;
-        } catch {
-          // The final error below explains that neither recognizer is available.
-        }
+        } catch {}
       }
       setVoiceState("ERROR");
-      const message = mode === "whisper"
-        ? "Speech recognition is unavailable on this browser. Please check microphone permission and try again."
-        : error instanceof Error ? error.message : "Voice assistant could not start.";
+      const message = error instanceof Error ? error.message : "Voice assistant could not start.";
       setStatus(message);
       setResponse(message);
     }
-  }, [context.locale, feedback, mode, processTranscript, synthesizer, voiceState]);
+  }, [closeVoiceSession, connectRecognizer, context.language, context.locale, mode, open, synthesizer, voiceState]);
 
   const changeMode = useCallback((next: RecognitionMode) => {
     void recognizerRef.current?.destroy();
@@ -332,10 +396,22 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
     setStatus(`Voice feedback ${next ? "enabled" : "disabled"}.`);
   }, [feedback, synthesizer]);
 
-  const changeLanguage = useCallback((next: string) => {
+  const changeLanguage = useCallback(async (next: string) => {
     void context.onLanguageChange?.(next);
-    setStatus(`Voice language: ${next}.`);
-  }, [context]);
+    const isHindi = next === "hi";
+    setStatus(`Voice language: ${isHindi ? "हिन्दी" : "English"}.`);
+    const newLocale = isHindi ? "hi-IN" : "en-IN";
+    try {
+      await recognizerRef.current?.destroy();
+      const recognizer = await createSpeechRecognizer(mode, newLocale);
+      connectRecognizer(recognizer, mode);
+      if (continuousRef.current && openRef.current) {
+        await recognizer.start();
+        setVoiceState("LISTENING");
+        setStatus(isHindi ? "सुन रहा हूँ... बोलिए。" : "Listening... speak freely.");
+      }
+    } catch {}
+  }, [connectRecognizer, context, mode]);
 
   useEffect(() => registerVoiceWebMCP(
     { ...context.actions, ...builtInActions },
@@ -356,11 +432,13 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
         mode={mode}
         suggestions={commandsForContext(context.view, context.role).slice(0, 3).map((command) => command.patterns[0])}
         settingsOpen={settingsOpen}
-        onClose={() => { synthesizer.stop(); setOpen(false); }}
+        language={context.language}
+        onClose={closeVoiceSession}
         onToggleFeedback={toggleFeedback}
         onModeChange={changeMode}
         onToggleSettings={() => setSettingsOpen((current) => !current)}
         onSelectSuggestion={(text) => void processTranscript(text)}
+        onLanguageChange={changeLanguage}
       />
       <VoiceLanguageSelector language={context.language} onChange={changeLanguage} />
       <VoiceButton state={voiceState} language={context.language} onActivate={() => void activate()} />

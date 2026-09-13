@@ -3070,6 +3070,11 @@ html[data-mobile-device="true"] .detailed-result .big-action {
 .voice-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .voice-chip{background:#eff7f5;border:1px solid #cfe0db;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;color:#176b62;cursor:pointer;transition:all .15s ease}
 .voice-chip:hover{background:#5c52e8;color:#fff;border-color:#5c52e8;transform:translateY(-1px)}
+.voice-quick-lang{display:flex;background:#eef5f3;border-radius:8px;padding:2px;gap:2px}
+.voice-quick-lang button{border:0;background:transparent;padding:3px 7px;border-radius:6px;font-size:11px;font-weight:700;color:#55726e;cursor:pointer;transition:all .15s ease}
+.voice-quick-lang button.active{background:#0f766e;color:#fff}
+.voice-stop-btn{display:block;margin:6px auto 0;padding:5px 13px;border:1px solid #d5e5df;border-radius:999px;background:#fff;color:#637d79;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s ease}
+.voice-stop-btn:hover{background:#fdeaea;color:#a72f2f;border-color:#e45959}
 @media(max-width:620px){.voice-access-root{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));left:10px;align-items:flex-end}.voice-access-panel{width:100%;max-height:58vh}.voice-access-button{min-width:96px;min-height:52px;padding:10px 15px}.voice-access-button span{font-size:14px}.voice-language-selector{width:min(100%,230px);justify-content:center}.voice-language-selector select{min-width:0;flex:1}}
 @media(prefers-reduced-motion:reduce){.voice-access-button{transition:none}.voice-access-button.is-listening{animation:none}}
 

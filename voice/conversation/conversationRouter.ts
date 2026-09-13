@@ -1,15 +1,18 @@
 import { normalizeCommand } from "../commands/commandParser";
 
-const greetings = /^(?:hi|hello|hey|hello there|hi neurovia|hey neurovia|good morning|good afternoon|good evening|namaste|नमस्ते|हेलो)(?:\s+(?:how are you|how are you doing|कैसे हो|आप कैसे हैं))?$/i;
-const wellbeing = /^(?:how are you|how are you doing|are you okay|कैसे हो|आप कैसे हैं)$/i;
-const thanks = /^(?:thank you|thanks|thank you neurovia|धन्यवाद|शुक्रिया)$/i;
-const farewells = /^(?:bye|goodbye|see you|बाय|अलविदा)$/i;
-const identity = /^(?:who are you|what is your name|what s your name|who is neurovia|what is neurovia|tell me about neurovia|about neurovia|who made you|who created you|तुम कौन हो|आप कौन हैं|आपका नाम क्या है|न्यूरोविया क्या है|न्यूरोविया कौन है|न्यूरोविया के बारे में बताओ)$/i;
-const capabilities = /^(?:what can you do|how can you help me|how can you help|what do you do|help me understand what you can do|what are you able to do|tell me what you can do|तुम क्या कर सकते हो|आप क्या कर सकते हैं|आप मेरी कैसे मदद कर सकते हैं|तुम मेरी क्या मदद कर सकते हो)$/i;
-const jokes = /^(?:tell me a joke|say something funny|make me laugh|कोई चुटकुला सुनाओ)$/i;
+const greetings = /^(?:hi|hello|hey|hello there|hi neurovia|hey neurovia|good morning|good afternoon|good evening|namaste|namaskar|नमस्ते|हेलो|प्रणाम)(?:\s+(?:how are you|how are you doing|kaise ho|aap kaise ho|kaise hain|aap kaise hain|कैसे हो|आप कैसे हैं))?$/i;
+const wellbeing = /(?:how are you|how are you doing|are you okay|kaise ho|aap kaise ho|kaise hain|aap kaise hain|सब ठीक|कैसे हो|आप कैसे हैं)/i;
+const thanks = /(?:thank you|thanks|thank you neurovia|dhanyawad|shukriya|धन्यवाद|शुक्रिया)/i;
+const farewells = /(?:bye|goodbye|see you|bye bye|alvida|chup ho jao|band karo|बाय|अलविदा|बस करो|बंद करो|चुप रहो)/i;
+const identity = /(?:who are you|what is your name|what s your name|who is neurovia|what is neurovia|tell me about neurovia|about neurovia|who made you|who created you|tum kaun ho|aap kaun ho|aapka naam kya hai|neurovia kya hai|neurovia kaun hai|neurovia ke baare me|तुम कौन हो|आप कौन हैं|आपका नाम क्या है|न्यूरोविया क्या है|न्यूरोविया कौन है|न्यूरोविया के बारे में)/i;
+const capabilities = /(?:what can you do|how can you help me|how can you help|what do you do|help me understand what you can do|what are you able to do|tell me what you can do|kya kar sakte ho|tum kya kar sakte ho|aap kya kar sakte hain|madad kaise kar sakte ho|तुम क्या कर सकते हो|आप क्या कर सकते हैं|आप मेरी कैसे मदद कर सकते हैं|तुम मेरी क्या मदद कर सकते हो|क्या क्या कर सकते हो)/i;
+const jokes = /(?:tell me a joke|say something funny|make me laugh|chutkula|कोई चुटकुला सुनाओ|चुटकुला सुनाओ)/i;
 
 export function quickConversationReply(rawText: string, language: string) {
   const text = normalizeCommand(rawText);
+  const isHindiInput = /[\u0900-\u097F]|\b(?:tum|kaun|kya|aap|aapka|kaise|namaste|madad|karo|batao|hai|hain|khel|yaad)\b/i.test(rawText);
+  const effectiveLang = isHindiInput ? "hi" : (language || "en");
+
   const replies: Record<string, { greeting: string; wellbeing: string; thanks: string; bye: string; identity: string; capabilities: string }> = {
     en: {
       greeting: "Hello! I’m doing well and I’m ready to help. How can I help you today?",
@@ -52,15 +55,15 @@ export function quickConversationReply(rawText: string, language: string) {
       capabilities: "ঐনা নহাক্কী ইমুং-মনুংগী ৱাফম খঙহনবা ঙম্মী, রিমাইন্ডারশিং শেন্নবা ঙম্মী অমসুং ৱাখলগী শান্ন-খোৎনবশিং হৌদোকপা ঙম্মী।",
     },
   };
-  const localized = replies[language] || replies.en;
+  const localized = replies[effectiveLang] || replies.en;
   if (greetings.test(text)) return localized.greeting;
   if (wellbeing.test(text)) return localized.wellbeing;
   if (identity.test(text)) return localized.identity;
   if (capabilities.test(text)) return localized.capabilities;
-  if (jokes.test(text)) return language === "hi" ? "ज़रूर—कंप्यूटर डॉक्टर के पास क्यों गया? क्योंकि उसे वायरस हो गया था!" : "Of course! Why did the computer visit the doctor? Because it caught a virus!";
+  if (jokes.test(text)) return effectiveLang === "hi" ? "ज़रूर—कंप्यूटर डॉक्टर के पास क्यों गया? क्योंकि उसे वायरस हो गया था!" : "Of course! Why did the computer visit the doctor? Because it caught a virus!";
   if (thanks.test(text)) return localized.thanks;
   if (farewells.test(text)) return localized.bye;
-  if (/\b(?:other|another)\s+tab\b/i.test(text)) return language === "hi"
+  if (/\b(?:other|another)\s+tab\b/i.test(text)) return effectiveLang === "hi"
     ? "कृपया टैब का नाम बोलें: फ़ोटो, आवाज़, परिवार, मेरा AI या गोपनीयता।"
     : "Please name the tab you want: Photos, Voice, Family, My AI, or Privacy.";
   return null;
@@ -69,10 +72,15 @@ export function quickConversationReply(rawText: string, language: string) {
 export function looksConversational(rawText: string) {
   const text = normalizeCommand(rawText);
   if (!text) return false;
-  return /^(?:hi|hello|hey|good morning|good afternoon|good evening|who|what|when|where|why|how|is|are|do|does|did|can|could|would|tell me|please tell|i feel|i am feeling|i m feeling|मुझे|मैं|कौन|क्या|कब|कहाँ|क्यों|कैसे)\b/i.test(text)
+  const isIndic = /[\u0900-\u097F\u0980-\u09FF\uABC0-\uABFF]/.test(rawText)
+    || /(?:मुझे|मैं|मेरा|मेरी|मेरे|हम|कौन|क्या|कब|कहाँ|क्यों|कैसे|बताओ|याद|परिवार|दवाई|कैसा|कैसी|नमस्ते|प्रणाम|हाल|मदद|बात|शान्न|খোল|মনত|কেনে|সাহায্য)/.test(text);
+  if (isIndic) return true;
+  return /^(?:hi|hello|hey|good morning|good afternoon|good evening|who|what|when|where|why|how|is|are|do|does|did|can|could|would|tell me|please tell|i feel|i am feeling|i m feeling)\b/i.test(text)
     || /\b(?:feel|feeling|worried|confused|lonely|sad|happy|family|sister|brother|mother|father|doctor|medicine|memory)\b/i.test(text);
 }
 
 export function looksLikeActionRequest(rawText: string) {
-  return /^(?:click|tap|press|activate|choose|select|open|show|start|play|mark|check|join|save|submit|continue|next|close|delete|remove|record|connect|scroll|go|take me|upload|add|set|change|enter|type|write|fill|focus|move|खोल|दिखा|शुरू|चलो|जोड़|याद दिला|খোল|দেখাও|শুরু|যোগ|মনত পেলাই|খোলক|দিয়ক|হাপচিল্লু|হৌরো)\b/i.test(normalizeCommand(rawText));
+  const text = normalizeCommand(rawText);
+  return /^(?:click|tap|press|activate|choose|select|open|show|start|play|mark|check|join|save|submit|continue|next|close|delete|remove|record|connect|scroll|go|take me|upload|add|set|change|enter|type|write|fill|focus|move)\b/i.test(text)
+    || /(?:खोल|दिखा|शुरू|चलो|जोड़|याद दिला|খোল|দেখাও|শুরু|যোগ|মনত পেলাই|খোলক|দিয়ক|হাপচিল্লু|হৌরো)/.test(text);
 }

@@ -48,8 +48,9 @@ function privateAnswer(question: string, language: string, context: string) {
       : `I’m listening. From your securely saved information: ${context}`;
   }
   const clean = question.toLowerCase();
-  if (/\b(?:who is neurovia|what is neurovia|who are you|what are you|tell me about neurovia|what can you do|how can you help|न्यूरोविया कौन|न्यूरोविया क्या|तुम कौन हो|आप कौन हैं)\b/i.test(clean)) {
-    return hindi
+  const isHindi = hindi || /[\u0900-\u097F]|\b(?:kaun|kya|aap|tum|namaste|madad|batao)\b/i.test(question);
+  if (/(?:who is neurovia|what is neurovia|who are you|what are you|tell me about neurovia|what can you do|how can you help|neurovia kya hai|neurovia kaun hai|tum kaun ho|aap kaun ho|न्यूरोविया कौन|न्यूरोविया क्या|तुम कौन हो|आप कौन हैं|आप क्या कर सकते)/i.test(clean)) {
+    return isHindi
       ? "नमस्ते! मैं न्यूरोविया हूँ—आपका शांत, सुरक्षित और व्यक्तिगत देखभाल साथी। मैं आपकी यादों को सहेजने, दवाइयों व दिनचर्या का ध्यान रखने, और दिमाग को सक्रिय रखने वाले अभ्यासों में आपकी मदद करता हूँ।"
       : "I’m Neurovia, your personal cognitive care companion. I'm here to help you remember cherished moments and family, keep track of your daily routine and medications, and practice gentle brain games with you.";
   }

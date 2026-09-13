@@ -11,11 +11,13 @@ export function VoiceOverlay({
   mode,
   suggestions,
   settingsOpen,
+  language = "en",
   onClose,
   onToggleFeedback,
   onModeChange,
   onToggleSettings,
   onSelectSuggestion,
+  onLanguageChange,
 }: {
   open: boolean;
   state: VoiceState;
@@ -26,30 +28,59 @@ export function VoiceOverlay({
   mode: RecognitionMode;
   suggestions?: string[];
   settingsOpen: boolean;
+  language?: string;
   onClose: () => void;
   onToggleFeedback: () => void;
   onModeChange: (mode: RecognitionMode) => void;
   onToggleSettings: () => void;
   onSelectSuggestion?: (text: string) => void;
+  onLanguageChange?: (lang: string) => void;
 }) {
   if (!open) return null;
 
-  const defaultChips = [
-    "Who is Neurovia?",
-    "What can you do?",
-    "What are my reminders?",
-    "Recommend a game",
-    "Who is in my family?",
-  ];
+  const isHindi = language === "hi";
+  const defaultChips = isHindi
+    ? [
+        "न्यूरोविया कौन है?",
+        "तुम क्या कर सकते हो?",
+        "मेरे रिमाइंडर क्या हैं?",
+        "कोई खेल सुझाओ",
+        "मेरा परिवार",
+      ]
+    : [
+        "Who is Neurovia?",
+        "What can you do?",
+        "What are my reminders?",
+        "Recommend a game",
+        "Who is in my family?",
+      ];
 
   return (
     <aside className="voice-access-panel" aria-label="Voice assistant status">
       <div className="voice-panel-head">
         <div>
-          <strong>Voice Assistant</strong>
+          <strong>{isHindi ? "वॉइस सहायक" : "Voice Assistant"}</strong>
           <span className={`voice-state state-${state.toLowerCase()}`}>{state.toLowerCase()}</span>
         </div>
         <div className="voice-panel-actions">
+          {onLanguageChange && (
+            <div className="voice-quick-lang" role="group" aria-label="Language selector">
+              <button
+                type="button"
+                className={!isHindi ? "active" : ""}
+                onClick={() => onLanguageChange("en")}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={isHindi ? "active" : ""}
+                onClick={() => onLanguageChange("hi")}
+              >
+                हिन्दी
+              </button>
+            </div>
+          )}
           <button type="button" onClick={onToggleSettings} aria-label="Voice settings" aria-expanded={settingsOpen}><Settings2 /></button>
           <button type="button" onClick={onClose} aria-label="Close voice assistant panel"><X /></button>
         </div>
@@ -61,11 +92,17 @@ export function VoiceOverlay({
         </div>
       </div>
 
-      <p className="voice-status" role="status">{status || "Ready. Tap Voice and speak, or tap a question below."}</p>
+      {(state === "LISTENING" || state === "SPEAKING") && (
+        <button type="button" className="voice-stop-btn" onClick={onClose}>
+          {isHindi ? "बातचीत समाप्त करें (Stop)" : "Stop / Finish Conversation"}
+        </button>
+      )}
+
+      <p className="voice-status" role="status">{status || (isHindi ? "तैयार। बोलिए या नीचे दिए गए किसी प्रश्न पर टैप करें।" : "Ready. Speak freely or tap a question below.")}</p>
 
       {onSelectSuggestion && (
         <div className="voice-suggestions" aria-label="Suggested things to say">
-          <span>Try asking:</span>
+          <span>{isHindi ? "यह पूछकर देखें:" : "Try asking:"}</span>
           <div className="voice-chips">
             {defaultChips.map((chip) => (
               <button
