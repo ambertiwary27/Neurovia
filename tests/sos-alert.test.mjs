@@ -38,7 +38,7 @@ test("buildMapsUrl generates accurate Google Maps coordinates links", () => {
   assert.equal(buildMapsUrl(undefined, undefined), "Location unavailable");
 });
 
-test("composeSosMessage formats readable emergency alert with location and timestamp", () => {
+test("composeSosMessage formats readable emergency alert with location", () => {
   const { message, mapsUrl } = composeSosMessage({
     patientName: "Arun Sharma",
     patientCode: "NV-882310",
@@ -47,18 +47,19 @@ test("composeSosMessage formats readable emergency alert with location and times
     emergencyInstructions: "Allergic to penicillin. Key with neighbor.",
   });
 
-  assert.match(message, /NEUROVIA EMERGENCY SOS/);
+  assert.match(message, /NEUROVIA SOS:/);
   assert.match(message, /Arun Sharma/);
-  assert.match(message, /NV-882310/);
   assert.match(message, /maps\.google\.com/);
-  assert.match(message, /Allergic to penicillin/);
   assert.match(mapsUrl, /maps\.google\.com/);
+  // Ensure strictly under 160 characters (1 standard GSM SMS segment)
+  assert.ok(message.length <= 140, `Message length ${message.length} exceeds 140 characters`);
 
   const withoutCoords = composeSosMessage({
     patientName: "Maya Devi",
     patientCode: "NV-123456",
   });
   assert.match(withoutCoords.message, /Location unavailable/);
+  assert.ok(withoutCoords.message.length <= 140);
 });
 
 test("buildCallmebotUrl creates valid WhatsApp HTTP endpoint", () => {

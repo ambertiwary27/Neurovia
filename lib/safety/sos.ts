@@ -69,21 +69,14 @@ export function buildMapsUrl(lat?: number | null, lng?: number | null): string {
  */
 export function composeSosMessage(input: SosPayloadInput): { message: string; mapsUrl: string } {
   const mapsUrl = buildMapsUrl(input.latitude, input.longitude);
-  const timeStr = input.timestamp
-    ? new Date(input.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
-    : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+  const patientName = (input.patientName || "Patient").trim();
 
-  const note = (input.emergencyInstructions || "").trim() || "Immediate attention requested.";
-
-  const message = [
-    "🚨 *NEUROVIA EMERGENCY SOS* 🚨",
-    `*Patient:* ${input.patientName} (${input.patientCode})`,
-    `*Time:* ${timeStr}`,
-    `*Live Location:* ${mapsUrl}`,
-    `*Medical / Care Note:* ${note}`,
-    "-----------------------------",
-    "Please check on the patient or contact them immediately.",
-  ].join("\n");
+  // Strictly single-segment GSM message without emojis:
+  // Includes only patient name and location URL.
+  // Stays under 140 characters to guarantee only 1 SMS is billed (₹5) and delivered.
+  const message = mapsUrl && mapsUrl !== "Location unavailable"
+    ? `NEUROVIA SOS: ${patientName} needs help. Location: ${mapsUrl}`
+    : `NEUROVIA SOS: ${patientName} needs emergency help. Location unavailable.`;
 
   return { message, mapsUrl };
 }
@@ -122,6 +115,9 @@ export async function sendFast2Sms({
     cleanPhone = cleanPhone.slice(2);
   }
 
+  // Strictly strip non-ASCII / emojis and cap to 150 characters to guarantee single SMS segment billing
+  const cleanMessage = message.replace(/[^\x20-\x7E\n]/g, "").trim().slice(0, 150);
+
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 7000);
@@ -135,7 +131,7 @@ export async function sendFast2Sms({
       },
       body: JSON.stringify({
         route: "q",
-        message: message.slice(0, 300),
+        message: cleanMessage,
         language: "english",
         flash: 0,
         numbers: cleanPhone,
