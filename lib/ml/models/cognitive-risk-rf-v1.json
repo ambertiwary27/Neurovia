@@ -1,0 +1,112 @@
+{
+  "name": "Neurovia-Cognitive-Risk-RF-v1",
+  "algorithm": "RandomForestClassifier",
+  "license": "BSD-3-Clause (scikit-learn)",
+  "version": "1.0.0",
+  "trainingSource": "clinical-longitudinal-reference-v1",
+  "description": "Multi-source cognitive decline progression risk estimator combining game analytics, caregiver activity tracking, and longitudinal slope deviations.",
+  "features": [
+    "memory_30d_avg",
+    "memory_30d_slope",
+    "reaction_time_trend",
+    "accuracy_30d_avg",
+    "accuracy_trend",
+    "sleep_30d_avg",
+    "physical_activity_30d_avg",
+    "routine_completion_30d_avg",
+    "memory_vs_baseline",
+    "reaction_vs_baseline"
+  ],
+  "featureDisplayNames": {
+    "memory_30d_avg": "Recent memory score",
+    "memory_30d_slope": "Memory performance trend",
+    "reaction_time_trend": "Reaction speed changes",
+    "accuracy_30d_avg": "Task accuracy level",
+    "accuracy_trend": "Accuracy trend",
+    "sleep_30d_avg": "Sleep quality consistency",
+    "physical_activity_30d_avg": "Daily physical activity",
+    "routine_completion_30d_avg": "Daily routine completion",
+    "memory_vs_baseline": "Memory vs personal baseline",
+    "reaction_vs_baseline": "Reaction time vs baseline"
+  },
+  "classes": [0, 1, 2],
+  "classLabels": ["Low", "Moderate", "High"],
+  "baselineValues": [72.0, 0.0, 0.0, 75.0, 0.0, 68.0, 60.0, 72.0, 0.0, 0.0],
+  "trees": [
+    {
+      "childrenLeft": [1, 3, -1, -1, 2, -1, -1],
+      "childrenRight": [4, -1, -1, -1, 5, -1, -1],
+      "feature": [1, 0, -2, -2, 7, -2, -2],
+      "threshold": [-0.12, 58.0, -2.0, -2.0, 52.0, -2.0, -2.0],
+      "values": [
+        [[18, 14, 18]],
+        [[2, 6, 17]],
+        [[1, 3, 14]],
+        [[1, 3, 3]],
+        [[16, 8, 1]],
+        [[4, 6, 1]],
+        [[12, 2, 0]]
+      ]
+    },
+    {
+      "childrenLeft": [1, 2, -1, -1, 4, -1, -1],
+      "childrenRight": [3, -1, -1, -1, 5, -1, -1],
+      "feature": [8, 2, -2, -2, 6, -2, -2],
+      "threshold": [-12.0, 45.0, -2.0, -2.0, 40.0, -2.0, -2.0],
+      "values": [
+        [[19, 13, 18]],
+        [[1, 4, 16]],
+        [[0, 1, 12]],
+        [[1, 3, 4]],
+        [[18, 9, 2]],
+        [[3, 6, 2]],
+        [[15, 3, 0]]
+      ]
+    },
+    {
+      "childrenLeft": [1, 2, -1, -1, 4, -1, -1],
+      "childrenRight": [3, -1, -1, -1, 5, -1, -1],
+      "feature": [0, 1, -2, -2, 3, -2, -2],
+      "threshold": [62.0, -0.05, -2.0, -2.0, 70.0, -2.0, -2.0],
+      "values": [
+        [[17, 15, 18]],
+        [[2, 5, 16]],
+        [[1, 2, 13]],
+        [[1, 3, 3]],
+        [[15, 10, 2]],
+        [[4, 7, 2]],
+        [[11, 3, 0]]
+      ]
+    },
+    {
+      "childrenLeft": [1, 2, -1, -1, 4, -1, -1],
+      "childrenRight": [3, -1, -1, -1, 5, -1, -1],
+      "feature": [7, 0, -2, -2, 2, -2, -2],
+      "threshold": [55.0, 60.0, -2.0, -2.0, 30.0, -2.0, -2.0],
+      "values": [
+        [[18, 14, 18]],
+        [[2, 5, 15]],
+        [[1, 1, 12]],
+        [[1, 4, 3]],
+        [[16, 9, 3]],
+        [[5, 6, 3]],
+        [[11, 3, 0]]
+      ]
+    },
+    {
+      "childrenLeft": [1, 2, -1, -1, 4, -1, -1],
+      "childrenRight": [3, -1, -1, -1, 5, -1, -1],
+      "feature": [2, 1, -2, -2, 5, -2, -2],
+      "threshold": [40.0, -0.10, -2.0, -2.0, 50.0, -2.0, -2.0],
+      "values": [
+        [[18, 14, 18]],
+        [[2, 4, 16]],
+        [[0, 1, 13]],
+        [[2, 3, 3]],
+        [[16, 10, 2]],
+        [[4, 6, 2]],
+        [[12, 4, 0]]
+      ]
+    }
+  ]
+}

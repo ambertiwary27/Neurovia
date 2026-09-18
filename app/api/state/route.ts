@@ -6,6 +6,10 @@ import { buildDecisionHistory } from "../../../lib/ml/decision-history";
 import { buildClinicalRiskTimeline } from "../../../lib/ml/clinical-risk";
 import { evaluateGeofence } from "../../../lib/safety/geofence";
 import { dispatchSosAlert } from "../../../lib/safety/sos";
+import { normalizeGameSession } from "../../../lib/services/gameAnalyticsService";
+import { validateDailyActivityInput, calculateActivityTrends, type DailyActivityLog } from "../../../lib/services/activityService";
+import { generateCognitiveAnalysis } from "../../../lib/ml/cognitive-analysis";
+import type { PatientBaseline } from "../../../lib/ml/features";
 
 const GAME_NAMES = [
   "Family Recognition",
@@ -18,6 +22,16 @@ const GAME_NAMES = [
   "Grid Sequence",
   "Word Scramble",
   "Reaction Time",
+  "Color Recall",
+  "Copy The Drawing",
+  "Name The Picture",
+  "Category Challenge",
+  "Story Recall",
+  "Describe The Scene",
+  "Find The Way",
+  "Photo Memories",
+  "What Changed?",
+  "Picture Path",
 ];
 
 type Profile = {
@@ -213,6 +227,27 @@ async function handleGET(request: Request) {
   const safetyAlerts = auth.profile.role === "caregiver"
     ? await env.DB.prepare("SELECT id,kind,message,latitude,longitude,created_at,acknowledged_at FROM safety_alerts WHERE caregiver_email=? ORDER BY created_at DESC LIMIT 50").bind(auth.user.email).all()
     : { results: [] };
+  const activityLogs = patientEmail
+    ? await env.DB.prepare(
+        "SELECT * FROM daily_activity_logs WHERE patient_email=? ORDER BY activity_date DESC LIMIT 60",
+      )
+        .bind(patientEmail)
+        .all<DailyActivityLog>()
+    : { results: [] };
+  const baselineRow = patientEmail
+    ? await env.DB.prepare(
+        "SELECT * FROM patient_cognitive_baselines WHERE patient_email=?",
+      )
+        .bind(patientEmail)
+        .first<PatientBaseline>()
+    : null;
+  const analysisHistoryRows = patientEmail
+    ? await env.DB.prepare(
+        "SELECT id,risk_score,risk_level,model_version,confidence,feature_snapshot,explanation,created_at FROM cognitive_analysis_history WHERE patient_email=? ORDER BY created_at DESC LIMIT 30",
+      )
+        .bind(patientEmail)
+        .all()
+    : { results: [] };
   const typedSessions = sessionRows.results as Array<{
     id: number;
     activity: string;
@@ -368,6 +403,18 @@ async function handleGET(request: Request) {
     safetyZone,
     lastLocation,
     safetyAlerts: safetyAlerts.results,
+    dailyActivities: activityLogs.results,
+    activityTrends: calculateActivityTrends(activityLogs.results),
+    cognitiveAnalysis: patientEmail
+      ? generateCognitiveAnalysis({
+          patientId: patientEmail,
+          gameSessions: typedSessions,
+          activityLogs: activityLogs.results,
+          baseline: baselineRow,
+        })
+      : null,
+    analysisHistory: analysisHistoryRows.results,
+    baseline: baselineRow,
   });
 }
 
@@ -750,6 +797,57 @@ async function handlePOST(request: Request) {
     await env.DB.batch(caregivers.results.map((c: { email: string }) => env.DB.prepare("INSERT INTO care_notifications (caregiver_email,patient_email,kind,message,created_at) VALUES (?,?,?,?,?)").bind(c.email, auth.user.email, "emergency", message, now)));
     return Response.json({ ok: true, sent: caregivers.results.length });
   }
+  if (action === "daily-activity:save" || action === "daily-activity:add") {
+    if (auth.profile.role !== "caregiver" || !patientEmail) {
+      return Response.json({ error: "Caregiver role and linked patient required" }, { status: 403 });
+    }
+    const validation = validateDailyActivityInput({
+      ...(body.log && typeof body.log === "object" ? (body.log as Record<string, unknown>) : body),
+      patient_email: patientEmail,
+      caregiver_email: auth.user.email,
+    });
+    if (!validation.isValid || !validation.sanitized) {
+      return Response.json({ error: validation.errors.join(", ") }, { status: 400 });
+    }
+    const d = validation.sanitized;
+    await env.DB.prepare(`
+      INSERT INTO daily_activity_logs (
+        patient_email, caregiver_email, activity_date, sleep_quality, sleep_duration_hours,
+        medication_status, physical_activity_level, routine_completion, mood,
+        social_interaction, appetite, behaviour_notes, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (patient_email, activity_date) DO UPDATE SET
+        sleep_quality = excluded.sleep_quality,
+        sleep_duration_hours = excluded.sleep_duration_hours,
+        medication_status = excluded.medication_status,
+        physical_activity_level = excluded.physical_activity_level,
+        routine_completion = excluded.routine_completion,
+        mood = excluded.mood,
+        social_interaction = excluded.social_interaction,
+        appetite = excluded.appetite,
+        behaviour_notes = excluded.behaviour_notes,
+        updated_at = excluded.updated_at
+    `).bind(
+      d.patient_email, d.caregiver_email, d.activity_date, d.sleep_quality, d.sleep_duration_hours,
+      d.medication_status, d.physical_activity_level, d.routine_completion, d.mood,
+      d.social_interaction, d.appetite, d.behaviour_notes, now, now
+    ).run();
+
+    return Response.json({ ok: true, activity_date: d.activity_date });
+  }
+  if (action === "daily-activity:delete") {
+    if (auth.profile.role !== "caregiver" || !patientEmail) {
+      return Response.json({ error: "Caregiver role required" }, { status: 403 });
+    }
+    const id = Number(body.id);
+    const date = String(body.activity_date || "");
+    if (id) {
+      await env.DB.prepare("DELETE FROM daily_activity_logs WHERE id=? AND patient_email=?").bind(id, patientEmail).run();
+    } else if (date) {
+      await env.DB.prepare("DELETE FROM daily_activity_logs WHERE activity_date=? AND patient_email=?").bind(date, patientEmail).run();
+    }
+    return Response.json({ ok: true });
+  }
   if (action === "session:add") {
     if (auth.profile.role !== "patient")
       return Response.json(
@@ -781,28 +879,92 @@ async function handlePOST(request: Request) {
       })),
     });
     const nextLevel = prediction.nextLevel;
+
+    const rawMetrics = (body.rawMetrics && typeof body.rawMetrics === "object" ? body.rawMetrics : {}) as Record<string, unknown>;
+    const normalized = normalizeGameSession({
+      activity,
+      score,
+      level: playedLevel,
+      durationSeconds: Math.max(0, Math.round(Number(body.duration) || 0)),
+      rawMetrics: {
+        ...rawMetrics,
+        accuracy: typeof body.accuracy === "number" ? body.accuracy : undefined,
+        averageReactionTimeMs: typeof body.reactionTimeMs === "number" ? body.reactionTimeMs : undefined,
+        completionTimeMs: typeof body.completionTimeMs === "number" ? body.completionTimeMs : undefined,
+        errors: typeof body.errors === "number" ? body.errors : undefined,
+        attempts: typeof body.attempts === "number" ? body.attempts : undefined,
+      },
+      completedAt: now,
+    });
+
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO activity_sessions (patient_email,activity,score,level,duration_seconds,completed_at) VALUES (?,?,?,?,?,?)",
+        "INSERT INTO activity_sessions (patient_email,activity,score,level,duration_seconds,completed_at,accuracy,reaction_time_ms,completion_time_ms,errors,attempts,cognitive_domain_scores,raw_metrics) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
       ).bind(
         patientEmail,
         activity,
         score,
         playedLevel,
-        Math.max(0, Math.round(Number(body.duration) || 0)),
+        normalized.durationSeconds,
         now,
+        normalized.accuracy,
+        normalized.reactionTimeMs,
+        normalized.completionTimeMs,
+        normalized.errors,
+        normalized.attempts,
+        JSON.stringify(normalized.cognitiveDomainScores),
+        JSON.stringify(normalized.rawMetrics),
       ),
       env.DB.prepare(
         "INSERT INTO game_progress (patient_email,activity,level,best_score,plays,updated_at) VALUES (?,?,?,?,1,?) ON CONFLICT(patient_email,activity) DO UPDATE SET level=excluded.level,best_score=MAX(game_progress.best_score,excluded.best_score),plays=game_progress.plays+1,updated_at=excluded.updated_at",
       ).bind(patientEmail, activity, nextLevel, score, now),
     ]);
     await env.DB.prepare("INSERT INTO ai_decisions(patient_email,activity,decision,created_at) VALUES (?,?,?::jsonb,?)").bind(patientEmail,activity,JSON.stringify({...prediction,activity,score,playedLevel,completedAt:now,title:prediction.delta>0?"Ready for a challenge":prediction.delta<0?"A gentler next game":"Keep practicing"}),now).run();
+
+    try {
+      const existingBaseline = await env.DB.prepare("SELECT * FROM patient_cognitive_baselines WHERE patient_email=?").bind(patientEmail).first<PatientBaseline>();
+      if (!existingBaseline) {
+        await env.DB.prepare(`
+          INSERT INTO patient_cognitive_baselines (patient_email, memory_baseline, attention_baseline, reaction_baseline, accuracy_baseline, language_baseline, visuospatial_baseline, executive_baseline, established_sessions, is_established, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?)
+        `).bind(
+          patientEmail,
+          normalized.cognitiveDomainScores.memory ?? score,
+          normalized.cognitiveDomainScores.attention ?? score,
+          normalized.reactionTimeMs || 450,
+          normalized.accuracy * 100,
+          normalized.cognitiveDomainScores.language ?? score,
+          normalized.cognitiveDomainScores.visuospatial ?? score,
+          normalized.cognitiveDomainScores.planning ?? score,
+          now, now
+        ).run();
+      } else if (!existingBaseline.is_established) {
+        const nextSessions = existingBaseline.established_sessions + 1;
+        const isEstablished = nextSessions >= 5 ? 1 : 0;
+        const updatedMem = Math.round((existingBaseline.memory_baseline * existingBaseline.established_sessions + (normalized.cognitiveDomainScores.memory ?? score)) / nextSessions);
+        const updatedAcc = Math.round((existingBaseline.accuracy_baseline * existingBaseline.established_sessions + (normalized.accuracy * 100)) / nextSessions);
+        const updatedRt = normalized.reactionTimeMs > 0
+          ? Math.round((existingBaseline.reaction_baseline * existingBaseline.established_sessions + normalized.reactionTimeMs) / nextSessions)
+          : existingBaseline.reaction_baseline;
+
+        await env.DB.prepare(`
+          UPDATE patient_cognitive_baselines SET
+            memory_baseline = ?, accuracy_baseline = ?, reaction_baseline = ?,
+            established_sessions = ?, is_established = ?, updated_at = ?
+          WHERE patient_email = ?
+        `).bind(updatedMem, updatedAcc, updatedRt, nextSessions, isEstablished, now, patientEmail).run();
+      }
+    } catch {
+      // Baseline table optional in transitional states
+    }
+
     return Response.json({
       ok: true,
       playedLevel,
       nextLevel,
       change: prediction.delta,
       adaptive: prediction,
+      normalized,
     });
   }
   return Response.json({ error: "Unknown action" }, { status: 400 });

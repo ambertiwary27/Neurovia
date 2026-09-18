@@ -1,0 +1,34 @@
+{
+  "version": "1.0.0",
+  "name": "Neurovia Configurable Clinical Features Schema",
+  "description": "Dynamic mapping layer between clinical/reference cognitive datasets and Neurovia standardized feature space.",
+  "target_definition": {
+    "name": "cognitive_decline_risk",
+    "type": "categorical",
+    "classes": ["Low", "Moderate", "High"],
+    "class_values": [0, 1, 2]
+  },
+  "supported_candidate_columns": {
+    "target_candidates": ["CDR", "Clinical_Dementia_Rating", "Diagnosis", "Group", "risk_level", "cognitive_decline_risk", "target"],
+    "age_candidates": ["Age", "age", "AGE", "years_age"],
+    "education_candidates": ["EDUC", "Education", "education_years"],
+    "memory_candidates": ["Memory_Score", "memory_score", "Logical_Memory", "Delayed_Recall", "Recall_Total"],
+    "attention_candidates": ["Attention_Score", "Trail_A", "TMT_A", "Digit_Span_Forward"],
+    "executive_candidates": ["Trail_B", "TMT_B", "Digit_Span_Backward", "Stroop_Color_Word"],
+    "visuospatial_candidates": ["Clock_Drawing", "Block_Design", "visuospatial_score"],
+    "functional_candidates": ["FAQ", "Functional_Activities", "FAQ_Total", "daily_living_score"],
+    "global_candidates": ["MMSE", "MoCA", "ADAS11", "ADAS13", "CDR_Sum"]
+  },
+  "neurovia_feature_mapping": {
+    "memory_30d_avg": ["memory_candidates", "global_candidates"],
+    "memory_30d_slope": ["longitudinal_memory_change"],
+    "reaction_time_trend": ["attention_candidates", "executive_candidates"],
+    "accuracy_30d_avg": ["visuospatial_candidates", "memory_candidates"],
+    "routine_completion_30d_avg": ["functional_candidates"],
+    "physical_activity_30d_avg": ["functional_candidates"]
+  },
+  "thresholds": {
+    "low_risk_max": 0.33,
+    "moderate_risk_max": 0.66
+  }
+}

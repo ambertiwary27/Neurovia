@@ -1,5 +1,14 @@
 "use client";
 import { CareLinkApprovals } from "@/components/care-link-approvals";
+import { ColorRecallGame } from "@/components/games/ColorRecallGame";
+import { DrawingGame } from "@/components/games/DrawingGame";
+import { NameThePictureGame } from "@/components/games/NameThePictureGame";
+import { CategoryChallengeGame } from "@/components/games/CategoryChallengeGame";
+import { StoryRecallGame } from "@/components/games/StoryRecallGame";
+import { DescribeTheSceneGame } from "@/components/games/DescribeTheSceneGame";
+import { FindTheWayGame } from "@/components/games/FindTheWayGame";
+import { DailyActivitySection } from "@/components/dashboard/DailyActivitySection";
+import { CognitiveAnalysisDashboard } from "@/components/dashboard/CognitiveAnalysisDashboard";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -110,7 +119,7 @@ type Cognitive = {
   rating?: string;
 };
 type GameProgress = { level: number; bestScore: number; plays: number };
-type DashboardView = "overview" | "progress" | "reminders" | "games" | "care-team" | "safety";
+type DashboardView = "overview" | "progress" | "reminders" | "games" | "care-team" | "safety" | "daily-activity";
 type CareToolkitTab = "memories" | "voice" | "family" | "assistant" | "privacy";
 type CognitivePoint = {
   date: string;
@@ -202,6 +211,11 @@ type State = {
   safetyZone?: SafetyZone | null;
   lastLocation?: PatientLocation | null;
   safetyAlerts?: SafetyAlert[];
+  dailyActivities?: import("@/lib/services/activityService").DailyActivityLog[];
+  activityTrends?: import("@/lib/services/activityService").ActivityTrends;
+  cognitiveAnalysis?: import("@/lib/ml/cognitive-analysis").CognitiveAnalysisOutput;
+  analysisHistory?: import("@/lib/ml/cognitive-analysis").CognitiveAnalysisOutput[];
+  baseline?: import("@/lib/ml/features").PatientBaseline | null;
 };
 type DoctorProfile = {
   registration_number: string; hpr_id: string; specialty: string; clinic_name: string;
@@ -522,6 +536,723 @@ const toolkitCopy: Record<string, Record<string, string>> = {
 };
 Object.entries(toolkitCopy).forEach(([language, values]) => Object.assign(interfaceCopy[language], values));
 Object.entries(languageEssentials).forEach(([language, values]) => Object.assign(interfaceCopy[language], values));
+const clinicalRiskCopy: Record<string, Record<string, string>> = {
+  en: {
+    clinicallyInformedStaging: "Clinically Informed AI Staging",
+    cognitiveRiskProgression: "Cognitive-Risk Progression Tracking",
+    patientProgressionSuffix: "’s Cognitive-Risk Progression",
+    clinicalRiskIntro: "AI-driven interval risk classification grounded in OASIS-2 longitudinal dementia benchmarks and CDR staging analogs.",
+    clinicalRiskEmptyIntro: "Longitudinal cognitive risk tracking based on clinical dementia staging benchmarks (OASIS-2 cohort & CDR scale analogs).",
+    baselineProgressTitle: "Baseline assessment in progress",
+    baselineProgressDesc: "Play cognitive games to begin weekly and monthly longitudinal risk tracking. The AI model will compare performance periods to identify improving, stable, or declining trajectories.",
+    clinicalSafetyNotice: "Clinical Framing & Safety Notice:",
+    monthlyTimeline: "Monthly timeline",
+    weeklyTimeline: "Weekly timeline",
+    aiRiskScore: "AI Risk Score",
+    lowerRiskScoreHint: "Lower score = lower cognitive risk",
+    memoryRetention: "Memory Retention",
+    recallRecognitionHint: "Recall & recognition tasks",
+    attentionExecutive: "Attention & Executive",
+    speedVisualHint: "Speed & visual sequencing",
+    performanceStability: "Performance Stability",
+    lowFatigueHint: "Low fatigue variance",
+    periodMilestonesTitle: "Period-by-Period Risk Milestones",
+    periodMilestonesDesc: "Chronological cognitive-risk classifications. Click any milestone to inspect clinical details.",
+    riskReductionSinceBaseline: "pt risk reduction since baseline",
+    riskIncreaseSinceBaseline: "pt risk increase since baseline",
+    taskScore: "Task score",
+    riskScore: "Risk score",
+    sessions: "Sessions",
+    initialBaselineRecorded: "Initial baseline recorded",
+    initialBaselineNote: "As you continue engaging in daily and weekly exercises, Neurovia will track multi-period comparisons (e.g. Month 1 → High Risk, Month 2 → High Risk (slight improvement), Month 3 → Moderate Risk (improved), Month 4 → Low Risk (significant improvement)).",
+    longitudinalTimelineTitle: "Longitudinal Risk & Accuracy Timeline",
+    longitudinalTimelineDesc: "Risk Score (inverted gauge, lower is safer) compared to task performance over time.",
+    riskScoreLegend: "Risk Score (0-100)",
+    taskAccuracyLegend: "Task Accuracy (0-100)",
+    lowRiskZoneLegend: "Low Risk (≤28)",
+    lowRiskThreshold: "Low Risk Threshold",
+    moderateMciThreshold: "Moderate / MCI Threshold",
+    clinicalFrameworkTitle: "Clinical Staging Framework (OASIS-2 & CDR Scale Analogs)",
+    clinicalFrameworkDesc: "How Neurovia translates longitudinal task interactions into clinical risk estimates:",
+    cdr0Title: "CDR 0 Analog (Score 80–100)",
+    cdr0Desc: "Normal task engagement with high recall and executive stability. Minimal risk pattern.",
+    cdr05Title: "CDR 0.5 MCI Pattern (Score 58–79)",
+    cdr05Desc: "Mild Cognitive Impairment analog showing subtle memory delays or response latency.",
+    cdr1Title: "CDR 1+ Deficit Analog (Score < 58)",
+    cdr1Desc: "Elevated functional challenge across dual domains, requiring closer caregiver support.",
+    cognitiveAiTitle: "Cognitive AI",
+    yourLongitudinalProgress: "Your longitudinal progress",
+    patientLongitudinalProgressSuffix: "’s longitudinal progress",
+    cognitiveAiSubtitle: "Game performance over time. Supportive tracking only—not a diagnosis.",
+    pointTrend: "point trend",
+    allTime: "All",
+    days: "days",
+    baselineLabel: "Baseline",
+    latestCheckIn: "Latest check-in",
+    memoryGames: "Memory games",
+    attentionGames: "Attention games",
+    overallScore: "Overall score",
+    sevenDayTrend: "7-day trend",
+    memoryLabel: "Memory",
+    attentionLabel: "Attention",
+    overallLabel: "Overall",
+    sessionsCompleted: "completed",
+    moreGamesNeeded: "More games needed",
+    recommendedNext: "Recommended next",
+    playRecommendedGame: "Play recommended game",
+    confidence: "confidence",
+    howToReadThis: "How to read this",
+    chartExplainerText: "Higher lines mean stronger scores in completed games. Compare the colored lines to see which type of practice is changing.",
+    chartStartsFirst: "Your chart starts after the first completed game.",
+    aiDecisionHistory: "AI decision history",
+    whatChangedTitle: "What changed after each game",
+    patientProgressChangesSuffix: "’s progress changes",
+    whatChangedSubtitle: "See the score, level adjustment and reason used by the adaptive model.",
+    gameScore: "Game score",
+    levelChange: "Level change",
+    modelConfidence: "Model confidence",
+    whyReason: "Why:",
+    recently: "Recently",
+    noDecisionsYet: "No AI decisions yet",
+    completeGamePrompt: "Complete a game to see why Neurovia keeps, raises or lowers its level.",
+    careOverview: "Care overview",
+    caregiverChooseArea: "Choose an area to review",
+    caregiverFocusView: "Open one focused view at a time.",
+    patientInsights: "Patient insights",
+    reviewProgress: "Review progress",
+    carePlan: "Care plan",
+    reviewReminders: "Review reminders",
+    upcomingTasks: "upcoming tasks",
+    careNotifications: "Care notifications",
+    emergencyAlert: "Emergency alert",
+    noCompletedActivities: "No completed activities yet.",
+    clinicalWorkspace: "Clinical workspace",
+    completeDoctorProfile: "Complete your doctor profile",
+    doctorProfileHelp: "Add your registration and practice details before connecting patients.",
+    doctorCodeLabel: "Doctor connection code",
+    doctorCodeShareHelp: "Share only with a patient’s caregiver",
+    identityVerified: "Identity verified",
+    clinicalRiskReview: "Clinical Risk Review",
+    patientTrajectorySuffix: "’s Trajectory",
+    shareCaregiverOnly: "Share only with a caregiver you trust.",
+    taskAccuracy: "Task Accuracy",
+    memory: "Memory",
+    attention: "Attention"
+  },
+  hi: {
+    clinicallyInformedStaging: "नैदानिक रूप से सूचित AI स्टेजिंग",
+    cognitiveRiskProgression: "संज्ञानात्मक जोखिम प्रगति ट्रैकिंग",
+    patientProgressionSuffix: "की संज्ञानात्मक जोखिम प्रगति",
+    clinicalRiskIntro: "OASIS-2 दीर्घकालिक मनोभ्रंश बेंचमार्क और CDR स्टेजिंग एनालॉग्स पर आधारित AI-संचालित अंतराल जोखिम वर्गीकरण।",
+    clinicalRiskEmptyIntro: "नैदानिक मनोभ्रंश स्टेजिंग बेंचमार्क (OASIS-2 कोहोर्ट और CDR स्केल एनालॉग्स) पर आधारित दीर्घकालिक संज्ञानात्मक जोखिम ट्रैकिंग।",
+    baselineProgressTitle: "प्रारंभिक आधार मूल्यांकन जारी है",
+    baselineProgressDesc: "साप्ताहिक और मासिक दीर्घकालिक जोखिम ट्रैकिंग शुरू करने के लिए संज्ञानात्मक खेल खेलें। AI मॉडल सुधार, स्थिरता या गिरावट के रुझानों की पहचान करेगा।",
+    clinicalSafetyNotice: "नैदानिक दायरा और सुरक्षा सूचना:",
+    monthlyTimeline: "मासिक समय-रेखा",
+    weeklyTimeline: "साप्ताहिक समय-रेखा",
+    aiRiskScore: "AI जोखिम स्कोर",
+    lowerRiskScoreHint: "कम स्कोर = कम संज्ञानात्मक जोखिम",
+    memoryRetention: "स्मृति अवधारण",
+    recallRecognitionHint: "पुनः स्मरण और पहचान कार्य",
+    attentionExecutive: "एकाग्रता और कार्य कौशल",
+    speedVisualHint: "गति और दृश्य अनुक्रमण",
+    performanceStability: "प्रदर्शन स्थिरता",
+    lowFatigueHint: "थकान में कम विचलन",
+    periodMilestonesTitle: "अवधि-दर-अवधि जोखिम मील के पत्थर",
+    periodMilestonesDesc: "कालानुक्रमिक संज्ञानात्मक-जोखिम वर्गीकरण। नैदानिक विवरण देखने के लिए किसी भी मील के पत्थर पर क्लिक करें।",
+    riskReductionSinceBaseline: "अंक जोखिम में कमी (आधार से)",
+    riskIncreaseSinceBaseline: "अंक जोखिम में वृद्धि (आधार से)",
+    taskScore: "कार्य स्कोर",
+    riskScore: "जोखिम स्कोर",
+    sessions: "सत्र",
+    initialBaselineRecorded: "प्रारंभिक आधार रेखा दर्ज की गई",
+    initialBaselineNote: "जैसे-जैसे आप दैनिक और साप्ताहिक अभ्यास जारी रखेंगे, Neurovia बहु-अवधि तुलना ट्रैक करेगा (उदा. माह 1 → उच्च जोखिम, माह 2 → उच्च जोखिम (मामूली सुधार), माह 3 → मध्यम जोखिम (सुधार), माह 4 → कम जोखिम (महत्वपूर्ण सुधार))।",
+    longitudinalTimelineTitle: "दीर्घकालिक जोखिम एवं सटीकता समय-रेखा",
+    longitudinalTimelineDesc: "जोखिम स्कोर (उल्टा पैमाना, कम सुरक्षित है) समय के साथ कार्य सटीकता की तुलना में।",
+    riskScoreLegend: "जोखिम स्कोर (0-100)",
+    taskAccuracyLegend: "कार्य सटीकता (0-100)",
+    lowRiskZoneLegend: "कम जोखिम (≤28)",
+    lowRiskThreshold: "कम जोखिम सीमा",
+    moderateMciThreshold: "मध्यम / MCI सीमा",
+    clinicalFrameworkTitle: "नैदानिक स्टेजिंग ढाँचा (OASIS-2 और CDR स्केल एनालॉग्स)",
+    clinicalFrameworkDesc: "Neurovia कैसे दीर्घकालिक अभ्यासों को नैदानिक जोखिम अनुमानों में बदलता है:",
+    cdr0Title: "CDR 0 एनालॉग (स्कोर 80–100)",
+    cdr0Desc: "उच्च स्मृति स्मरण और कार्य स्थिरता के साथ सामान्य जुड़ाव। न्यूनतम जोखिम पैटर्न।",
+    cdr05Title: "CDR 0.5 MCI पैटर्न (स्कोर 58–79)",
+    cdr05Desc: "हल्का संज्ञानात्मक क्षीणता एनालॉग जो हल्की स्मृति देरी या प्रतिक्रिया विलंब दर्शाता है।",
+    cdr1Title: "CDR 1+ कमी एनालॉग (स्कोर < 58)",
+    cdr1Desc: "दोनों क्षेत्रों में बढ़ी हुई कार्यात्मक चुनौती, जिसके लिए देखभालकर्ता के अधिक सहयोग की आवश्यकता है।",
+    cognitiveAiTitle: "संज्ञानात्मक AI",
+    yourLongitudinalProgress: "आपकी दीर्घकालिक प्रगति",
+    patientLongitudinalProgressSuffix: "की दीर्घकालिक प्रगति",
+    cognitiveAiSubtitle: "समय के साथ खेल का प्रदर्शन। केवल सहायक ट्रैकिंग—कोई चिकित्सकीय निदान नहीं।",
+    pointTrend: "अंक का रुझान",
+    allTime: "सभी",
+    days: "दिन",
+    baselineLabel: "प्रारंभिक स्तर",
+    latestCheckIn: "नवीनतम जांच",
+    memoryGames: "स्मृति खेल",
+    attentionGames: "एकाग्रता खेल",
+    overallScore: "कुल स्कोर",
+    sevenDayTrend: "7-दिवसीय रुझान",
+    memoryLabel: "स्मृति",
+    attentionLabel: "एकाग्रता",
+    overallLabel: "कुल",
+    sessionsCompleted: "पूरे हुए",
+    moreGamesNeeded: "और खेल आवश्यक हैं",
+    recommendedNext: "आगे के लिए अनुशंसित",
+    playRecommendedGame: "अनुशंसित खेल खेलें",
+    confidence: "विश्वसनीयता",
+    howToReadThis: "इसे कैसे समझें",
+    chartExplainerText: "ऊँची रेखाएँ पूरे किए गए खेलों में बेहतर स्कोर दर्शाती हैं। रंगीन रेखाओं की तुलना करके देखें कि किस प्रकार का अभ्यास बदल रहा है।",
+    chartStartsFirst: "आपका चार्ट पहला खेल पूरा करने के बाद शुरू होगा।",
+    aiDecisionHistory: "AI निर्णय इतिहास",
+    whatChangedTitle: "प्रत्येक खेल के बाद क्या बदला",
+    patientProgressChangesSuffix: "के प्रगति परिवर्तन",
+    whatChangedSubtitle: "अनुकूली मॉडल द्वारा उपयोग किए गए स्कोर, स्तर समायोजन और कारण को देखें।",
+    gameScore: "खेल स्कोर",
+    levelChange: "स्तर परिवर्तन",
+    modelConfidence: "मॉडल विश्वास",
+    whyReason: "कारण:",
+    recently: "हाल ही में",
+    noDecisionsYet: "अभी तक कोई AI निर्णय नहीं",
+    completeGamePrompt: "यह देखने के लिए खेल पूरा करें कि Neurovia अपना स्तर क्यों बनाए रखता है, बढ़ाता है या घटाता है।",
+    careOverview: "देखभाल का सारांश",
+    caregiverChooseArea: "समीक्षा के लिए एक क्षेत्र चुनें",
+    caregiverFocusView: "एक समय में एक ही मुख्य भाग देखें।",
+    patientInsights: "मरीज़ की जानकारी",
+    reviewProgress: "प्रगति की समीक्षा करें",
+    carePlan: "देखभाल योजना",
+    reviewReminders: "रिमाइंडर देखें",
+    upcomingTasks: "आगामी कार्य",
+    careNotifications: "देखभाल सूचनाएँ",
+    emergencyAlert: "आपातकालीन अलर्ट",
+    noCompletedActivities: "अभी कोई पूर्ण गतिविधि नहीं है।",
+    clinicalWorkspace: "चिकित्सकीय कार्यक्षेत्र",
+    completeDoctorProfile: "अपनी डॉक्टर प्रोफ़ाइल पूरी करें",
+    doctorProfileHelp: "मरीज़ों को जोड़ने से पहले अपना पंजीकरण और अभ्यास विवरण जोड़ें।",
+    doctorCodeLabel: "डॉक्टर कनेक्शन कोड",
+    doctorCodeShareHelp: "केवल मरीज़ के देखभालकर्ता के साथ साझा करें",
+    identityVerified: "पहचान सत्यापित",
+    clinicalRiskReview: "नैदानिक जोखिम समीक्षा",
+    patientTrajectorySuffix: "की प्रगति",
+    shareCaregiverOnly: "केवल उस देखभालकर्ता के साथ साझा करें जिस पर आप भरोसा करते हैं।",
+    taskAccuracy: "कार्य सटीकता",
+    memory: "स्मृति",
+    attention: "एकाग्रता"
+  },
+  as: {
+    clinicallyInformedStaging: "চিকিৎসাভিত্তিক AI পৰ্য্যায় নিৰ্ণয়",
+    cognitiveRiskProgression: "জ্ঞানীয় বিপদ অগ্ৰগতি নিৰীক্ষণ",
+    patientProgressionSuffix: "ৰ জ্ঞানীয় বিপদ অগ্ৰগতি",
+    clinicalRiskIntro: "OASIS-2 ডিমেনচিয়া বেঞ্চমাৰ্ক আৰু CDR পৰ্যায়ৰ ওপৰত ভিত্তি কৰি AI-দ্বাৰা নিৰূপিত বিপদ শ্ৰেণীবিভাজন।",
+    clinicalRiskEmptyIntro: "ক্লিনিকেল ডিমেনচিয়া পৰ্যায়ৰ নিৰিখ (OASIS-2 আৰু CDR স্কেল) অনুসৰি দীৰ্ঘম্যাদী জ্ঞানীয় বিপদ ট্ৰেকিং।",
+    baselineProgressTitle: "প্ৰাথমিক মূল্যায়ন চলি আছে",
+    baselineProgressDesc: "সাপ্তাহিক আৰু মাহেকীয়া ট্ৰেকিং আৰম্ভ কৰিবলৈ খেল খেলক। AI-য়ে উন্নতি, স্থিৰতা বা অৱনতি নিৰ্ণয় কৰিব।",
+    clinicalSafetyNotice: "ক্লিনিকেল পৰিসৰ আৰু সুৰক্ষা জাননী:",
+    monthlyTimeline: "মাহেকীয়া সময়ৰেখা",
+    weeklyTimeline: "সাপ্তাহিক সময়ৰেখা",
+    aiRiskScore: "AI বিপদ নম্বৰ",
+    lowerRiskScoreHint: "কম নম্বৰ = কম জ্ঞানীয় বিপদ",
+    memoryRetention: "স্মৃতি ধৰি ৰখা",
+    recallRecognitionHint: "মনত পেলোৱা আৰু চিনাক্তকৰণ কাৰ্য্য",
+    attentionExecutive: "মনোযোগ আৰু কাৰ্য্যকৰী দক্ষতা",
+    speedVisualHint: "গতি আৰু দৃষ্টি ক্ৰমবদ্ধতা",
+    performanceStability: "প্ৰদৰ্শনৰ স্থিৰতা",
+    lowFatigueHint: "কম ভাগৰৰ তাৰতম্য",
+    periodMilestonesTitle: "সময়ভিত্তিক বিপদৰ মাইলৰ খুঁটি",
+    periodMilestonesDesc: "ক্ৰমানুসাৰিক জ্ঞানীয় বিপদ শ্ৰেণীবিভাজন। তথ্য চাবলৈ যিকোনো মাইলৰ খুঁটিত ক্লিক কৰক।",
+    riskReductionSinceBaseline: "পইণ্ট বিপদ হ্ৰাস (প্ৰাৰম্ভিক মানৰ পৰা)",
+    riskIncreaseSinceBaseline: "পইণ্ট বিপদ বৃদ্ধি (প্ৰাৰম্ভিক মানৰ পৰা)",
+    taskScore: "কাৰ্য্য নম্বৰ",
+    riskScore: "বিপদ নম্বৰ",
+    sessions: "সত্ৰ",
+    initialBaselineRecorded: "প্ৰাৰম্ভিক মান সংৰক্ষণ কৰা হ’ল",
+    initialBaselineNote: "দৈনিক আৰু সাপ্তাহিক অনুশীলন অব্যাহত ৰাখিলে, Neurovia-এ সময়ভিত্তিক তুলনা কৰিব।",
+    longitudinalTimelineTitle: "দীৰ্ঘম্যাদী বিপদ আৰু নিখুঁততাৰ সময়ৰেখা",
+    longitudinalTimelineDesc: "বিপদ নম্বৰ আৰু কাৰ্য্যদক্ষতাৰ সময়ভিত্তিক তুলনা।",
+    riskScoreLegend: "বিপদ নম্বৰ (০-১০০)",
+    taskAccuracyLegend: "কাৰ্য্যৰ নিখুঁততা (০-১০০)",
+    lowRiskZoneLegend: "কম বিপদ (≤২৮)",
+    lowRiskThreshold: "কম বিপদৰ সীমা",
+    moderateMciThreshold: "মধ্যম / MCI সীমা",
+    clinicalFrameworkTitle: "ক্লিনিকেল পৰ্য্যায় কাঠামো (OASIS-2 আৰু CDR স্কেল অনুৰূপ)",
+    clinicalFrameworkDesc: "Neurovia-এ কেনেকৈ দীৰ্ঘম্যাদী অনুশীলনসমূহক ক্লিনিকেল বিপদৰ হিচাপলৈ ৰূপান্তৰ কৰে:",
+    cdr0Title: "CDR 0 অনুৰূপ (নম্বৰ ৮০–১০০)",
+    cdr0Desc: "উচ্চ স্মৃতি আৰু স্থিৰতাৰ সৈতে স্বাভাৱিক অংশগ্ৰহণ। নূন্যতম বিপদ আৰ্হি।",
+    cdr05Title: "CDR 0.5 MCI আৰ্হি (নম্বৰ ৫৮–৭৯)",
+    cdr05Desc: "মৃদু জ্ঞানীয় দুৰ্বলতাৰ আৰ্হি যিয়ে সামান্য স্মৃতি পলম বা সঁহাৰিৰ বিলম্ব দেখুৱায়।",
+    cdr1Title: "CDR 1+ ঘাটি অনুৰূপ (নম্বৰ < ৫৮)",
+    cdr1Desc: "দুয়োটা ক্ষেত্ৰতে বৰ্ধিত কাৰ্য্যকৰী প্ৰত্যাহ্বান, যত্ন লোৱা ব্যক্তিৰ অধিক সহায়ৰ প্ৰয়োজন।",
+    cognitiveAiTitle: "জ্ঞানীয় AI",
+    yourLongitudinalProgress: "আপোনাৰ দীৰ্ঘম্যাদী অগ্ৰগতি",
+    patientLongitudinalProgressSuffix: "ৰ দীৰ্ঘম্যাদী অগ্ৰগতি",
+    cognitiveAiSubtitle: "সময়ৰ লগে লগে খেলৰ প্ৰদৰ্শন। সহায়ক ট্ৰেকিংহে—চিকিৎসা নিদান নহয়।",
+    pointTrend: "পইণ্টৰ ধাৰা",
+    allTime: "সকলো",
+    days: "দিন",
+    baselineLabel: "প্ৰাৰম্ভিক মান",
+    latestCheckIn: "শেহতীয়া পৰীক্ষা",
+    memoryGames: "স্মৃতি খেল",
+    attentionGames: "মনোযোগ খেল",
+    overallScore: "সামগ্ৰিক নম্বৰ",
+    sevenDayTrend: "৭ দিনৰ ধাৰা",
+    memoryLabel: "স্মৃতি",
+    attentionLabel: "মনোযোগ",
+    overallLabel: "সামগ্ৰিক",
+    sessionsCompleted: "সম্পূৰ্ণ",
+    moreGamesNeeded: "অধিক খেলৰ প্ৰয়োজন",
+    recommendedNext: "পৰৱৰ্তী বাবে পৰামৰ্শিত",
+    playRecommendedGame: "পৰামৰ্শিত খেল খেলক",
+    confidence: "বিশ্বাসযোগ্যতা",
+    howToReadThis: "ইয়াক কেনেকৈ বুজিব",
+    chartExplainerText: "ওখ ৰেখাই সম্পূৰ্ণ কৰা খেলত ভাল নম্বৰ সূচায়।",
+    chartStartsFirst: "প্ৰথম খেল শেষ কৰাৰ পিছত আপোনাৰ চাৰ্ট আৰম্ভ হ’ব।",
+    aiDecisionHistory: "AI সিদ্ধান্তৰ ইতিহাস",
+    whatChangedTitle: "প্ৰতিটো খেলৰ পিছত কি সলনি হ’ল",
+    patientProgressChangesSuffix: "ৰ অগ্ৰগতি পৰিবৰ্তন",
+    whatChangedSubtitle: "এডাপ্টিভ মডেলে ব্যৱহাৰ কৰা নম্বৰ, স্তৰ আৰু কাৰণ চাওক।",
+    gameScore: "খেল নম্বৰ",
+    levelChange: "স্তৰ সলনি",
+    modelConfidence: "মডেলৰ বিশ্বাসযোগ্যতা",
+    whyReason: "কাৰণ:",
+    recently: "শেহতীয়াকৈ",
+    noDecisionsYet: "এতিয়ালৈকে কোনো AI সিদ্ধান্ত নাই",
+    completeGamePrompt: "Neurovia-এ স্তৰ কিয় একে ৰাখে বা সলনি কৰে চাবলৈ খেল শেষ কৰক।",
+    careOverview: "যত্নৰ সাৰাংশ",
+    caregiverChooseArea: "পৰ্যালোচনাৰ বাবে এটা অংশ বাছক",
+    caregiverFocusView: "এটা সময়ত এটা অংশ চাওক।",
+    patientInsights: "ৰোগীৰ তথ্য",
+    reviewProgress: "অগ্ৰগতি পুনৰীক্ষণ কৰক",
+    carePlan: "যত্ন পৰিকল্পনা",
+    reviewReminders: "সোঁৱৰাই দিয়া চাওক",
+    upcomingTasks: "আগন্তুক কাম",
+    careNotifications: "যত্ন জাননী",
+    emergencyAlert: "জৰুৰীকালীন সতৰ্কতা",
+    noCompletedActivities: "এতিয়ালৈকে কোনো সম্পূৰ্ণ কাম নাই।",
+    clinicalWorkspace: "ক্লিনিকেল কৰ্মক্ষেত্ৰ",
+    completeDoctorProfile: "চিকিৎসক প্ৰফাইল সম্পূৰ্ণ কৰক",
+    doctorProfileHelp: "ৰোগীক সংযোগ কৰাৰ আগতে পঞ্জীয়ন তথ্য দিয়ক।",
+    doctorCodeLabel: "চিকিৎসক কোড",
+    doctorCodeShareHelp: "কেৱল বিশ্বাসযোগ্য যত্ন লোৱা লোকক দিয়ক",
+    identityVerified: "পৰিচয় পৰীক্ষিত",
+    clinicalRiskReview: "ক্লিনিকেল বিপদ পুনৰীক্ষণ",
+    patientTrajectorySuffix: "ৰ অগ্ৰগতি",
+    shareCaregiverOnly: "কেৱল বিশ্বাসযোগ্য যত্ন লোৱা ব্যক্তিৰ সৈতে শ্বেয়াৰ কৰক।",
+    taskAccuracy: "কাৰ্য্যৰ নিখুঁততা",
+    memory: "স্মৃতি",
+    attention: "মনোযোগ"
+  },
+  bn: {
+    clinicallyInformedStaging: "ক্লিনিকালভাবে অবহিত AI স্টেজিং",
+    cognitiveRiskProgression: "জ্ঞানীয় ঝুঁকি অগ্রগতি ট্র্যাকিং",
+    patientProgressionSuffix: "-এর জ্ঞানীয় ঝুঁকি অগ্রগতি",
+    clinicalRiskIntro: "OASIS-2 ডিমেনশিয়া বেঞ্চমার্ক এবং CDR স্টেজিং অনুরূপ মানের ওপর ভিত্তি করে AI-চালিত ঝুঁকি মূল্যায়ন।",
+    clinicalRiskEmptyIntro: "ক্লিনিকাল ডিমেনশিয়া স্টেজিং বেঞ্চমার্কের (OASIS-2 ও CDR স্কেল) ওপর ভিত্তি করে দীর্ঘমেয়াদী জ্ঞানীয় ঝুঁকি ট্র্যাকিং।",
+    baselineProgressTitle: "প্রাথমিক মূল্যায়ন প্রক্রিয়াধীন",
+    baselineProgressDesc: "সাপ্তাহিক ও মাসিক ট্র্যাকিং শুরু করতে স্মৃতি খেলা খেলুন। AI মডেল উন্নতি, স্থিরতা বা অবনতির গতিপথ শনাক্ত করবে।",
+    clinicalSafetyNotice: "ক্লিনিকাল কাঠামো ও নিরাপত্তা বিজ্ঞপ্তি:",
+    monthlyTimeline: "মাসিক সময়রেখা",
+    weeklyTimeline: "সাপ্তাহিক সময়রেখা",
+    aiRiskScore: "AI ঝুঁকি স্কোর",
+    lowerRiskScoreHint: "কম স্কোর = কম জ্ঞানীয় ঝুঁকি",
+    memoryRetention: "স্মৃতি ধারণ ক্ষমতা",
+    recallRecognitionHint: "স্মরণ ও শনাক্তকরণ কাজ",
+    attentionExecutive: "মনোযোগ ও কর্মদক্ষতা",
+    speedVisualHint: "গতি ও চাক্ষুষ ক্রমবিন্যাস",
+    performanceStability: "কার্যক্ষমতার স্থিরতা",
+    lowFatigueHint: "ক্লান্তির কম ওঠানামা",
+    periodMilestonesTitle: "পর্যায়ভিত্তিক ঝুঁকির মাইলফলক",
+    periodMilestonesDesc: "কালানুক্রমিক জ্ঞানীয় ঝুঁকি শ্রেণীবিন্যাস। ক্লিনিকাল বিবরণ দেখতে যেকোনো মাইলফলকে ক্লিক করুন।",
+    riskReductionSinceBaseline: "পয়েন্ট ঝুঁকি হ্রাস (বেসলাইন থেকে)",
+    riskIncreaseSinceBaseline: "পয়েন্ট ঝুঁকি বৃদ্ধি (বেসলাইন থেকে)",
+    taskScore: "কাজের স্কোর",
+    riskScore: "ঝুঁকি স্কোর",
+    sessions: "সেশন",
+    initialBaselineRecorded: "প্রাথমিক বেসলাইন রেকর্ড করা হয়েছে",
+    initialBaselineNote: "দৈনিক এবং সাপ্তাহিক অনুশীলন অব্যাহত রাখলে, Neurovia পর্যায়ক্রমিক তুলনা ট্র্যাক করবে।",
+    longitudinalTimelineTitle: "দীর্ঘমেয়াদী ঝুঁকি ও নির্ভুলতা সময়রেখা",
+    longitudinalTimelineDesc: "ঝুঁকি স্কোর এবং সময়ের সাথে সাথে কাজের নির্ভুলতার তুলনা।",
+    riskScoreLegend: "ঝুঁকি স্কোর (০-১০০)",
+    taskAccuracyLegend: "কাজের নির্ভুলতা (০-১০০)",
+    lowRiskZoneLegend: "কম ঝুঁকি (≤২৮)",
+    lowRiskThreshold: "কম ঝুঁকির সীমা",
+    moderateMciThreshold: "মাঝারি / MCI সীমা",
+    clinicalFrameworkTitle: "ক্লিনিকাল স্টেজিং কাঠামো (OASIS-2 ও CDR স্কেল অনুরূপ)",
+    clinicalFrameworkDesc: "কীভাবে Neurovia দীর্ঘমেয়াদী কার্যপদ্ধতিকে ক্লিনিকাল ঝুঁকির অনুমানে রূপান্তর করে:",
+    cdr0Title: "CDR 0 অনুরূপ (স্কোর ৮০–১০০)",
+    cdr0Desc: "উচ্চ স্মৃতিশক্তি ও স্থিতিশীলতার সাথে স্বাভাবিক সম্পৃক্ততা। ন্যূনতম ঝুঁকি প্যাটার্ন।",
+    cdr05Title: "CDR 0.5 MCI প্যাটার্ন (স্কোর ৫৮–৭৯)",
+    cdr05Desc: "মৃদু জ্ঞানীয় দুর্বলতার অনুরূপ যা সূক্ষ্ম স্মৃতি বিলম্ব বা প্রতিক্রিয়া বিলম্ব দেখায়।",
+    cdr1Title: "CDR 1+ ঘাটতি অনুরূপ (স্কোর < ৫৮)",
+    cdr1Desc: "উভয় ক্ষেত্রে বর্ধিত কার্যকরী চ্যালেঞ্জ, যার জন্য পরিচর্যাকারীর নিবিড় সহায়তা প্রয়োজন।",
+    cognitiveAiTitle: "জ্ঞানীয় AI",
+    yourLongitudinalProgress: "আপনার দীর্ঘমেয়াদী অগ্রগতি",
+    patientLongitudinalProgressSuffix: "-এর দীর্ঘমেয়াদী অগ্রগতি",
+    cognitiveAiSubtitle: "সময়ের সাথে সাথে খেলার পারফরম্যান্স। শুধুমাত্র সহায়ক ট্র্যাকিং—চিকিৎসা নির্ণয় নয়।",
+    pointTrend: "পয়েন্টের প্রবণতা",
+    allTime: "সব",
+    days: "দিন",
+    baselineLabel: "প্রাথমিক স্তর",
+    latestCheckIn: "সাম্প্রতিক চেক-ইন",
+    memoryGames: "স্মৃতি খেলা",
+    attentionGames: "মনোযোগ খেলা",
+    overallScore: "সামগ্রিক স্কোর",
+    sevenDayTrend: "৭ দিনের প্রবণতা",
+    memoryLabel: "স্মৃতি",
+    attentionLabel: "মনোযোগ",
+    overallLabel: "সামগ্রিক",
+    sessionsCompleted: "সম্পন্ন",
+    moreGamesNeeded: "আরও খেলা প্রয়োজন",
+    recommendedNext: "পরবর্তীতে খেলার পরামর্শ",
+    playRecommendedGame: "পরামর্শিত খেলা খেলুন",
+    confidence: "নির্ভরযোগ্যতা",
+    howToReadThis: "কীভাবে এটি পড়বেন",
+    chartExplainerText: "উঁচু রেখা মানে সম্পন্ন খেলায় ভালো স্কোর।",
+    chartStartsFirst: "প্রথম খেলা সম্পন্ন করার পর আপনার চার্ট শুরু হবে।",
+    aiDecisionHistory: "AI সিদ্ধান্তের ইতিহাস",
+    whatChangedTitle: "প্রতিটি খেলার পর কী পরিবর্তন হলো",
+    patientProgressChangesSuffix: "-এর অগ্রগতি পরিবর্তন",
+    whatChangedSubtitle: "অ্যাডাপ্টিভ মডেল দ্বারা ব্যবহৃত স্কোর, স্তর সমন্বয় এবং কারণ দেখুন।",
+    gameScore: "খেলার স্কোর",
+    levelChange: "স্তর পরিবর্তন",
+    modelConfidence: "মডেলের আত্মবিশ্বাস",
+    whyReason: "কারণ:",
+    recently: "সম্প্রতি",
+    noDecisionsYet: "এখনও কোনো AI সিদ্ধান্ত নেই",
+    completeGamePrompt: "Neurovia স্তর কেন বজায় রাখে বা পরিবর্তন করে তা দেখতে একটি খেলা সম্পূর্ণ করুন।",
+    careOverview: "যত্নের সারাংশ",
+    caregiverChooseArea: "পর্যালোচনার জন্য একটি ক্ষেত্র বেছে নিন",
+    caregiverFocusView: "একবারে একটি বিভাগ দেখুন।",
+    patientInsights: "রোগীর অন্তর্দৃষ্টি",
+    reviewProgress: "অগ্রগতি পর্যালোচনা করুন",
+    carePlan: "যত্ন পরিকল্পনা",
+    reviewReminders: "রিমাইন্ডার দেখুন",
+    upcomingTasks: "আসন্ন কাজ",
+    careNotifications: "যত্ন বিজ্ঞপ্তি",
+    emergencyAlert: "জরুরি সতর্কতা",
+    noCompletedActivities: "এখনও কোনো সম্পন্ন কার্যকলাপ নেই।",
+    clinicalWorkspace: "ক্লিনিকাল ওয়ার্কস্পেস",
+    completeDoctorProfile: "ডাক্তার প্রোফাইল সম্পূর্ণ করুন",
+    doctorProfileHelp: "রোগী যুক্ত করার আগে আপনার নিবন্ধনের বিবরণ যোগ করুন।",
+    doctorCodeLabel: "ডাক্তার সংযোগ কোড",
+    doctorCodeShareHelp: "শুধুমাত্র রোগীর পরিচর্যাকারীর সাথে শেয়ার করুন",
+    identityVerified: "পরিচয় যাচাইকৃত",
+    clinicalRiskReview: "ক্লিনিকাল ঝুঁকি পর্যালোচনা",
+    patientTrajectorySuffix: "-এর অগ্রগতি",
+    shareCaregiverOnly: "শুধুমাত্র আপনার বিশ্বস্ত পরিচর্যাকারীর সাথে শেয়ার করুন।",
+    taskAccuracy: "কাজের নির্ভুলতা",
+    memory: "স্মৃতি",
+    attention: "মনোযোগ"
+  },
+  kha: {
+    clinicallyInformedStaging: "AI Staging ba la ai jingmut da ki doktor",
+    cognitiveRiskProgression: "Tracking jingma ka jingmut",
+    patientProgressionSuffix: "ka jingma ka jingmut",
+    clinicalRiskIntro: "Ka jingbuh jingma da ka AI katkum ki nongrim OASIS-2 bad CDR scale.",
+    clinicalRiskEmptyIntro: "Longitudinal cognitive risk tracking katkum ka OASIS-2 bad CDR scale.",
+    baselineProgressTitle: "Dang pynlong baseline assessment",
+    baselineProgressDesc: "Lehkai ki game ban sdang tracking. Ka AI kan peit la ka nang bha, sah kumjuh, ne hiar.",
+    clinicalSafetyNotice: "Ka jingtip sumar bad jingshngain:",
+    monthlyTimeline: "Jingïaid man ka bnai",
+    weeklyTimeline: "Jingïaid man ka taiew",
+    aiRiskScore: "AI Risk Score",
+    lowerRiskScoreHint: "Kham duna score = kham duna jingma",
+    memoryRetention: "Ka jingsan ka jingkynmaw",
+    recallRecognitionHint: "Ki kam kynmaw bad ithuh",
+    attentionExecutive: "Jingphikir bad jingleh",
+    speedVisualHint: "Jingkloi bad jingpeit ryntih",
+    performanceStability: "Jingneh ka jingtrei",
+    lowFatigueHint: "Duna ka jingthait",
+    periodMilestonesTitle: "Ki dak jingma katkum ki por",
+    periodMilestonesDesc: "Ki jingbuh jingma katkum ka por. Kynriah ha kino kino ki dak ban peit bniah.",
+    riskReductionSinceBaseline: "point la duna ka jingma na ka baseline",
+    riskIncreaseSinceBaseline: "point la kiew ka jingma na ka baseline",
+    taskScore: "Score jingtrei",
+    riskScore: "Risk score",
+    sessions: "Ki session",
+    initialBaselineRecorded: "La pynrung ïa ka baseline ba nyngkong",
+    initialBaselineNote: "Haba phi nang lehkai man ka sngi, Neurovia kan pynïasoh ïa ki jingïaid katkum ki bnai.",
+    longitudinalTimelineTitle: "Ka jingïaid ka jingma bad ka jingshisha ha ka por",
+    longitudinalTimelineDesc: "Ka risk score haba pynïasoh bad ka jingtrei ha ki por.",
+    riskScoreLegend: "Risk Score (0-100)",
+    taskAccuracyLegend: "Task Accuracy (0-100)",
+    lowRiskZoneLegend: "Duna jingma (≤28)",
+    lowRiskThreshold: "Low Risk Threshold",
+    moderateMciThreshold: "Moderate / MCI Threshold",
+    clinicalFrameworkTitle: "Ka rukom buh jingma katkum ka OASIS-2 bad CDR Scale",
+    clinicalFrameworkDesc: "Kumno Neurovia ka pynkylla ïa ki jingïalehkai sha ki jingbuh jingma:",
+    cdr0Title: "CDR 0 Analog (Score 80–100)",
+    cdr0Desc: "Ka jingïalehkai kaba bha bad jingkynmaw kaba skhem. Duna jingma.",
+    cdr05Title: "CDR 0.5 MCI Pattern (Score 58–79)",
+    cdr05Desc: "Khyndiat ka jingthut ha ka jingkynmaw ne por jubab.",
+    cdr1Title: "CDR 1+ Deficit Analog (Score < 58)",
+    cdr1Desc: "Jingeh ha ki kam, donkam ka jingïarap kaba kham jan na u nongsumar.",
+    cognitiveAiTitle: "Cognitive AI",
+    yourLongitudinalProgress: "Ka jingkiew ka jingmut jong phi",
+    patientLongitudinalProgressSuffix: "ka jingkiew ka jingmut",
+    cognitiveAiSubtitle: "Ka jingtrei ha ki game. Ka long tang ban ïarap—kam dei medical diagnosis.",
+    pointTrend: "point trend",
+    allTime: "Baroh",
+    days: "sngi",
+    baselineLabel: "Baseline",
+    latestCheckIn: "Check-in ba dang shen",
+    memoryGames: "Memory games",
+    attentionGames: "Attention games",
+    overallScore: "Score baroh",
+    sevenDayTrend: "7-sngi trend",
+    memoryLabel: "Memory",
+    attentionLabel: "Attention",
+    overallLabel: "Baroh",
+    sessionsCompleted: "la dep",
+    moreGamesNeeded: "Donkam kham bun ki game",
+    recommendedNext: "Ba la ai jingmut ban lehkai",
+    playRecommendedGame: "Lehkai ïa ka game ba la ai jingmut",
+    confidence: "confidence",
+    howToReadThis: "Kumno ban pule ïa kane",
+    chartExplainerText: "Ki line ba kiew ki mut score ba kham bha ha ki game.",
+    chartStartsFirst: "Ka chart jong phi kan sdang hadien ka game ba nyngkong.",
+    aiDecisionHistory: "AI decision history",
+    whatChangedTitle: "Kaei kaba kylla hadien man ka game",
+    patientProgressChangesSuffix: "ki jingkylla ha ka jingkiew",
+    whatChangedSubtitle: "Peit score, jingpynkylla level bad daw ba pyndonkam da ka model.",
+    gameScore: "Game score",
+    levelChange: "Jingkylla level",
+    modelConfidence: "Model confidence",
+    whyReason: "Daw:",
+    recently: "Dang shen",
+    noDecisionsYet: "Ym pat don rai AI",
+    completeGamePrompt: "Pyndep kawei ka game ban iohi balei Neurovia ka neh, kiew ne hiar level.",
+    careOverview: "Ka jingpeit sumar",
+    caregiverChooseArea: "Jied ka jaka ban peit",
+    caregiverFocusView: "Plie tang kawei ka view.",
+    patientInsights: "Jingtip nongpang",
+    reviewProgress: "Peit biang ka jingkiew",
+    carePlan: "Plan sumar",
+    reviewReminders: "Peit ki jingpynkynmaw",
+    upcomingTasks: "ki kam ban wan",
+    careNotifications: "Ki jingpyntip sumar",
+    emergencyAlert: "Jingmaham emergency",
+    noCompletedActivities: "Ym pat don kam ba la dep.",
+    clinicalWorkspace: "Jaka treikam doktor",
+    completeDoctorProfile: "Pyndep doctor profile",
+    doctorProfileHelp: "Pynrung registration shwa ban pynïasoh nongpang.",
+    doctorCodeLabel: "Doctor connection code",
+    doctorCodeShareHelp: "Sam tang bad nongsumar ba shaniah",
+    identityVerified: "La pynshisha identity",
+    clinicalRiskReview: "Clinical Risk Review",
+    patientTrajectorySuffix: "ka trajectory",
+    shareCaregiverOnly: "Sam tang bad u nongsumar ba phi shaniah.",
+    taskAccuracy: "Task Accuracy",
+    memory: "Memory",
+    attention: "Attention"
+  },
+  mni: {
+    clinicallyInformedStaging: "ক্লিনিকেল ওইনা AI স্তেজিং",
+    cognitiveRiskProgression: "কগনিটিভ রিস্ক খোংচৎ ত্রেকিং",
+    patientProgressionSuffix: "গী কগনিটিভ রিস্ক খোংচৎ",
+    clinicalRiskIntro: "OASIS-2 অমসুং CDR স্তেজ এনালগশিংগী মতুং ইন্না AI-না কগনিটিভ রিস্ক খায়দোকপা।",
+    clinicalRiskEmptyIntro: "OASIS-2 অমসুং CDR স্কেলগী মতুং ইন্না কগনিটিভ রিস্ক ত্রেক তৌবা।",
+    baselineProgressTitle: "বেসলাইন এসেসমেন্ত চত্থরি",
+    baselineProgressDesc: "চয়োল অমসুং থাগী ত্রেকিং হৌনবা গেম শানবিয়ু। AI মোদেলনা ফগৎপা, লেপ্পা নত্রগা হন্থবগী ট্রেন্দ য়েংগনি।",
+    clinicalSafetyNotice: "ক্লিনিকেল সেফ্তি নোতিস:",
+    monthlyTimeline: "থাগী তাইমলাইন",
+    weeklyTimeline: "চয়োলগী তাইমলাইন",
+    aiRiskScore: "AI রিস্ক স্কোর",
+    lowerRiskScoreHint: "স্কোর হন্থবা = রিস্ক হন্থবা",
+    memoryRetention: "নীংশিংবা ঙম্বা",
+    recallRecognitionHint: "নীংশিংবা অমসুং শকখঙবগী থবক",
+    attentionExecutive: "মিৎয়েং অমসুং থবক তৌবা",
+    speedVisualHint: "য়াংবা অমসুং উবগী মথং",
+    performanceStability: "পারফোরমেন্স লেপ্পা",
+    lowFatigueHint: "থবক্তা শোন্থদবা",
+    periodMilestonesTitle: "মতমগী মতুং ইন্না রিস্ক মাইলেস্তোন",
+    periodMilestonesDesc: "মতমগী মতুং ইন্না রিস্ক ক্লাসিফিকেসন। অকুপ্পা য়েংনবা তেপ তৌবিয়ু।",
+    riskReductionSinceBaseline: "পয়েন্ত রিস্ক হন্থরে",
+    riskIncreaseSinceBaseline: "পয়েন্ত রিস্ক হেনগৎলে",
+    taskScore: "থবক স্কোর",
+    riskScore: "রিস্ক স্কোর",
+    sessions: "সেসন",
+    initialBaselineRecorded: "অহানবা বেসলাইন রেকোর্দ তৌরে",
+    initialBaselineNote: "নহাক্না নুমিৎ খুদিংগী অমসুং চয়োলগী এক্সরসাইজ তৌরকপগা লোয়ননা, Neurovia-না মসি ত্রেক তৌগনি।",
+    longitudinalTimelineTitle: "রিস্ক অমসুং এক্যুরেসিগী তাইমলাইন",
+    longitudinalTimelineDesc: "রিস্ক স্কোর অমসুং মতমগী মতুং ইন্না থবক তৌবগী চাংদম্নবা।",
+    riskScoreLegend: "রিস্ক স্কোর (০-১০০)",
+    taskAccuracyLegend: "থবক এক্যুরেসি (০-১০০)",
+    lowRiskZoneLegend: "অচম্বা রিস্ক (≤২৮)",
+    lowRiskThreshold: "অচম্বা রিস্ককী সীমা",
+    moderateMciThreshold: "ময়ায় ওইবা / MCI সীমা",
+    clinicalFrameworkTitle: "ক্লিনিকেল স্তেজিং ফ্রেমৱার্ক (OASIS-2 অমসুং CDR স্কেল)",
+    clinicalFrameworkDesc: "Neurovia-না করম্না খোংচৎ অসিদগী রিস্ক এসেসমেন্ত তৌবগে:",
+    cdr0Title: "CDR 0 এনালগ (স্কোর ৮০–১০০)",
+    cdr0Desc: "নীংশিংবা অমসুং লেপ্পা পারফোরমেন্সগা লোয়ননা নোর্মােল এক্তিবিতি।",
+    cdr05Title: "CDR 0.5 MCI পেতর্ন (স্কোর ৫৮–৭৯)",
+    cdr05Desc: "তপ্না খঙবগী অৱাবা, নীংশিংবদা অমসুং পাউখুম পীবদা মতম খরা চঙবা।",
+    cdr1Title: "CDR 1+ দেফিসিত এনালগ (স্কোর < ৫৮)",
+    cdr1Desc: "থবক্তা খুদোংচাদবা হেনগৎলকপা, কেয়রগিভরগী মতেং হেন্না দরকার ওইবা।",
+    cognitiveAiTitle: "কগনিটিভ AI",
+    yourLongitudinalProgress: "নহাক্কী খোংচৎ",
+    patientLongitudinalProgressSuffix: "গী খোংচৎ",
+    cognitiveAiSubtitle: "গেম পারফোরমেন্স। মতেং পাংবা ত্রেকিংখক্তনি—দোক্তরগী দাইগ্নোসিস নত্তে।",
+    pointTrend: "পয়েন্ত ট্রেন্দ",
+    allTime: "পুম্নমক",
+    days: "নুমিৎ",
+    baselineLabel: "বেসলাইন",
+    latestCheckIn: "নৌবা চেক-ইন",
+    memoryGames: "মেমোরি গেম",
+    attentionGames: "মিৎয়েং গেম",
+    overallScore: "অপুন্বা স্কোর",
+    sevenDayTrend: "নুমিৎ ৭গী ট্রেন্দ",
+    memoryLabel: "মেমোরি",
+    attentionLabel: "মিৎয়েং",
+    overallLabel: "অপুন্বা",
+    sessionsCompleted: "লোইরে",
+    moreGamesNeeded: "গেম হেন্না দরকার লেই",
+    recommendedNext: "মথং শাননবা খল্লবা",
+    playRecommendedGame: "খল্লবা গেম শানবিয়ু",
+    confidence: "কনফিডেন্স",
+    howToReadThis: "মসি করম্না পাবগে",
+    chartExplainerText: "ৱাংবা লাইননা গেমশিংদা ফবা স্কোর উৎলি।",
+    chartStartsFirst: "অহানবা গেম লোইরবদা চার্ত হৌগনি।",
+    aiDecisionHistory: "AI ৱারেপ ইতিহাস",
+    whatChangedTitle: "গেম খুদিংগী মতুংদা করি হোংলিবগে",
+    patientProgressChangesSuffix: "গী হোংলকপশিং",
+    whatChangedSubtitle: "স্কোর, লেভেল হোংবা অমসুং মোদেলগী মরম য়েংবিয়ু।",
+    gameScore: "গেম স্কোর",
+    levelChange: "লেভেল হোংবা",
+    modelConfidence: "মোদেল কনফিডেন্স",
+    whyReason: "মরম:",
+    recently: "হন্দক্তা",
+    noDecisionsYet: "AI ৱারেপ লৈত্রি",
+    completeGamePrompt: "Neurovia-না লেভেল কদোমদা থম্বগে খঙনবা গেম অমা লোইশিনবিয়ু।",
+    careOverview: "কেয়র ওভরভিউ",
+    caregiverChooseArea: "য়েংনবা মফম অমা খল্লু",
+    caregiverFocusView: "মতম অমদা মফম অমা হাংদোকউ।",
+    patientInsights: "পেসেন্ত ইনসাইত",
+    reviewProgress: "খোংচৎ অমুক য়েংবা",
+    carePlan: "কেয়র প্লান",
+    reviewReminders: "রিমাইন্দর য়েংবা",
+    upcomingTasks: "লাক্কদবা থবক",
+    careNotifications: "কেয়র নোতিফিকেসন",
+    emergencyAlert: "ইমর্জেন্সি এলার্ত",
+    noCompletedActivities: "হৌজিক ফাওবা লোইরবা থবক লৈতে।",
+    clinicalWorkspace: "ক্লিনিকেল ৱার্কস্পেস",
+    completeDoctorProfile: "দোক্তর প্রোফাইল শেম্বা",
+    doctorProfileHelp: "পেসেন্তগা লিংক তৌদ্রিঙৈদা রেজিস্ত্রেসন ঈপাউ হাপচিল্লু।",
+    doctorCodeLabel: "দোক্তর কোদ",
+    doctorCodeShareHelp: "থাজবা কেয়রগিভরদখক্তা পীরো",
+    identityVerified: "শকখঙলে",
+    clinicalRiskReview: "ক্লিনিকেল রিস্ক য়েংবা",
+    patientTrajectorySuffix: "গী খোংচৎ",
+    shareCaregiverOnly: "নহাক্না থাজবা কেয়রগিভরগা খক্তা শেয়র তৌবিয়ু।",
+    taskAccuracy: "থবক এক্যুরেসি",
+    memory: "মেমোরি",
+    attention: "মিৎয়েং"
+  },
+  nag: {
+    clinicallyInformedStaging: "Clinically informed AI staging",
+    cognitiveRiskProgression: "Cognitive-risk progress tracking",
+    patientProgressionSuffix: "laga cognitive risk progress",
+    clinicalRiskIntro: "OASIS-2 dementia benchmark aru CDR scale hisab AI risk classification.",
+    clinicalRiskEmptyIntro: "OASIS-2 aru CDR scale laga benchmark hisab longitudinal risk tracking.",
+    baselineProgressTitle: "Baseline assessment choli ase",
+    baselineProgressDesc: "Hafta aru month laga tracking start koribole game khelibi. AI model trajectory check koribo.",
+    clinicalSafetyNotice: "Clinical safety notice:",
+    monthlyTimeline: "Monthly timeline",
+    weeklyTimeline: "Weekly timeline",
+    aiRiskScore: "AI risk score",
+    lowerRiskScoreHint: "Kom score = kom cognitive risk",
+    memoryRetention: "Memory retention",
+    recallRecognitionHint: "Yaad kora aru sinishe task",
+    attentionExecutive: "Attention aru executive",
+    speedVisualHint: "Speed aru visual sequencing",
+    performanceStability: "Performance stability",
+    lowFatigueHint: "Kom fatigue variance",
+    periodMilestonesTitle: "Time hisab risk milestone",
+    periodMilestonesDesc: "Chronological cognitive-risk classification. Details sabole milestone te click koribi.",
+    riskReductionSinceBaseline: "pt risk drop baseline pora",
+    riskIncreaseSinceBaseline: "pt risk bishi hoise baseline pora",
+    taskScore: "Task score",
+    riskScore: "Risk score",
+    sessions: "Session khan",
+    initialBaselineRecorded: "Prothom baseline record hoise",
+    initialBaselineNote: "Daily aru weekly exercise korile Neurovia multi-period comparison track koribo.",
+    longitudinalTimelineTitle: "Longitudinal risk aru accuracy timeline",
+    longitudinalTimelineDesc: "Risk score aru task performance time hisab compare kora ase.",
+    riskScoreLegend: "Risk score (0-100)",
+    taskAccuracyLegend: "Task accuracy (0-100)",
+    lowRiskZoneLegend: "Kom risk (≤28)",
+    lowRiskThreshold: "Low risk threshold",
+    moderateMciThreshold: "Moderate / MCI threshold",
+    clinicalFrameworkTitle: "Clinical staging framework (OASIS-2 aru CDR scale)",
+    clinicalFrameworkDesc: "Neurovia kineka long-term game interactions pora clinical risk hisab kore:",
+    cdr0Title: "CDR 0 Analog (Score 80–100)",
+    cdr0Desc: "Normal performance, high recall aru executive stability. Minimal risk pattern.",
+    cdr05Title: "CDR 0.5 MCI Pattern (Score 58–79)",
+    cdr05Desc: "Mild cognitive impairment analog, olop memory delay nohoile response late.",
+    cdr1Title: "CDR 1+ Deficit Analog (Score < 58)",
+    cdr1Desc: "Functional challenge bishi, caregiver laga close support lage.",
+    cognitiveAiTitle: "Cognitive AI",
+    yourLongitudinalProgress: "Apuni laga progress",
+    patientLongitudinalProgressSuffix: "laga progress",
+    cognitiveAiSubtitle: "Game performance time hisab. Supportive tracking he—medical diagnosis nohoi.",
+    pointTrend: "point trend",
+    allTime: "Sob",
+    days: "din",
+    baselineLabel: "Baseline",
+    latestCheckIn: "Notun check-in",
+    memoryGames: "Memory games",
+    attentionGames: "Attention games",
+    overallScore: "Overall score",
+    sevenDayTrend: "7-day trend",
+    memoryLabel: "Memory",
+    attentionLabel: "Attention",
+    overallLabel: "Overall",
+    sessionsCompleted: "complete hoise",
+    moreGamesNeeded: "Aru game khelibole lage",
+    recommendedNext: "Next khelibole advice",
+    playRecommendedGame: "Recommended game khelibi",
+    confidence: "confidence",
+    howToReadThis: "Kineka porhibo",
+    chartExplainerText: "Upor line matlab bhal score. Line khan compare koribi.",
+    chartStartsFirst: "Prothom game complete hole chart start hobo.",
+    aiDecisionHistory: "AI decision history",
+    whatChangedTitle: "Game pichete ki change hoise",
+    patientProgressChangesSuffix: "laga progress changes",
+    whatChangedSubtitle: "Score, level adjustment aru model laga reason sabi.",
+    gameScore: "Game score",
+    levelChange: "Level change",
+    modelConfidence: "Model confidence",
+    whyReason: "Karon:",
+    recently: "Recently",
+    noDecisionsYet: "Etiya AI decision nai",
+    completeGamePrompt: "Game complete korile bujhibo Neurovia kiyo level change kore.",
+    careOverview: "Care overview",
+    caregiverChooseArea: "Review koribole area choose koribi",
+    caregiverFocusView: "Ekbar te ekta view khulibi.",
+    patientInsights: "Patient insights",
+    reviewProgress: "Progress review koribi",
+    carePlan: "Care plan",
+    reviewReminders: "Reminder review koribi",
+    upcomingTasks: "ahibole thaka kaam",
+    careNotifications: "Care notification",
+    emergencyAlert: "Emergency alert",
+    noCompletedActivities: "Etiya activity complete nai.",
+    clinicalWorkspace: "Clinical workspace",
+    completeDoctorProfile: "Doctor profile complete koribi",
+    doctorProfileHelp: "Patient connect kora age registration detail add koribi.",
+    doctorCodeLabel: "Doctor connection code",
+    doctorCodeShareHelp: "Patient laga trusted caregiver logot he share koribi",
+    identityVerified: "Identity verified",
+    clinicalRiskReview: "Clinical risk review",
+    patientTrajectorySuffix: "laga trajectory",
+    shareCaregiverOnly: "Apuni bhal paya caregiver logot he share koribi.",
+    taskAccuracy: "Task accuracy",
+    memory: "Memory",
+    attention: "Attention"
+  }
+};
+Object.entries(clinicalRiskCopy).forEach(([language, values]) => Object.assign(interfaceCopy[language], values));
 Object.entries(interfaceCopy).forEach(([language, values]) => {
   copy[language] = { ...(copy.en || {}), ...(copy[language] || {}), ...values };
 });
@@ -534,6 +1265,7 @@ const languages = [
   { id: "mni", name: "মৈতৈলোন্" },
   { id: "nag", name: "Nagamese" },
 ];
+const languageLocales: Record<string, string> = { en: "en-IN", hi: "hi-IN", as: "as-IN", bn: "bn-IN", kha: "en-IN", mni: "mni-IN", nag: "en-IN" };
 const activities = [
   { name: "Family Recognition", desc: "Recognise familiar family members", icon: "👨‍👩‍👧‍👦", tone: "mint" },
   {
@@ -608,6 +1340,48 @@ const activities = [
     icon: "🏡",
     tone: "amber",
   },
+  {
+    name: "Color Recall",
+    desc: "Memorise and recreate coloured grid squares",
+    icon: "🎨",
+    tone: "rose",
+  },
+  {
+    name: "Copy The Drawing",
+    desc: "Draw and replicate guided shapes on canvas",
+    icon: "✏️",
+    tone: "blue",
+  },
+  {
+    name: "Name The Picture",
+    desc: "Name the displayed picture using voice or typing",
+    icon: "📸",
+    tone: "mint",
+  },
+  {
+    name: "Category Challenge",
+    desc: "Speak or type items belonging to a category",
+    icon: "⏱️",
+    tone: "amber",
+  },
+  {
+    name: "Story Recall",
+    desc: "Listen to a short story and answer recall questions",
+    icon: "📖",
+    tone: "rose",
+  },
+  {
+    name: "Describe The Scene",
+    desc: "Observe a scene and describe what you notice",
+    icon: "🌄",
+    tone: "mint",
+  },
+  {
+    name: "Find The Way",
+    desc: "Navigate through the maze from start to goal",
+    icon: "🧭",
+    tone: "blue",
+  },
 ];
 
 const activityTranslations: Record<string, Record<string, { name: string; desc: string }>> = {
@@ -625,6 +1399,13 @@ const activityTranslations: Record<string, Record<string, { name: string; desc: 
     "Photo Memories": { name: "फोटो यादें", desc: "अपनी जीवन-कहानी की तस्वीरों के जोड़े मिलाएँ" },
     "What Changed?": { name: "क्या बदला?", desc: "बदली हुई तस्वीर पहचानें" },
     "Picture Path": { name: "तस्वीरों का क्रम", desc: "परिचित तस्वीरों का क्रम याद रखें" },
+    "Color Recall": { name: "रंग याद रखें", desc: "ग्रिड पर रंगों के स्थान याद रखें और दोहराएँ" },
+    "Copy The Drawing": { name: "चित्र बनाएँ", desc: "दिखाए गए आकार को कैनवास पर बनाएँ" },
+    "Name The Picture": { name: "चित्र पहचानें", desc: "दिखाई गई वस्तु का नाम बोलें या लिखें" },
+    "Category Challenge": { name: "श्रेणी चुनौती", desc: "दी गई श्रेणी से संबंधित शब्द बताएं" },
+    "Story Recall": { name: "कहानी याद रखें", desc: "कहानी सुनें और प्रश्नों के उत्तर दें" },
+    "Describe The Scene": { name: "दृश्य का वर्णन", desc: "दृश्य देखें और जो दिखे उसे बताएं" },
+    "Find The Way": { name: "रास्ता खोजें", desc: "शुरुआत से अंत तक भूलभुलैया पार करें" },
   },
   as: {
     "Family Recognition":{name:"পৰিয়াল চিনাক্তকৰণ",desc:"চিনাকি পৰিয়ালৰ সদস্যক চিনাক্ত কৰক"},"Mahjong Memories":{name:"মাহজং স্মৃতি",desc:"একে মাহজং টাইল মিলাওক"},"My Day":{name:"মোৰ দিন",desc:"দৈনিক কামবোৰ ক্ৰমত ৰাখক"},"Colour Garden":{name:"ৰঙৰ বাগিচা",desc:"চিনাকি আৰ্হি সম্পূৰ্ণ কৰক"},"Sequence Steps":{name:"ক্ৰমৰ খোজ",desc:"বাঢ়ি অহা ক্ৰম মনত ৰাখক"},"Word Trail":{name:"শব্দৰ পথ",desc:"চিনাকি শব্দ চিনাক্ত কৰক"},"Pattern Recall":{name:"আৰ্হি স্মৰণ",desc:"বাঢ়ি অহা ৰঙৰ ক্ৰম পুনৰাওক"},"Grid Sequence":{name:"গ্ৰিড ক্ৰম",desc:"উজলি উঠা ঘৰবোৰ ক্ৰমত মনত ৰাখক"},"Word Scramble":{name:"শব্দ সজোৱা",desc:"সময়ৰ ভিতৰত আখৰবোৰ সজাওক"},"Reaction Time":{name:"প্ৰতিক্ৰিয়া সময়",desc:"সেউজীয়া হোৱালৈ ৰৈ তৎক্ষণাত টেপ কৰক"}
@@ -675,6 +1456,231 @@ Object.entries(pictureGameTranslations).forEach(([language, values]) => {
 function activityText(name: string, language: string) {
   const base = activities.find((activity) => activity.name === name);
   return activityTranslations[language]?.[name] || { name, desc: base?.desc || "" };
+}
+
+const clinicalTermTranslations: Record<string, Record<string, string>> = {
+  hi: {
+    month: "माह",
+    week: "सप्ताह",
+    "Low Risk": "कम जोखिम",
+    "Moderate Risk": "मध्यम जोखिम",
+    "High Risk": "उच्च जोखिम",
+    "Improving / Risk Decreasing": "सुधार / जोखिम घट रहा है",
+    Stable: "स्थिर",
+    "Declining / Risk Increasing": "गिरावट / जोखिम बढ़ रहा है",
+    "significant improvement": "महत्वपूर्ण सुधार",
+    improved: "सुधार हुआ",
+    "slight improvement": "मामूली सुधार",
+    "slight decline": "मामूली गिरावट",
+    declined: "गिरावट आई",
+    stable: "स्थिर",
+    "Normal / Minimal Task Impairment (CDR 0 Analog)": "सामान्य / न्यूनतम कार्य दुर्बलता (CDR 0 एनालॉग)",
+    "Mild Cognitive Risk (MCI Pattern / CDR 0.5 Analog)": "हल्का संज्ञानात्मक जोखिम (MCI पैटर्न / CDR 0.5 एनालॉग)",
+    "Elevated Functional Risk (CDR 1+ Analog)": "बढ़ा हुआ कार्यात्मक जोखिम (CDR 1+ एनालॉग)",
+    "Elevated Functional Deficit (CDR 1+ Analog)": "बढ़ा हुआ कार्यात्मक घाटा (CDR 1+ एनालॉग)",
+    "High task accuracy with stable response patterns across memory and attention domains.": "स्मृति और एकाग्रता दोनों क्षेत्रों में उच्च सटीकता और स्थिर प्रतिक्रिया।",
+    "Moderate task performance with intermittent latency or selective memory retention drop.": "मध्यम कार्य प्रदर्शन, बीच-बीच में विलंब या स्मृति अवधारण में हल्की कमी।",
+    "Sustained task challenge observed across memory recall and executive processing exercises.": "स्मृति स्मरण और कार्यकारी प्रसंस्करण अभ्यासों में लगातार कठिनाई देखी गई।",
+    "Consistent task response patterns observed across memory and attention exercises.": "स्मृति और एकाग्रता अभ्यासों में सुसंगत प्रतिक्रिया पैटर्न देखे गए।",
+    "Baseline: Play your first game to start longitudinal tracking.": "प्रारंभिक आधार: दीर्घकालिक ट्रैकिंग शुरू करने के लिए अपना पहला खेल खेलें।",
+    [CLINICAL_DISCLAIMER]: "AI-अनुमानित संज्ञानात्मक जोखिम और प्रदर्शन ट्रैकिंग दीर्घकालिक कार्य प्रदर्शन और मान्य नैदानिक मनोभ्रंश स्टेजिंग सिद्धांतों (OASIS-2/CDR स्केल एनालॉग्स) पर आधारित है। परिवर्तन संज्ञानात्मक कार्यों में कार्यात्मक प्रगति दर्शाते हैं, न कि कोई चिकित्सीय निदान, उपचार या मनोभ्रंश विकृति का जैविक उलटाव।",
+    "Level advanced": "स्तर बढ़ाया गया",
+    "Level maintained": "स्तर बनाए रखा गया",
+    "Level lowered": "स्तर घटाया गया",
+    "Consistent accuracy above 80%": "80% से अधिक निरंतर सटीकता",
+    "Steady performance, practicing current level": "स्थिर प्रदर्शन, वर्तमान स्तर का अभ्यास जारी",
+    "Supportive adjustment to build confidence": "आत्मविश्वास बढ़ाने के लिए सहायक स्तर समायोजन",
+  },
+  as: {
+    month: "মাহ",
+    week: "সপ্তাহ",
+    "Low Risk": "কম বিপদ",
+    "Moderate Risk": "মধ্যম বিপদ",
+    "High Risk": "উচ্চ বিপদ",
+    "Improving / Risk Decreasing": "উন্নতি / বিপদ কমিছে",
+    Stable: "স্থিৰ",
+    "Declining / Risk Increasing": "অৱনতি / বিপদ বাঢ়িছে",
+    "significant improvement": "উল্লেখযোগ্য উন্নতি",
+    improved: "উন্নতি হৈছে",
+    "slight improvement": "সামান্য উন্নতি",
+    "slight decline": "সামান্য অৱনতি",
+    declined: "অৱনতি ঘটিছে",
+    stable: "স্থিৰ",
+    "Normal / Minimal Task Impairment (CDR 0 Analog)": "স্বাভাৱিক / নূন্যতম কাৰ্য্যগত দুৰ্বলতা (CDR 0 অনুৰূপ)",
+    "Mild Cognitive Risk (MCI Pattern / CDR 0.5 Analog)": "মৃদু জ্ঞানীয় বিপদ (MCI আৰ্হি / CDR 0.5 অনুৰূপ)",
+    "Elevated Functional Risk (CDR 1+ Analog)": "উচ্চ কাৰ্য্যকৰী বিপদ (CDR 1+ অনুৰূপ)",
+    "Elevated Functional Deficit (CDR 1+ Analog)": "উচ্চ কাৰ্য্যকৰী ঘাটি (CDR 1+ অনুৰূপ)",
+    "High task accuracy with stable response patterns across memory and attention domains.": "স্মৃতি আৰু মনোযোগ দুয়োটা ক্ষেত্ৰতে উচ্চ নিখুঁততা আৰু স্থিৰ সঁহাৰি।",
+    "Moderate task performance with intermittent latency or selective memory retention drop.": "মধ্যম কাৰ্য্যদক্ষতা, মাজে সময়ে পলম বা স্মৃতি হ্ৰাস।",
+    "Sustained task challenge observed across memory recall and executive processing exercises.": "স্মৃতি আৰু কাৰ্য্যকৰী প্ৰক্ৰিয়াকৰণত ধাৰাবাহিক প্ৰত্যাহ্বান।",
+    "Consistent task response patterns observed across memory and attention exercises.": "স্মৃতি আৰু মনোযোগৰ কাৰ্য্যত স্থিৰ সঁহাৰি দেখা গৈছে।",
+    "Baseline: Play your first game to start longitudinal tracking.": "আৰম্ভণিৰ মান: দীৰ্ঘম্যাদী ট্ৰেকিং আৰম্ভ কৰিবলৈ প্ৰথম খেল খেলক।",
+    [CLINICAL_DISCLAIMER]: "AI-অনুমিত জ্ঞানীয় বিপদ আৰু প্ৰদৰ্শন ট্ৰেকিং কাৰ্য্যসম্পাদন আৰু ক্লিনিকেল ডিমেনচিয়া পৰ্যায়ৰ নীতি (OASIS-2/CDR স্কেল অনুৰূপ)ৰ ওপৰত ভিত্তি কৰি কৰা হৈছে। পৰিবৰ্তনে কাৰ্য্যগত অগ্ৰগতিহে বুজায়, চিকিৎসা নিদান নহয়।",
+    "Level advanced": "স্তৰ বৃদ্ধি কৰা হ’ল",
+    "Level maintained": "স্তৰ একে ৰখা হ’ল",
+    "Level lowered": "স্তৰ হ্ৰাস কৰা হ’ল",
+    "Consistent accuracy above 80%": "৮০%তকৈ অধিক ধাৰাবাহিক নিখুঁততা",
+    "Steady performance, practicing current level": "স্থিৰ প্ৰদৰ্শন, বৰ্তমান স্তৰৰ অনুশীলন",
+    "Supportive adjustment to build confidence": "আত্মবিশ্বাস গঢ়িবলৈ সহায়ক সমাযোজন",
+  },
+  bn: {
+    month: "মাস",
+    week: "সপ্তাহ",
+    "Low Risk": "কম ঝুঁকি",
+    "Moderate Risk": "মাঝারি ঝুঁকি",
+    "High Risk": "উচ্চ ঝুঁকি",
+    "Improving / Risk Decreasing": "উন্নতি / ঝুঁকি কমছে",
+    Stable: "স্থির",
+    "Declining / Risk Increasing": "অবনতি / ঝুঁকি বাড়ছে",
+    "significant improvement": "উল্লেখযোগ্য উন্নতি",
+    improved: "উন্নতি হয়েছে",
+    "slight improvement": "সামান্য উন্নতি",
+    "slight decline": "সামান্য অবনতি",
+    declined: "অবনতি ঘটেছে",
+    stable: "স্থির",
+    "Normal / Minimal Task Impairment (CDR 0 Analog)": "স্বাভাবিক / ন্যূনতম কার্যকরী দুর্বলতা (CDR 0 অনুরূপ)",
+    "Mild Cognitive Risk (MCI Pattern / CDR 0.5 Analog)": "হালকা জ্ঞানীয় ঝুঁকি (MCI প্যাটার্ন / CDR 0.5 অনুরূপ)",
+    "Elevated Functional Risk (CDR 1+ Analog)": "উচ্চ কার্যগত ঝুঁকি (CDR 1+ অনুরূপ)",
+    "Elevated Functional Deficit (CDR 1+ Analog)": "উচ্চ কার্যগত ঘাটতি (CDR 1+ অনুরূপ)",
+    "High task accuracy with stable response patterns across memory and attention domains.": "স্মৃতি ও মনোযোগ উভয় ক্ষেত্রেই উচ্চ নির্ভুলতা এবং স্থির প্রতিক্রিয়া।",
+    "Moderate task performance with intermittent latency or selective memory retention drop.": "মাঝারি কার্যদক্ষতা, মাঝে মাঝে বিলম্ব বা স্মৃতি ধারণে ঘাটতি।",
+    "Sustained task challenge observed across memory recall and executive processing exercises.": "স্মৃতি স্মরণ ও কার্যনির্বাহী প্রক্রিয়ায় ধারাবাহিক চ্যালেঞ্জ।",
+    "Consistent task response patterns observed across memory and attention exercises.": "স্মৃতি ও মনোযোগ অনুশীলনে সামঞ্জস্যপূর্ণ প্রতিক্রিয়া দেখা গেছে।",
+    "Baseline: Play your first game to start longitudinal tracking.": "প্রাথমিক মান: দীর্ঘমেয়াদী ট্র্যাকিং শুরু করতে আপনার প্রথম খেলা খেলুন।",
+    [CLINICAL_DISCLAIMER]: "AI-ভিত্তিক জ্ঞানীয় ঝুঁকি ও কর্মক্ষমতা ট্র্যাকিং দীর্ঘমেয়াদী কার্যক্ষমতা এবং ক্লিনিকাল ডিমেনশিয়া স্টেজিং নীতির (OASIS-2/CDR স্কেল অনুরূপ) ওপর প্রতিষ্ঠিত। পরিবর্তনগুলি কার্যকরী অগ্রগতি নির্দেশ করে, কোনো চিকিৎসা নির্ণয় বা রোগ নিরাময় নয়।",
+    "Level advanced": "স্তর বাড়ানো হয়েছে",
+    "Level maintained": "স্তর অপরিবর্তিত রাখা হয়েছে",
+    "Level lowered": "স্তর কমানো হয়েছে",
+    "Consistent accuracy above 80%": "৮০%-এর বেশি ধারাবাহিক নির্ভুলতা",
+    "Steady performance, practicing current level": "স্থিতিশীল পারফরম্যান্স, বর্তমান স্তরের অনুশীলন",
+    "Supportive adjustment to build confidence": "আত্মবিশ্বাস বাড়াতে সহায়ক স্তর বিন্যাস",
+  },
+  kha: {
+    month: "Bnai",
+    week: "Taiew",
+    "Low Risk": "Jingshngain",
+    "Moderate Risk": "Pdeng ka jingma",
+    "High Risk": "Jingma kaba heh",
+    "Improving / Risk Decreasing": "Nang bha / Duna jingma",
+    Stable: "Neh kumjuh",
+    "Declining / Risk Increasing": "Nang hiar / Khraw jingma",
+    "significant improvement": "bha shibun",
+    improved: "la nang bha",
+    "slight improvement": "bha khyndiat",
+    "slight decline": "hiar khyndiat",
+    declined: "la hiar",
+    stable: "skhem",
+    "Normal / Minimal Task Impairment (CDR 0 Analog)": "Bha / Duna jingthut (CDR 0)",
+    "Mild Cognitive Risk (MCI Pattern / CDR 0.5 Analog)": "Khyndiat ka jingthut jingmut (CDR 0.5)",
+    "Elevated Functional Risk (CDR 1+ Analog)": "Jingma kaba heh ha ka treikam (CDR 1+)",
+    "Elevated Functional Deficit (CDR 1+ Analog)": "Jingma kaba heh ha ka treikam (CDR 1+)",
+    "High task accuracy with stable response patterns across memory and attention domains.": "Bha ka jingtrei ha ka kynmaw bad phikir.",
+    "Moderate task performance with intermittent latency or selective memory retention drop.": "Pdeng ka jingtrei, don por ba suki ka jingmut.",
+    "Sustained task challenge observed across memory recall and executive processing exercises.": "Don jingeh kaba neh ha ka jingkynmaw.",
+    "Consistent task response patterns observed across memory and attention exercises.": "Ka jingtrei kaba neh ha ki jingïalehkai.",
+    "Baseline: Play your first game to start longitudinal tracking.": "Sdang: Lehkai ka game ba nyngkong ban sdang tracking.",
+    [CLINICAL_DISCLAIMER]: "AI-estimated cognitive risk tracking ka pynshong nongrim ha ki clinical staging (OASIS-2/CDR scale). Kane kam dei ka medical diagnosis.",
+    "Level advanced": "Level la kiew",
+    "Level maintained": "Level neh kumjuh",
+    "Level lowered": "Level la hiar",
+    "Consistent accuracy above 80%": "Accuracy palat 80%",
+    "Steady performance, practicing current level": "Jingtrei kaba neh, practice ïa kane ka level",
+    "Supportive adjustment to build confidence": "Jingpynbeit ban tei jingshaniah",
+  },
+  mni: {
+    month: "থা",
+    week: "চয়োল",
+    "Low Risk": "অচম্বা রিস্ক",
+    "Moderate Risk": "ময়ায় ওইবা রিস্ক",
+    "High Risk": "য়াম্না ৱাংবা রিস্ক",
+    "Improving / Risk Decreasing": "ফগৎলকপা / রিস্ক হন্থরকপা",
+    Stable: "লেপ্পা",
+    "Declining / Risk Increasing": "হন্থরকপা / রিস্ক হেনগৎলকপা",
+    "significant improvement": "য়াম্না ফগৎলকপা",
+    improved: "ফগৎলে",
+    "slight improvement": "খরা ফগৎলকপা",
+    "slight decline": "খরা হন্থরকপা",
+    declined: "হন্থরে",
+    stable: "লেপ্পা",
+    "Normal / Minimal Task Impairment (CDR 0 Analog)": "নরমাল / অপীকপা থবক খঙবা (CDR 0 এনালগ)",
+    "Mild Cognitive Risk (MCI Pattern / CDR 0.5 Analog)": "তপ্না খঙবা রিস্ক (MCI পেতর্ন / CDR 0.5 এনালগ)",
+    "Elevated Functional Risk (CDR 1+ Analog)": "থবক্তা ৱাবা রিস্ক (CDR 1+ এনালগ)",
+    "Elevated Functional Deficit (CDR 1+ Analog)": "থবক্তা ৱাবা রিস্ক (CDR 1+ এনালগ)",
+    "High task accuracy with stable response patterns across memory and attention domains.": "নীংশিংবা অমসুং মিৎয়েংদা য়াম্না চপ চাবা রেসপন্স।",
+    "Moderate task performance with intermittent latency or selective memory retention drop.": "ময়ায় ওইবা পারফোরমেন্স, মতম খরা লেট তৌবা।",
+    "Sustained task challenge observed across memory recall and executive processing exercises.": "নীংশিংবা অমসুং থবক তৌবদা লেপ্পা নাইনা খুদোংচাদবা উবা ফংই।",
+    "Consistent task response patterns observed across memory and attention exercises.": "নীংশিংবা অমসুং মিৎয়েংগী এক্সরসাইজদা চান্নবা পেতর্ন উবা ফংলে।",
+    "Baseline: Play your first game to start longitudinal tracking.": "অহানবা বেসলাইন: খোংচৎ ত্রেক তৌনবা অহানবা গেম শানবিয়ু।",
+    [CLINICAL_DISCLAIMER]: "AI-না খল্লবা কগনিটিভ রিস্ক অসি ক্লিনিকেল দিমেঞ্চিয়া স্তেজিং (OASIS-2/CDR স্কেল)গী মতুং ইন্না শেম্বনি। অসি দোক্তরগী দাইগ্নোসিস নত্তে।",
+    "Level advanced": "লেভেল হেনগৎলে",
+    "Level maintained": "লেভেল লেপ্পা",
+    "Level lowered": "লেভেল হন্থরে",
+    "Consistent accuracy above 80%": "৮০% হেন্না এক্যুরেসি",
+    "Steady performance, practicing current level": "লেপ্পা পারফোরমেন্স, হৌজিক্কী লেভেল শানবা",
+    "Supportive adjustment to build confidence": "কনফিডেন্স হেনগৎনবা মতেং",
+  },
+  nag: {
+    month: "Month",
+    week: "Hafta",
+    "Low Risk": "Kom risk",
+    "Moderate Risk": "Misa-misi risk",
+    "High Risk": "Dangor risk",
+    "Improving / Risk Decreasing": "Improve hoi ase / Risk komise",
+    Stable: "Steady ase",
+    "Declining / Risk Increasing": "Komti hoi ase / Risk bishi hoi ase",
+    "significant improvement": "bisi bhal improvement",
+    improved: "improve hoise",
+    "slight improvement": "olop improvement",
+    "slight decline": "olop drop",
+    declined: "drop hoise",
+    stable: "steady",
+    "Normal / Minimal Task Impairment (CDR 0 Analog)": "Normal / Olop deficit (CDR 0 Analog)",
+    "Mild Cognitive Risk (MCI Pattern / CDR 0.5 Analog)": "Olop memory risk (MCI Pattern / CDR 0.5 Analog)",
+    "Elevated Functional Risk (CDR 1+ Analog)": "Functional risk bishi (CDR 1+ Analog)",
+    "Elevated Functional Deficit (CDR 1+ Analog)": "Functional deficit bishi (CDR 1+ Analog)",
+    "High task accuracy with stable response patterns across memory and attention domains.": "Memory aru attention te bhal performance aru steady response.",
+    "Moderate task performance with intermittent latency or selective memory retention drop.": "Misa-misi performance, keti-keti late response aru memory drop.",
+    "Sustained task challenge observed across memory recall and executive processing exercises.": "Memory aru executive processing te sustained challenge dikhise.",
+    "Consistent task response patterns observed across memory and attention exercises.": "Memory aru attention exercise te consistent response pattern dikhise.",
+    "Baseline: Play your first game to start longitudinal tracking.": "Baseline: Longitudinal tracking start koribole prothom game khelibi.",
+    [CLINICAL_DISCLAIMER]: "AI cognitive risk tracking OASIS-2 aru CDR clinical scale hisab banai ase. Eitu functional progress he dikhai, medical diagnosis nohoi.",
+    "Level advanced": "Level bishi hoise",
+    "Level maintained": "Level steady ase",
+    "Level lowered": "Level drop hoise",
+    "Consistent accuracy above 80%": "Accuracy 80% pora bishi",
+    "Steady performance, practicing current level": "Steady performance, eitu level practice koribi",
+    "Supportive adjustment to build confidence": "Confidence banabole supportive adjustment",
+  },
+};
+
+function translateClinicalRisk(text: string | null | undefined, language: string = "en"): string {
+  if (!text) return "";
+  if (language === "en") return text;
+  const dict = clinicalTermTranslations[language];
+  if (!dict) return text;
+
+  if (dict[text]) return dict[text];
+
+  const periodMatch = text.match(/^(Month|Week)\s+(\d+)$/i);
+  if (periodMatch) {
+    const unit = periodMatch[1].toLowerCase() === "month" ? (dict.month || "Month") : (dict.week || "Week");
+    return `${unit} ${periodMatch[2]}`;
+  }
+
+  const trendMatch = text.match(/^(Month|Week)\s+(\d+)\s+→\s+(Low Risk|Moderate Risk|High Risk)(?:\s+\(([^)]+)\))?$/i);
+  if (trendMatch) {
+    const unit = trendMatch[1].toLowerCase() === "month" ? (dict.month || "Month") : (dict.week || "Week");
+    const num = trendMatch[2];
+    const risk = dict[trendMatch[3]] || trendMatch[3];
+    const qualifier = trendMatch[4];
+    if (qualifier) {
+      const transQualifier = dict[qualifier] || qualifier;
+      return `${unit} ${num} → ${risk} (${transQualifier})`;
+    }
+    return `${unit} ${num} → ${risk}`;
+  }
+
+  return text;
 }
 
 export default function NeuroviaApp({
@@ -839,7 +1845,6 @@ export default function NeuroviaApp({
     const h = new Date().getHours();
     return h < 12 ? t.goodMorning : h < 18 ? t.goodAfternoon : t.goodEvening;
   }, [t]);
-  const languageLocales: Record<string, string> = { en: "en-IN", hi: "hi-IN", as: "as-IN", bn: "bn-IN", kha: "en-IN", mni: "mni-IN", nag: "en-IN" };
   const date = new Intl.DateTimeFormat(languageLocales[language] || "en-IN", {
     weekday: "long",
     day: "numeric",
@@ -1098,7 +2103,9 @@ export default function NeuroviaApp({
                       ? t.doctorAppointments
                       : dashboardView === "safety"
                         ? t.safetyZone
-                        : t.adaptiveGames}
+                        : dashboardView === "daily-activity"
+                          ? (t.dailyActivityTitle || "Daily Activity Monitoring")
+                          : t.adaptiveGames}
             </h1>
             <p>
               {dashboardView === "progress"
@@ -1111,6 +2118,8 @@ export default function NeuroviaApp({
                     ? t.careTeamIntro
                     : dashboardView === "safety"
                       ? t.safetyIntro
+                      : dashboardView === "daily-activity"
+                        ? (t.dailyActivityIntro || "Log sleep, medications, and daily routines to detect subtle shifts in well-being.")
                     : isCaregiver
                 ? `Here is a calm view of ${patientName}’s week.`
                 : t.subtitle}
@@ -1137,11 +2146,12 @@ export default function NeuroviaApp({
           </div>
         </section>
         {isDoctor ? (
-          <DoctorDashboard state={state} t={t} save={post} reload={() => load()} />
+          <DoctorDashboard state={state} t={t} language={language} save={post} reload={() => load()} />
         ) : isCaregiver ? (
           <Caregiver
             state={state}
             t={t}
+            language={language}
             avg={avg}
             adherence={adherence}
             setLinkOpen={setLinkOpen}
@@ -1243,7 +2253,7 @@ export default function NeuroviaApp({
         language={language}
         t={t}
         close={() => setGame(null)}
-            save={async (score, duration) => {
+            save={async (score, duration, rawMetrics) => {
           const activity = game;
           if (!activity) return;
           const previousProgress = state.gameLevels?.[activity];
@@ -1310,6 +2320,7 @@ export default function NeuroviaApp({
             activity,
             score,
             duration,
+            ...(rawMetrics ? { rawMetrics } : {}),
           })
             .then((result) => {
               setState((current) => {
@@ -1616,13 +2627,17 @@ function Patient({
       <ClinicalRiskDashboard
         report={state.clinicalRisk}
         weeklyReport={state.clinicalRiskWeekly}
+        language={language}
+        t={t}
       />
       <CognitiveDashboard
         history={state.cognitiveHistory || []}
         recommendation={state.ai?.recommendation}
         onPlay={(activity) => setGame(activity)}
+        language={language}
+        t={t}
       />
-      <ModelDecisionTimeline decisions={state.aiDecisions || []} />
+      <ModelDecisionTimeline decisions={state.aiDecisions || []} language={language} t={t} />
       </>}
       {view === "reminders" && <>
       <section className="section-head">
@@ -1670,7 +2685,7 @@ function Patient({
           <ShieldCheck />
           <p>{t.share}</p>
           <strong>{state.profile.patient_code}</strong>
-          <small>Share only with a caregiver you trust.</small>
+          <small>{t.shareCaregiverOnly || "Share only with a caregiver you trust."}</small>
         </aside>
       </div>
       </>}
@@ -1717,7 +2732,7 @@ function Patient({
         })}
       </div>
       </>}
-      {view === "care-team" && <CareTeamPanel state={state} role="patient" t={t} save={save} reload={reload} />}
+      {view === "care-team" && <CareTeamPanel state={state} role="patient" t={t} save={save} reload={reload} language={language} />}
       {view === "safety" && <SafetyZonePanel state={state} role="patient" t={t} save={save} reload={reload} />}
     </>
   );
@@ -1734,6 +2749,7 @@ function Caregiver({
   setView,
   save,
   reload,
+  language = "en",
 }: {
   state: State;
   t: Record<string, string>;
@@ -1746,6 +2762,7 @@ function Caregiver({
   setView: (view: DashboardView) => void;
   save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   reload: () => Promise<void>;
+  language?: string;
 }) {
   if (!state.patient)
     return (
@@ -1770,7 +2787,7 @@ function Caregiver({
   return (
     <>
       {(view === "overview" || view === "games") && <>
-      {notifications.length > 0 && <section className="alert-feed"><h2>Care notifications</h2>{notifications.map((n) => <div className="alert-item" key={n.id}><b>{n.kind === "emergency" ? "🚨 Emergency alert" : n.kind}</b><span>{n.message}</span><small>{new Date(n.created_at).toLocaleString()}</small></div>)}</section>}
+      {notifications.length > 0 && <section className="alert-feed"><h2>{t.careNotifications || "Care notifications"}</h2>{notifications.map((n) => <div className="alert-item" key={n.id}><b>{n.kind === "emergency" ? (t.emergencyAlert ? `🚨 ${t.emergencyAlert}` : "🚨 Emergency alert") : n.kind}</b><span>{n.message}</span><small>{new Date(n.created_at).toLocaleString()}</small></div>)}</section>}
       <div className="stat-grid">
         <article>
           <span>
@@ -1798,35 +2815,51 @@ function Caregiver({
         </article>
       </div>
       <section className="home-launches caregiver-launches" aria-labelledby="caregiver-launches-title">
-        <div className="home-launches-head"><div><p className="eyebrow">Care overview</p><h2 id="caregiver-launches-title">Choose an area to review</h2></div><p>Open one focused view at a time.</p></div>
+        <div className="home-launches-head"><div><p className="eyebrow">{t.careOverview || "Care overview"}</p><h2 id="caregiver-launches-title">{t.caregiverChooseArea || t.chooseArea || "Choose an area to review"}</h2></div><p>{t.caregiverFocusView || "Open one focused view at a time."}</p></div>
         <div className="launch-grid">
-          <button className="launch-card progress" data-index="01" onClick={() => setView("progress")}><span className="launch-icon"><BarChart3 /></span><span><small>Patient insights</small><b>Review progress</b><em>{avg || "—"}/100 recent average</em></span><ChevronRight /></button>
-          <button className="launch-card reminders" data-index="02" onClick={() => setView("reminders")}><span className="launch-icon"><ClipboardCheck /></span><span><small>Care plan</small><b>Review reminders</b><em>{state.reminders.filter((item) => !item.completed).length} upcoming tasks</em></span><ChevronRight /></button>
-          <button className="launch-card care-team" data-index="03" onClick={() => setView("care-team")}><span className="launch-icon"><Stethoscope /></span><span><small>{t.careTeam}</small><b>{t.selectDoctor}</b><em>{state.doctorLink?.display_name || t.noDoctor}</em></span><ChevronRight /></button>
-          <button className="launch-card safety" data-index="04" onClick={() => setView("safety")}><span className="launch-icon"><MapPin /></span><span><small>{t.safety}</small><b>{t.setSafetyZone}</b><em>{state.safetyZone?.enabled ? t.boundaryActive : t.notConfigured}</em></span><ChevronRight /></button>
+          <button className="launch-card progress" data-index="01" onClick={() => setView("progress")}><span className="launch-icon"><BarChart3 /></span><span><small>{t.patientInsights || "Patient insights"}</small><b>{t.reviewProgress || "Review progress"}</b><em>{avg || "—"}/100 {t.recentAverage}</em></span><ChevronRight /></button>
+          <button className="launch-card reminders" data-index="02" onClick={() => setView("reminders")}><span className="launch-icon"><ClipboardCheck /></span><span><small>{t.carePlan || "Care plan"}</small><b>{t.reviewReminders || "Review reminders"}</b><em>{state.reminders.filter((item) => !item.completed).length} {t.upcomingTasks || "upcoming tasks"}</em></span><ChevronRight /></button>
+          <button className="launch-card daily-activity" data-index="03" onClick={() => setView("daily-activity")}><span className="launch-icon"><CalendarDays /></span><span><small>{t.dailyTracking || "Daily Monitoring"}</small><b>{t.logDailyActivity || "Daily Activity Log"}</b><em>{state.dailyActivities?.length ? `${state.dailyActivities.length} logs recorded` : (t.noLogsYet || "Log today's routine")}</em></span><ChevronRight /></button>
+          <button className="launch-card care-team" data-index="04" onClick={() => setView("care-team")}><span className="launch-icon"><Stethoscope /></span><span><small>{t.careTeam}</small><b>{t.selectDoctor}</b><em>{state.doctorLink?.display_name || t.noDoctor}</em></span><ChevronRight /></button>
+          <button className="launch-card safety" data-index="05" onClick={() => setView("safety")}><span className="launch-icon"><MapPin /></span><span><small>{t.safety}</small><b>{t.setSafetyZone}</b><em>{state.safetyZone?.enabled ? t.boundaryActive : t.notConfigured}</em></span><ChevronRight /></button>
         </div>
       </section>
       </>}
       {view === "progress" && <>
+      <CognitiveAnalysisDashboard
+        analysis={state.cognitiveAnalysis}
+        analysisHistory={state.analysisHistory}
+        patientName={state.patient?.display_name?.split(" ")[0]}
+        gameSessions={state.sessions}
+        activityLogs={state.dailyActivities}
+        language={language}
+        t={t}
+      />
       <ClinicalRiskDashboard
         report={state.clinicalRisk}
         weeklyReport={state.clinicalRiskWeekly}
         patientName={state.patient?.display_name?.split(" ")[0]}
+        language={language}
+        t={t}
       />
       <CognitiveDashboard
         history={state.cognitiveHistory || []}
         recommendation={state.ai?.recommendation}
         patientName={state.patient ? state.patient.display_name.split(" ")[0] : undefined}
+        language={language}
+        t={t}
       />
       <ModelDecisionTimeline
         decisions={state.aiDecisions || []}
         patientName={state.patient.display_name.split(" ")[0]}
+        language={language}
+        t={t}
       />
       </>}
       {view === "reminders" && <>
       <section className="section-head">
         <div>
-          <p className="eyebrow">Care plan</p>
+          <p className="eyebrow">{t.carePlan || "Care plan"}</p>
           <h2>{t.reminders}</h2>
         </div>
         <button className="secondary" onClick={() => setReminderOpen(true)}>
@@ -1844,7 +2877,7 @@ function Caregiver({
                   <b>{r.title}</b>
                   <small>{new Date(r.due_at).toLocaleString()}</small>
                 </div>
-                <span>{r.completed ? t.done : "Pending"}</span>
+                <span>{r.completed ? t.done : (t.pending || "Pending")}</span>
               </div>
             ))
           ) : (
@@ -1861,31 +2894,43 @@ function Caregiver({
                   <b>{s.activity}</b>
                   <small>{new Date(s.completed_at).toLocaleDateString()}</small>
                 </div>
-                <span>Level {s.level}</span>
+                <span>{t.level || "Level"} {s.level}</span>
               </div>
             ))
           ) : (
-            <p>No completed activities yet.</p>
+            <p>{t.noCompletedActivities || "No completed activities yet."}</p>
           )}
         </div>
       </div>
       </>}
-      {view === "care-team" && <CareTeamPanel state={state} role="caregiver" t={t} save={save} reload={reload} />}
+      {view === "care-team" && <CareTeamPanel state={state} role="caregiver" t={t} save={save} reload={reload} language={language} />}
       {view === "safety" && <SafetyZonePanel state={state} role="caregiver" t={t} save={save} reload={reload} />}
+      {view === "daily-activity" && (
+        <DailyActivitySection
+          logs={state.dailyActivities || []}
+          saveActivity={async (record: Partial<import("@/lib/services/activityService").DailyActivityLog>) => {
+            await save({ action: "daily-activity:save", ...record });
+            await reload();
+          }}
+          patientName={state.patient?.display_name?.split(" ")[0]}
+          language={language}
+          t={t}
+        />
+      )}
     </>
   );
 }
 
-function DoctorDashboard({ state, t, save, reload }: { state: State; t: Record<string, string>; save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>; reload: () => Promise<void> }) {
+function DoctorDashboard({ state, t, save, reload, language = "en" }: { state: State; t: Record<string, string>; save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>; reload: () => Promise<void>; language?: string }) {
   const profile = state.doctorProfile;
   return <>
     <section className="doctor-hero">
       <div className="doctor-mark"><Stethoscope /></div>
-      <div><p className="eyebrow">Clinical workspace</p><h2>{profile?.specialty || "Complete your doctor profile"}</h2><p>{profile?.clinic_name || "Add your registration and practice details before connecting patients."}</p></div>
-      {profile?.doctor_code && <div className="doctor-code"><small>Doctor connection code</small><strong>{profile.doctor_code}</strong><span>Share only with a patient’s caregiver</span></div>}
+      <div><p className="eyebrow">{t.clinicalWorkspace || "Clinical workspace"}</p><h2>{profile?.specialty || t.completeDoctorProfile || "Complete your doctor profile"}</h2><p>{profile?.clinic_name || t.doctorProfileHelp || "Add your registration and practice details before connecting patients."}</p></div>
+      {profile?.doctor_code && <div className="doctor-code"><small>{t.doctorCodeLabel || "Doctor connection code"}</small><strong>{profile.doctor_code}</strong><span>{t.doctorCodeShareHelp || "Share only with a patient’s caregiver"}</span></div>}
     </section>
-    <section className="verification-note"><ShieldCheck /><div><b>{profile?.verification_status === "verified" ? "Identity verified" : "Verification pending"}</b><p>Registration and HPR details must be verified before this profile should be treated as a verified medical professional.</p></div></section>
-    <CareTeamPanel state={state} role="doctor" t={t} save={save} reload={reload} />
+    <section className="verification-note"><ShieldCheck /><div><b>{profile?.verification_status === "verified" ? (t.identityVerified || "Identity verified") : (t.verificationPending || "Verification pending")}</b><p>Registration and HPR details must be verified before this profile should be treated as a verified medical professional.</p></div></section>
+    <CareTeamPanel state={state} role="doctor" t={t} save={save} reload={reload} language={language} />
   </>;
 }
 
@@ -1894,7 +2939,7 @@ function appointmentCallUrl(item: Appointment) {
   return `https://meet.jit.si/${encodeURIComponent(item.meeting_room)}${voiceConfig}`;
 }
 
-function CareTeamPanel({ state, role, t, save, reload }: { state: State; role: "patient" | "caregiver" | "doctor"; t: Record<string, string>; save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>; reload: () => Promise<void> }) {
+function CareTeamPanel({ state, role, t, save, reload, language = "en" }: { state: State; role: "patient" | "caregiver" | "doctor"; t: Record<string, string>; save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>; reload: () => Promise<void>; language?: string }) {
   const [doctorCode, setDoctorCode] = useState("");
   const [doctorSearch, setDoctorSearch] = useState("");
   const [patientEmail, setPatientEmail] = useState(state.doctorPatients?.[0]?.patient_email || "");
@@ -1980,14 +3025,16 @@ function CareTeamPanel({ state, role, t, save, reload }: { state: State; role: "
         <div className="care-card-title">
           <Brain />
           <div>
-            <p className="eyebrow">Clinical Risk Review</p>
-            <h2>{state.doctorPatients?.find((p) => p.patient_email === patientEmail)?.display_name || "Patient"}’s Trajectory</h2>
+            <p className="eyebrow">{t.clinicalRiskReview || "Clinical Risk Review"}</p>
+            <h2>{state.doctorPatients?.find((p) => p.patient_email === patientEmail)?.display_name || "Patient"}{t.patientTrajectorySuffix || "’s Trajectory"}</h2>
           </div>
         </div>
         <ClinicalRiskDashboard
           report={patientData?.clinicalRisk || state.clinicalRisk}
           weeklyReport={patientData?.clinicalRiskWeekly || state.clinicalRiskWeekly}
           patientName={state.doctorPatients?.find((p) => p.patient_email === patientEmail)?.display_name}
+          language={language}
+          t={t}
         />
       </section>
     )}
@@ -2189,10 +3236,14 @@ function ClinicalRiskDashboard({
   report,
   weeklyReport,
   patientName,
+  language = "en",
+  t = copy[language] || copy.en,
 }: {
   report?: ClinicalRiskReport;
   weeklyReport?: ClinicalRiskReport;
   patientName?: string;
+  language?: string;
+  t?: Record<string, string>;
 }) {
   const [interval, setInterval] = useState<"monthly" | "weekly">("monthly");
   const [activePeriodIndex, setActivePeriodIndex] = useState<number | null>(null);
@@ -2204,29 +3255,43 @@ function ClinicalRiskDashboard({
       ? timeline[activePeriodIndex]
       : timeline.at(-1);
 
+  const formatPeriodDate = (p: ClinicalRiskPeriod) => {
+    if (!p.startDate) return p.dateLabel;
+    try {
+      const d = new Date(`${p.startDate}T12:00:00`);
+      if (isNaN(d.getTime())) return p.dateLabel;
+      return new Intl.DateTimeFormat(languageLocales[language] || "en-IN", {
+        month: "short",
+        year: "numeric",
+      }).format(d);
+    } catch {
+      return p.dateLabel;
+    }
+  };
+
   if (!activeReport || timeline.length === 0) {
     return (
       <section className="clinical-risk-dashboard" aria-labelledby="clinical-risk-title">
         <div className="clinical-risk-head">
           <div>
-            <p className="eyebrow"><ShieldCheck /> Clinically Informed AI Staging</p>
+            <p className="eyebrow"><ShieldCheck /> {t.clinicallyInformedStaging || "Clinically Informed AI Staging"}</p>
             <h2 id="clinical-risk-title">
-              {patientName ? `${patientName}’s Cognitive-Risk Progression` : "Cognitive-Risk Progression Tracking"}
+              {patientName ? `${patientName}${t.patientProgressionSuffix || "’s Cognitive-Risk Progression"}` : (t.cognitiveRiskProgression || "Cognitive-Risk Progression Tracking")}
             </h2>
-            <p>Longitudinal cognitive risk tracking based on clinical dementia staging benchmarks (OASIS-2 cohort &amp; CDR scale analogs).</p>
+            <p>{t.clinicalRiskEmptyIntro || "Longitudinal cognitive risk tracking based on clinical dementia staging benchmarks (OASIS-2 cohort & CDR scale analogs)."}</p>
           </div>
         </div>
         <div className="clinical-empty-card">
           <Brain />
           <div>
-            <h3>Baseline assessment in progress</h3>
-            <p>Play cognitive games to begin weekly and monthly longitudinal risk tracking. The AI model will compare performance periods to identify improving, stable, or declining trajectories.</p>
+            <h3>{t.baselineProgressTitle || "Baseline assessment in progress"}</h3>
+            <p>{t.baselineProgressDesc || "Play cognitive games to begin weekly and monthly longitudinal risk tracking. The AI model will compare performance periods to identify improving, stable, or declining trajectories."}</p>
           </div>
         </div>
         <div className="clinical-disclaimer-box" role="note">
           <ShieldCheck />
           <p>
-            <strong>Clinical Safety Notice:</strong> {CLINICAL_DISCLAIMER}
+            <strong>{t.clinicalSafetyNotice || "Clinical Safety Notice:"}</strong> {translateClinicalRisk(activeReport?.clinicalDisclaimer || CLINICAL_DISCLAIMER, language)}
           </p>
         </div>
       </section>
@@ -2255,16 +3320,16 @@ function ClinicalRiskDashboard({
       : "trend-stable";
 
   const chartData = timeline.map((p, idx) => ({
-    period: p.period,
-    dateLabel: p.dateLabel,
+    period: translateClinicalRisk(p.period, language),
+    dateLabel: formatPeriodDate(p),
     riskScore: p.riskScore,
     averageScore: p.averageScore,
     memoryScore: p.memoryScore,
     attentionScore: p.attentionScore,
-    riskLevel: p.riskLevel,
+    riskLevel: translateClinicalRisk(p.riskLevel, language),
     trend: p.trend,
-    trendDescription: p.trendDescription,
-    clinicalStage: p.clinicalStage,
+    trendDescription: translateClinicalRisk(p.trendDescription, language),
+    clinicalStage: translateClinicalRisk(p.clinicalStage, language),
     sessionCount: p.sessionCount,
     idx,
   }));
@@ -2273,14 +3338,14 @@ function ClinicalRiskDashboard({
     <section className="clinical-risk-dashboard" aria-labelledby="clinical-risk-title">
       <div className="clinical-risk-head">
         <div>
-          <p className="eyebrow"><ShieldCheck /> Clinically Informed AI Staging</p>
+          <p className="eyebrow"><ShieldCheck /> {t.clinicallyInformedStaging || "Clinically Informed AI Staging"}</p>
           <h2 id="clinical-risk-title">
             {patientName
-              ? `${patientName}’s Cognitive-Risk Progression`
-              : "Cognitive-Risk Progression Tracking"}
+              ? `${patientName}${t.patientProgressionSuffix || "’s Cognitive-Risk Progression"}`
+              : (t.cognitiveRiskProgression || "Cognitive-Risk Progression Tracking")}
           </h2>
           <p>
-            AI-driven interval risk classification grounded in OASIS-2 longitudinal dementia benchmarks and CDR staging analogs.
+            {t.clinicalRiskIntro || "AI-driven interval risk classification grounded in OASIS-2 longitudinal dementia benchmarks and CDR staging analogs."}
           </p>
         </div>
         <div className="interval-toggle-group" role="group" aria-label="Risk tracking interval">
@@ -2293,7 +3358,7 @@ function ClinicalRiskDashboard({
             }}
             aria-pressed={interval === "monthly"}
           >
-            Monthly timeline
+            {t.monthlyTimeline || "Monthly timeline"}
           </button>
           <button
             type="button"
@@ -2304,7 +3369,7 @@ function ClinicalRiskDashboard({
             }}
             aria-pressed={interval === "weekly"}
           >
-            Weekly timeline
+            {t.weeklyTimeline || "Weekly timeline"}
           </button>
         </div>
       </div>
@@ -2314,30 +3379,30 @@ function ClinicalRiskDashboard({
         <div className="hero-primary">
           <div className="hero-badges">
             <span className={`risk-tier-badge ${levelColorClass}`}>
-              <ShieldCheck /> {currentLevel}
+              <ShieldCheck /> {translateClinicalRisk(currentLevel, language)}
             </span>
             <span className={`trend-status-badge ${trendColorClass}`}>
-              <TrendIcon /> {currentTrend}
+              <TrendIcon /> {translateClinicalRisk(currentTrend, language)}
             </span>
           </div>
           <h3 className="hero-trajectory">
-            {selectedPeriod?.trendDescription || activeReport.currentDescription}
+            {translateClinicalRisk(selectedPeriod?.trendDescription || activeReport.currentDescription, language)}
           </h3>
           <p className="hero-stage-subtitle">
-            {selectedPeriod?.clinicalStage || (currentLevel === "Low Risk"
+            {translateClinicalRisk(selectedPeriod?.clinicalStage || (currentLevel === "Low Risk"
               ? "Normal / Minimal Task Impairment (CDR 0 Analog)"
               : currentLevel === "Moderate Risk"
               ? "Mild Cognitive Risk (MCI Pattern / CDR 0.5 Analog)"
-              : "Elevated Functional Deficit (CDR 1+ Analog)")}
+              : "Elevated Functional Deficit (CDR 1+ Analog)"), language)}
           </p>
           <p className="hero-rationale">
-            {selectedPeriod?.clinicalRationale || "Consistent task response patterns observed across memory and attention exercises."}
+            {translateClinicalRisk(selectedPeriod?.clinicalRationale || "Consistent task response patterns observed across memory and attention exercises.", language)}
           </p>
         </div>
 
         <div className="hero-metrics-grid">
           <div className="metric-cell">
-            <span className="metric-label">AI Risk Score</span>
+            <span className="metric-label">{t.aiRiskScore || "AI Risk Score"}</span>
             <div className="metric-value-row">
               <span className="metric-big-value">{selectedPeriod ? selectedPeriod.riskScore : activeReport.currentRiskScore}</span>
               <span className="metric-scale">/100</span>
@@ -2348,11 +3413,11 @@ function ClinicalRiskDashboard({
                 style={{ width: `${Math.min(100, Math.max(8, selectedPeriod ? selectedPeriod.riskScore : activeReport.currentRiskScore))}%` }}
               />
             </div>
-            <span className="metric-hint">Lower score = lower cognitive risk</span>
+            <span className="metric-hint">{t.lowerRiskScoreHint || "Lower score = lower cognitive risk"}</span>
           </div>
 
           <div className="metric-cell">
-            <span className="metric-label">Memory Retention</span>
+            <span className="metric-label">{t.memoryRetention || "Memory Retention"}</span>
             <div className="metric-value-row">
               <span className="metric-big-value">{activeReport.memoryIndex}</span>
               <span className="metric-scale">%</span>
@@ -2363,11 +3428,11 @@ function ClinicalRiskDashboard({
                 style={{ width: `${Math.min(100, Math.max(8, activeReport.memoryIndex))}%` }}
               />
             </div>
-            <span className="metric-hint">Recall &amp; recognition tasks</span>
+            <span className="metric-hint">{t.recallRecognitionHint || "Recall & recognition tasks"}</span>
           </div>
 
           <div className="metric-cell">
-            <span className="metric-label">Attention &amp; Executive</span>
+            <span className="metric-label">{t.attentionExecutive || "Attention & Executive"}</span>
             <div className="metric-value-row">
               <span className="metric-big-value">{activeReport.attentionIndex}</span>
               <span className="metric-scale">%</span>
@@ -2378,11 +3443,11 @@ function ClinicalRiskDashboard({
                 style={{ width: `${Math.min(100, Math.max(8, activeReport.attentionIndex))}%` }}
               />
             </div>
-            <span className="metric-hint">Speed &amp; visual sequencing</span>
+            <span className="metric-hint">{t.speedVisualHint || "Speed & visual sequencing"}</span>
           </div>
 
           <div className="metric-cell">
-            <span className="metric-label">Performance Stability</span>
+            <span className="metric-label">{t.performanceStability || "Performance Stability"}</span>
             <div className="metric-value-row">
               <span className="metric-big-value">{activeReport.stabilityIndex}</span>
               <span className="metric-scale">%</span>
@@ -2393,7 +3458,7 @@ function ClinicalRiskDashboard({
                 style={{ width: `${Math.min(100, Math.max(8, activeReport.stabilityIndex))}%` }}
               />
             </div>
-            <span className="metric-hint">Low fatigue variance</span>
+            <span className="metric-hint">{t.lowFatigueHint || "Low fatigue variance"}</span>
           </div>
         </div>
       </div>
@@ -2402,14 +3467,14 @@ function ClinicalRiskDashboard({
       <div className="clinical-timeline-section">
         <div className="section-title-line">
           <div>
-            <h3>Period-by-Period Risk Milestones</h3>
-            <p>Chronological cognitive-risk classifications. Click any milestone to inspect clinical details.</p>
+            <h3>{t.periodMilestonesTitle || "Period-by-Period Risk Milestones"}</h3>
+            <p>{t.periodMilestonesDesc || "Chronological cognitive-risk classifications. Click any milestone to inspect clinical details."}</p>
           </div>
           {activeReport.overallRiskDelta !== 0 && (
             <span className={`delta-summary-chip ${activeReport.overallRiskDelta < 0 ? "positive" : "negative"}`}>
               {activeReport.overallRiskDelta < 0
-                ? `${Math.abs(activeReport.overallRiskDelta)} pt risk reduction since baseline`
-                : `+${activeReport.overallRiskDelta} pt risk increase since baseline`}
+                ? `${Math.abs(activeReport.overallRiskDelta)} ${t.riskReductionSinceBaseline || "pt risk reduction since baseline"}`
+                : `+${activeReport.overallRiskDelta} ${t.riskIncreaseSinceBaseline || "pt risk increase since baseline"}`}
             </span>
           )}
         </div>
@@ -2451,35 +3516,35 @@ function ClinicalRiskDashboard({
               >
                 <div className="card-top-header">
                   <span className="period-step-number">0{idx + 1}</span>
-                  <span className="period-date-badge">{period.dateLabel}</span>
+                  <span className="period-date-badge">{formatPeriodDate(period)}</span>
                 </div>
 
                 <div className="card-period-title">
-                  <h4>{period.period}</h4>
-                  <span className={`mini-tier-badge ${periodLevelClass}`}>{period.riskLevel}</span>
+                  <h4>{translateClinicalRisk(period.period, language)}</h4>
+                  <span className={`mini-tier-badge ${periodLevelClass}`}>{translateClinicalRisk(period.riskLevel, language)}</span>
                 </div>
 
                 <div className={`card-trajectory-statement ${periodTrendClass}`}>
                   <PeriodTrendIcon />
-                  <strong>{period.trendDescription}</strong>
+                  <strong>{translateClinicalRisk(period.trendDescription, language)}</strong>
                 </div>
 
                 <div className="card-stats-row">
                   <div>
-                    <small>Task score</small>
+                    <small>{t.taskScore || "Task score"}</small>
                     <b>{period.averageScore}%</b>
                   </div>
                   <div>
-                    <small>Risk score</small>
+                    <small>{t.riskScore || "Risk score"}</small>
                     <b>{period.riskScore}</b>
                   </div>
                   <div>
-                    <small>Sessions</small>
+                    <small>{t.sessions || "Sessions"}</small>
                     <b>{period.sessionCount}</b>
                   </div>
                 </div>
 
-                <p className="card-rationale">{period.clinicalRationale}</p>
+                <p className="card-rationale">{translateClinicalRisk(period.clinicalRationale, language)}</p>
               </article>
             );
           })}
@@ -2489,8 +3554,8 @@ function ClinicalRiskDashboard({
           <div className="timeline-continuation-note">
             <Sparkles />
             <div>
-              <b>Initial baseline recorded ({timeline[0].period})</b>
-              <p>As you continue engaging in daily and weekly exercises, Neurovia will track multi-period comparisons (e.g. Month 1 → High Risk, Month 2 → High Risk (slight improvement), Month 3 → Moderate Risk (improved), Month 4 → Low Risk (significant improvement)).</p>
+              <b>{t.initialBaselineRecorded || "Initial baseline recorded"} ({translateClinicalRisk(timeline[0].period, language)})</b>
+              <p>{t.initialBaselineNote || "As you continue engaging in daily and weekly exercises, Neurovia will track multi-period comparisons (e.g. Month 1 → High Risk, Month 2 → High Risk (slight improvement), Month 3 → Moderate Risk (improved), Month 4 → Low Risk (significant improvement))."}</p>
             </div>
           </div>
         )}
@@ -2500,13 +3565,13 @@ function ClinicalRiskDashboard({
       <div className="clinical-chart-panel">
         <div className="chart-panel-header">
           <div>
-            <h3>Longitudinal Risk &amp; Accuracy Timeline</h3>
-            <p>Risk Score (inverted gauge, lower is safer) compared to task performance over time.</p>
+            <h3>{t.longitudinalTimelineTitle || "Longitudinal Risk & Accuracy Timeline"}</h3>
+            <p>{t.longitudinalTimelineDesc || "Risk Score (inverted gauge, lower is safer) compared to task performance over time."}</p>
           </div>
           <div className="chart-legend-custom">
-            <span className="legend-item risk"><span className="legend-color risk" /> Risk Score (0-100)</span>
-            <span className="legend-item score"><span className="legend-color score" /> Task Accuracy (0-100)</span>
-            <span className="legend-item low-zone"><span className="legend-color low" /> Low Risk (≤28)</span>
+            <span className="legend-item risk"><span className="legend-color risk" /> {t.riskScoreLegend || "Risk Score (0-100)"}</span>
+            <span className="legend-item score"><span className="legend-color score" /> {t.taskAccuracyLegend || "Task Accuracy (0-100)"}</span>
+            <span className="legend-item low-zone"><span className="legend-color low" /> {t.lowRiskZoneLegend || "Low Risk (≤28)"}</span>
           </div>
         </div>
 
@@ -2525,10 +3590,10 @@ function ClinicalRiskDashboard({
                       <p className="tooltip-period"><strong>{d.period}</strong> · {d.dateLabel}</p>
                       <p className="tooltip-trajectory"><strong>{d.trendDescription}</strong></p>
                       <div className="tooltip-metrics">
-                        <span>Risk Score: <b>{d.riskScore}/100</b></span>
-                        <span>Task Accuracy: <b>{d.averageScore}%</b></span>
-                        {d.memoryScore !== null && <span>Memory: <b>{d.memoryScore}%</b></span>}
-                        {d.attentionScore !== null && <span>Attention: <b>{d.attentionScore}%</b></span>}
+                        <span>{t.riskScore || "Risk Score"}: <b>{d.riskScore}/100</b></span>
+                        <span>{t.taskAccuracy || "Task Accuracy"}: <b>{d.averageScore}%</b></span>
+                        {d.memoryScore !== null && <span>{t.memory || "Memory"}: <b>{d.memoryScore}%</b></span>}
+                        {d.attentionScore !== null && <span>{t.attention || "Attention"}: <b>{d.attentionScore}%</b></span>}
                       </div>
                       <p className="tooltip-stage"><small>{d.clinicalStage}</small></p>
                     </div>
@@ -2539,13 +3604,13 @@ function ClinicalRiskDashboard({
                 y={28}
                 stroke="#10b981"
                 strokeDasharray="4 4"
-                label={{ value: "Low Risk Threshold", position: "insideTopRight", fill: "#059669", fontSize: 11 }}
+                label={{ value: t.lowRiskThreshold || "Low Risk Threshold", position: "insideTopRight", fill: "#059669", fontSize: 11 }}
               />
               <ReferenceLine
                 y={58}
                 stroke="#f59e0b"
                 strokeDasharray="4 4"
-                label={{ value: "Moderate / MCI Threshold", position: "insideTopRight", fill: "#d97706", fontSize: 11 }}
+                label={{ value: t.moderateMciThreshold || "Moderate / MCI Threshold", position: "insideTopRight", fill: "#d97706", fontSize: 11 }}
               />
               <Line
                 type="monotone"
@@ -2554,7 +3619,7 @@ function ClinicalRiskDashboard({
                 strokeWidth={3}
                 dot={{ r: 5, fill: "#5c52e8" }}
                 activeDot={{ r: 7 }}
-                name="Risk Score"
+                name={t.riskScore || "Risk Score"}
               />
               <Line
                 type="monotone"
@@ -2564,7 +3629,7 @@ function ClinicalRiskDashboard({
                 strokeDasharray="6 3"
                 dot={{ r: 4, fill: "#10b981" }}
                 activeDot={{ r: 6 }}
-                name="Task Accuracy"
+                name={t.taskAccuracy || "Task Accuracy"}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -2576,22 +3641,22 @@ function ClinicalRiskDashboard({
         <div className="evidence-header">
           <Brain />
           <div>
-            <h4>Clinical Staging Framework (OASIS-2 &amp; CDR Scale Analogs)</h4>
-            <p>How Neurovia translates longitudinal task interactions into clinical risk estimates:</p>
+            <h4>{t.clinicalFrameworkTitle || "Clinical Staging Framework (OASIS-2 & CDR Scale Analogs)"}</h4>
+            <p>{t.clinicalFrameworkDesc || "How Neurovia translates longitudinal task interactions into clinical risk estimates:"}</p>
           </div>
         </div>
         <div className="evidence-points-grid">
           <div className="evidence-point">
-            <b>CDR 0 Analog (Score 80–100)</b>
-            <p>Normal task engagement with high recall and executive stability. Minimal risk pattern.</p>
+            <b>{t.cdr0Title || "CDR 0 Analog (Score 80–100)"}</b>
+            <p>{t.cdr0Desc || "Normal task engagement with high recall and executive stability. Minimal risk pattern."}</p>
           </div>
           <div className="evidence-point">
-            <b>CDR 0.5 MCI Pattern (Score 58–79)</b>
-            <p>Mild Cognitive Impairment analog showing subtle memory delays or response latency.</p>
+            <b>{t.cdr05Title || "CDR 0.5 MCI Pattern (Score 58–79)"}</b>
+            <p>{t.cdr05Desc || "Mild Cognitive Impairment analog showing subtle memory delays or response latency."}</p>
           </div>
           <div className="evidence-point">
-            <b>CDR 1+ Deficit Analog (Score &lt; 58)</b>
-            <p>Elevated functional challenge across dual domains, requiring closer caregiver support.</p>
+            <b>{t.cdr1Title || "CDR 1+ Deficit Analog (Score < 58)"}</b>
+            <p>{t.cdr1Desc || "Elevated functional challenge across dual domains, requiring closer caregiver support."}</p>
           </div>
         </div>
       </div>
@@ -2600,8 +3665,8 @@ function ClinicalRiskDashboard({
       <div className="clinical-disclaimer-box" role="note">
         <ShieldCheck />
         <p>
-          <strong>Clinical Framing &amp; Safety Notice:</strong>{" "}
-          {activeReport.clinicalDisclaimer || CLINICAL_DISCLAIMER}
+          <strong>{t.clinicalSafetyNotice || "Clinical Framing & Safety Notice:"}</strong>{" "}
+          {translateClinicalRisk(activeReport.clinicalDisclaimer || CLINICAL_DISCLAIMER, language)}
         </p>
       </div>
     </section>
@@ -2613,16 +3678,20 @@ function CognitiveDashboard({
   recommendation,
   onPlay,
   patientName,
+  language = "en",
+  t = copy[language] || copy.en,
 }: {
   history: CognitivePoint[];
   recommendation?: GameRecommendation;
   onPlay?: (activity: string) => void;
   patientName?: string;
+  language?: string;
+  t?: Record<string, string>;
 }) {
   const [range, setRange] = useState<"7" | "30" | "all">("30");
   const chartData = history.map((point) => ({
     ...point,
-    label: new Intl.DateTimeFormat(undefined, {
+    label: new Intl.DateTimeFormat(languageLocales[language] || "en-IN", {
       day: "numeric",
       month: "short",
     }).format(new Date(`${point.date}T12:00:00`)),
@@ -2647,23 +3716,23 @@ function CognitiveDashboard({
   const overall = metricChange("score");
   const totalSessions = visibleData.reduce((sum, point) => sum + point.sessions, 0);
   const formatChange = (metric: { first: number; last: number } | null) =>
-    metric ? `${metric.first} → ${metric.last} (${metric.last - metric.first >= 0 ? "+" : ""}${metric.last - metric.first})` : "More games needed";
+    metric ? `${metric.first} → ${metric.last} (${metric.last - metric.first >= 0 ? "+" : ""}${metric.last - metric.first})` : (t.moreGamesNeeded || "More games needed");
   return (
     <section className="ai-dashboard" aria-labelledby="ai-dashboard-title">
       <div className="ai-dashboard-head">
         <div>
-          <p className="eyebrow"><BarChart3 /> Cognitive AI</p>
-          <h2 id="ai-dashboard-title">{patientName ? `${patientName}’s longitudinal progress` : "Your longitudinal progress"}</h2>
-          <p>Game performance over time. Supportive tracking only—not a diagnosis.</p>
+          <p className="eyebrow"><BarChart3 /> {t.cognitiveAiTitle || "Cognitive AI"}</p>
+          <h2 id="ai-dashboard-title">{patientName ? `${patientName}${t.patientLongitudinalProgressSuffix || "’s longitudinal progress"}` : (t.yourLongitudinalProgress || "Your longitudinal progress")}</h2>
+          <p>{t.cognitiveAiSubtitle || "Game performance over time. Supportive tracking only—not a diagnosis."}</p>
         </div>
         <div className="chart-head-actions">
           <span className={`trend-chip ${change < 0 ? "down" : ""}`}>
-            {visibleData.length < 2 ? "Building baseline" : `${change >= 0 ? "+" : ""}${change} point trend`}
+            {visibleData.length < 2 ? (t.buildingBaselineShort || "Building baseline") : `${change >= 0 ? "+" : ""}${change} ${t.pointTrend || "point trend"}`}
           </span>
           <div className="range-switch" aria-label="Chart time range">
             {(["7", "30", "all"] as const).map((value) => (
               <button key={value} type="button" className={range === value ? "active" : ""} onClick={() => setRange(value)} aria-pressed={range === value}>
-                {value === "all" ? "All" : `${value} days`}
+                {value === "all" ? (t.allTime || "All") : `${value} ${t.days || "days"}`}
               </button>
             ))}
           </div>
@@ -2671,8 +3740,8 @@ function CognitiveDashboard({
       </div>
       {visibleData.length > 0 && (
         <div className="chart-milestones" aria-label="Progress period">
-          <span><b>Baseline</b><small>{visibleData[0].label}</small></span>
-          <span><b>Latest check-in</b><small>{visibleData.at(-1)!.label}</small></span>
+          <span><b>{t.baselineLabel || "Baseline"}</b><small>{visibleData[0].label}</small></span>
+          <span><b>{t.latestCheckIn || "Latest check-in"}</b><small>{visibleData.at(-1)!.label}</small></span>
         </div>
       )}
       <div className="trend-chart" role="img" aria-label="Longitudinal game performance chart">
@@ -2682,7 +3751,7 @@ function CognitiveDashboard({
                 <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#dbe8e5" />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={24} />
                 <YAxis domain={[0, 100]} tickLine={false} axisLine={false} />
-                <Tooltip formatter={(value, name) => [value, name === "memoryScore" ? "Memory games" : name === "attentionScore" ? "Attention games" : name === "score" ? "Overall score" : "7-day trend"]} />
+                <Tooltip formatter={(value, name) => [value, name === "memoryScore" ? (t.memoryGames || "Memory games") : name === "attentionScore" ? (t.attentionGames || "Attention games") : name === "score" ? (t.overallScore || "Overall score") : (t.sevenDayTrend || "7-day trend")]} />
                 <Line connectNulls type="monotone" dataKey="memoryScore" stroke="#2f76d2" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                 <Line connectNulls type="monotone" dataKey="attentionScore" stroke="#d9822b" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                 <Line type="monotone" dataKey="score" stroke="#6558f5" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
@@ -2690,28 +3759,28 @@ function CognitiveDashboard({
               </LineChart>
             </ResponsiveContainer>
           ) : (
-            <div className="chart-empty"><Brain /><b>Your chart starts after the first completed game.</b></div>
+            <div className="chart-empty"><Brain /><b>{t.chartStartsFirst || "Your chart starts after the first completed game."}</b></div>
           )}
       </div>
       <div className="chart-legend" aria-label="Chart legend">
-        <span className="memory">Memory games</span><span className="attention">Attention games</span><span className="overall">Overall score</span><span className="average">7-day trend</span>
+        <span className="memory">{t.memoryGames || "Memory games"}</span><span className="attention">{t.attentionGames || "Attention games"}</span><span className="overall">{t.overallScore || "Overall score"}</span><span className="average">{t.sevenDayTrend || "7-day trend"}</span>
       </div>
       <div className="progress-summary">
-        <article><Brain /><div><b>Memory</b><span>{formatChange(memory)}</span></div></article>
-        <article><Activity /><div><b>Attention</b><span>{formatChange(attention)}</span></div></article>
-        <article><TrendingUp /><div><b>Overall</b><span>{formatChange(overall)}</span></div></article>
-        <article><BarChart3 /><div><b>Sessions</b><span>{totalSessions} completed</span></div></article>
+        <article><Brain /><div><b>{t.memoryLabel || "Memory"}</b><span>{formatChange(memory)}</span></div></article>
+        <article><Activity /><div><b>{t.attentionLabel || "Attention"}</b><span>{formatChange(attention)}</span></div></article>
+        <article><TrendingUp /><div><b>{t.overallLabel || "Overall"}</b><span>{formatChange(overall)}</span></div></article>
+        <article><BarChart3 /><div><b>{t.sessions || "Sessions"}</b><span>{totalSessions} {t.sessionsCompleted || "completed"}</span></div></article>
       </div>
       {recommendation && (
         <div className="ai-dashboard-grid recommendation-row">
           <aside className="recommendation-card">
-            <span><Sparkles /> Recommended next</span>
-            <h3>{recommendation.activity}</h3>
-            <p>{recommendation.reason}</p>
-            <small>{recommendation.algorithm} · {recommendation.confidence}% confidence</small>
-            {onPlay && <button className="primary" onClick={() => onPlay(recommendation.activity)}>Play recommended game <ChevronRight /></button>}
+            <span><Sparkles /> {t.recommendedNext || "Recommended next"}</span>
+            <h3>{recommendation.activity ? activityText(recommendation.activity, language).name : ""}</h3>
+            <p>{translateClinicalRisk(recommendation.reason, language)}</p>
+            <small>{recommendation.algorithm} · {recommendation.confidence}% {t.confidence || "confidence"}</small>
+            {onPlay && <button className="primary" onClick={() => onPlay(recommendation.activity)}>{t.playRecommendedGame || "Play recommended game"} <ChevronRight /></button>}
           </aside>
-          <div className="chart-explainer"><b>How to read this</b><p>Higher lines mean stronger scores in completed games. Compare the colored lines to see which type of practice is changing.</p></div>
+          <div className="chart-explainer"><b>{t.howToReadThis || "How to read this"}</b><p>{t.chartExplainerText || "Higher lines mean stronger scores in completed games. Compare the colored lines to see which type of practice is changing."}</p></div>
         </div>
       )}
     </section>
@@ -2721,19 +3790,23 @@ function CognitiveDashboard({
 function ModelDecisionTimeline({
   decisions,
   patientName,
+  language = "en",
+  t = copy[language] || copy.en,
 }: {
   decisions: ModelDecision[];
   patientName?: string;
+  language?: string;
+  t?: Record<string, string>;
 }) {
   return (
     <section className="decision-panel" aria-labelledby="decision-panel-title">
       <div className="decision-heading">
         <div>
-          <p className="eyebrow"><Brain /> AI decision history</p>
+          <p className="eyebrow"><Brain /> {t.aiDecisionHistory || "AI decision history"}</p>
           <h2 id="decision-panel-title">
-            {patientName ? `${patientName}’s progress changes` : "What changed after each game"}
+            {patientName ? `${patientName}${t.patientProgressChangesSuffix || "’s progress changes"}` : (t.whatChangedTitle || "What changed after each game")}
           </h2>
-          <p>See the score, level adjustment and reason used by the adaptive model.</p>
+          <p>{t.whatChangedSubtitle || "See the score, level adjustment and reason used by the adaptive model."}</p>
         </div>
         <span className="model-badge">Random Forest</span>
       </div>
@@ -2747,17 +3820,17 @@ function ModelDecisionTimeline({
                 <div className="decision-main">
                   <div className="decision-title-line">
                     <div>
-                      <h3>{decision.activity}</h3>
-                      <time>{decision.completedAt && !isNaN(new Date(decision.completedAt).getTime()) ? new Date(decision.completedAt).toLocaleString() : "Recently"}</time>
+                      <h3>{activityText(decision.activity, language).name}</h3>
+                      <time>{decision.completedAt && !isNaN(new Date(decision.completedAt).getTime()) ? new Date(decision.completedAt).toLocaleString(languageLocales[language] || "en-IN") : (t.recently || "Recently")}</time>
                     </div>
-                    <span className={`decision-status ${decision.label}`}>{decision.title}</span>
+                    <span className={`decision-status ${decision.label}`}>{translateClinicalRisk(decision.title, language)}</span>
                   </div>
                   <div className="decision-metrics">
-                    <span><small>Game score</small><b>{decision.score}/100</b></span>
-                    <span><small>Level change</small><b>{decision.playedLevel} → {decision.nextLevel}</b></span>
-                    <span><small>Model confidence</small><b>{decision.confidence}%</b></span>
+                    <span><small>{t.gameScore || "Game score"}</small><b>{decision.score}/100</b></span>
+                    <span><small>{t.levelChange || "Level change"}</small><b>{decision.playedLevel} → {decision.nextLevel}</b></span>
+                    <span><small>{t.modelConfidence || "Model confidence"}</small><b>{decision.confidence}%</b></span>
                   </div>
-                  <p><strong>Why:</strong> {decision.reason}</p>
+                  <p><strong>{t.whyReason || "Why:"}</strong> {translateClinicalRisk(decision.reason, language)}</p>
                 </div>
               </article>
             );
@@ -2766,7 +3839,7 @@ function ModelDecisionTimeline({
       ) : (
         <div className="decision-empty">
           <Brain />
-          <div><b>No AI decisions yet</b><p>Complete a game to see why Neurovia keeps, raises or lowers its level.</p></div>
+          <div><b>{t.noDecisionsYet || "No AI decisions yet"}</b><p>{t.completeGamePrompt || "Complete a game to see why Neurovia keeps, raises or lowers its level."}</p></div>
         </div>
       )}
     </section>
@@ -4810,7 +5883,7 @@ function GameDialog({
   name: string | null;
   level: number;
   close: () => void;
-  save: (s: number, d: number) => Promise<void>;
+  save: (s: number, d: number, rawMetrics?: any) => Promise<void>;
   family: FamilyMember[];
   memories: MemoryItem[];
   accessToken: string;
@@ -4854,7 +5927,15 @@ function GameDialog({
     );
     return () => clearTimeout(timer);
   }, [name, level, round, phase]);
-  if (!name || !challenge) return null;
+  if (!name) return null;
+  if (name === "Color Recall") return <ColorRecallGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Copy The Drawing") return <DrawingGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Name The Picture") return <NameThePictureGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Category Challenge") return <CategoryChallengeGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Story Recall") return <StoryRecallGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Describe The Scene") return <DescribeTheSceneGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Find The Way") return <FindTheWayGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (!challenge) return null;
   if (name === "Mahjong Memories") return <PairMatchGame name={name} level={level} close={close} save={save} language={language} t={t}/>;
   if (name === "Reaction Time") return <ReactionGame level={level} close={close} save={save} language={language} t={t}/>;
   if (name === "Family Recognition") return <FamilyRecognitionGame family={family} level={level} close={close} save={save} language={language} t={t}/>;

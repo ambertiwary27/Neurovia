@@ -15,7 +15,9 @@
     "db:generate": "bash scripts/sites-env.sh -- drizzle-kit generate",
     "typecheck": "tsc --noEmit",
     "test:mobile": "node --test tests/mobile-dialog.test.cjs",
-    "test:db": "node --env-file=.env.local scripts/check-database.mjs"
+    "test:db": "node --env-file=.env.local scripts/check-database.mjs",
+    "db:migrate": "node --env-file=.env.local scripts/apply-migration.mjs",
+    "seed:demo": "node --env-file=.env.local scripts/seed-demo.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
