@@ -26,12 +26,8 @@ if (!process.env.DATABASE_URL) {
   process.exit(0);
 }
 
-const targetPatient = process.argv[2];
-if (!targetPatient) {
-  console.log('Usage: node --env-file=.env.local scripts/seed-demo.mjs <patient_uuid>');
-  console.log('Or use the in-app "Demo Mode" toggle in the Caregiver dashboard to view instant simulated data without writing to database.');
-  process.exit(0);
-}
+let targetPatient = process.argv[2];
+let targetCaregiver = null;
 
 const ca = await readFile(new URL('../prod-ca-2021.crt', import.meta.url), 'utf8');
 const sql = postgres(process.env.DATABASE_URL, {
@@ -41,6 +37,33 @@ const sql = postgres(process.env.DATABASE_URL, {
 });
 
 try {
+  if (!targetPatient) {
+    // Find active linked patient
+    const [link] = await sql`
+      SELECT c.patient_id, c.caregiver_id, p.display_name
+      FROM caregiver_patient_links c
+      JOIN profiles p ON p.email = c.patient_id
+      WHERE c.status = 'active'
+      LIMIT 1
+    `;
+    if (link) {
+      targetPatient = link.patient_id;
+      targetCaregiver = link.caregiver_id;
+      console.log(`Auto-selected linked patient: ${link.display_name} (${targetPatient})`);
+    } else {
+      const [patient] = await sql`SELECT email, display_name FROM profiles WHERE role = 'patient' LIMIT 1`;
+      if (patient) {
+        targetPatient = patient.email;
+        targetCaregiver = patient.email;
+        console.log(`Auto-selected patient: ${patient.display_name} (${targetPatient})`);
+      } else {
+        console.error('No patients found in database to seed demo data.');
+        process.exit(1);
+      }
+    }
+  } else {
+    targetCaregiver = targetPatient;
+  }
   console.log(`Seeding 30-day demonstration trajectory for patient ${targetPatient}...`);
   const now = Date.now();
   const MS_DAY = 86400000;
@@ -62,7 +85,7 @@ try {
         medication_status, physical_activity_level, routine_completion, mood,
         social_interaction, appetite, behaviour_notes, created_at, updated_at
       ) VALUES (
-        ${targetPatient}::uuid, ${targetPatient}::uuid, ${dateStr}, ${sleep}, ${hours},
+        ${targetPatient}::uuid, ${targetCaregiver}::uuid, ${dateStr}, ${sleep}, ${hours},
         'Taken', ${phys}, 'Mostly Completed', 'Calm', 'Normal', 'Good', '[DEMO RECORD] Routine maintained.',
         ${d.toISOString()}, ${d.toISOString()}
       ) ON CONFLICT (patient_email, activity_date) DO UPDATE SET
