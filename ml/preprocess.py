@@ -110,11 +110,11 @@ def preprocess_clinical_dataset(filepath: Path | None = None) -> Tuple[pd.DataFr
 
         # Map target values to 0, 1, 2
         y_raw = raw_df[target_col]
-        if y_raw.dtype == object:
+        if pd.api.types.is_numeric_dtype(y_raw):
+            y = np.where(y_raw >= 1.0, 2, np.where(y_raw >= 0.5, 1, 0))
+        else:
             mapping = {"Normal": 0, "Healthy": 0, "Low": 0, "MCI": 1, "Moderate": 1, "Dementia": 2, "High": 2}
             y = y_raw.map(lambda v: mapping.get(str(v).strip(), 1)).astype(int)
-        else:
-            y = np.where(y_raw >= 1.0, 2, np.where(y_raw >= 0.5, 1, 0))
 
         # Dynamically build feature matrix
         X = pd.DataFrame(index=raw_df.index)

@@ -248,6 +248,20 @@ async function handleGET(request: Request) {
         .bind(patientEmail)
         .all()
     : { results: [] };
+  const burnoutRows = patientEmail
+    ? await env.DB.prepare(
+        "SELECT id,total_score,risk_level,responses,created_at FROM caregiver_burnout_assessments WHERE patient_email=? ORDER BY created_at DESC LIMIT 20",
+      )
+        .bind(patientEmail)
+        .all()
+    : { results: [] };
+  const speechRows = patientEmail
+    ? await env.DB.prepare(
+        "SELECT id,transcript,duration_ms,words_per_minute,hesitation_count,repetition_count,filler_word_count,unique_word_ratio,avg_sentence_length,sentiment_score,created_at FROM speech_analysis_logs WHERE patient_email=? ORDER BY created_at DESC LIMIT 30",
+      )
+        .bind(patientEmail)
+        .all()
+    : { results: [] };
   const typedSessions = sessionRows.results as Array<{
     id: number;
     activity: string;
@@ -415,6 +429,8 @@ async function handleGET(request: Request) {
       : null,
     analysisHistory: analysisHistoryRows.results,
     baseline: baselineRow,
+    burnoutAssessments: burnoutRows.results,
+    speechAnalyses: speechRows.results,
   });
 }
 
@@ -846,6 +862,53 @@ async function handlePOST(request: Request) {
     } else if (date) {
       await env.DB.prepare("DELETE FROM daily_activity_logs WHERE activity_date=? AND patient_email=?").bind(date, patientEmail).run();
     }
+    return Response.json({ ok: true });
+  }
+  if (action === "burnout:save" || action === "burnout:add") {
+    if (auth.profile.role !== "caregiver" || !patientEmail) {
+      return Response.json({ error: "Caregiver role and linked patient required" }, { status: 403 });
+    }
+    const totalScore = Number(body.total_score ?? body.totalScore) || 0;
+    const riskLevel = String(body.risk_level ?? body.riskLevel ?? "low");
+    const responses = JSON.stringify(body.responses || []);
+    await env.DB.prepare(
+      "INSERT INTO caregiver_burnout_assessments (caregiver_email, patient_email, responses, total_score, risk_level, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+    )
+      .bind(auth.user.email, patientEmail, responses, totalScore, riskLevel, now)
+      .run();
+    return Response.json({ ok: true });
+  }
+  if (action === "speech:save" || action === "speech-analysis:save") {
+    const targetEmail = auth.profile.role === "patient" ? auth.user.email : patientEmail;
+    if (!targetEmail) {
+      return Response.json({ error: "Target patient required" }, { status: 400 });
+    }
+    await env.DB.prepare(
+      "INSERT INTO speech_analysis_logs (patient_email, transcript, duration_ms, words_per_minute, hesitation_count, repetition_count, filler_word_count, unique_word_ratio, avg_sentence_length, sentiment_score, analysis_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    )
+      .bind(
+        targetEmail,
+        String(body.transcript || ""),
+        Number(body.duration_ms ?? body.durationMs) || 0,
+        Number(body.words_per_minute ?? body.wordsPerMinute) || 0,
+        Number(body.hesitation_count ?? body.hesitationCount) || 0,
+        Number(body.repetition_count ?? body.repetitionCount) || 0,
+        Number(body.filler_word_count ?? body.fillerWordCount) || 0,
+        Number(body.unique_word_ratio ?? body.uniqueWordRatio) || 0,
+        Number(body.avg_sentence_length ?? body.avgSentenceLength) || 0,
+        Number(body.sentiment_score ?? body.sentimentScore) || 0,
+        JSON.stringify(body.analysis_json ?? body.analysisJson ?? {}),
+        now
+      )
+      .run();
+    return Response.json({ ok: true });
+  }
+  if (action === "notification-preferences:save") {
+    await env.DB.prepare(
+      "UPDATE profiles SET notification_preferences=? WHERE email=?"
+    )
+      .bind(JSON.stringify(body.preferences || {}), auth.user.email)
+      .run();
     return Response.json({ ok: true });
   }
   if (action === "session:add") {

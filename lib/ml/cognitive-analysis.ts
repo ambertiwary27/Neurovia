@@ -13,7 +13,7 @@
 import { buildPatientFeatures, GameSessionRecord, PatientBaseline, PatientFeatureVector } from "./features";
 import { explainPrediction, ExplanationResult, CLINICAL_DISCLAIMER } from "./explainability";
 import { DailyActivityLog } from "../services/activityService";
-import modelData from "./models/cognitive-risk-rf-v1.json";
+import modelData from "./models/cognitive-risk-rf-v2.json";
 
 export type RiskLevel = "Low" | "Moderate" | "High";
 

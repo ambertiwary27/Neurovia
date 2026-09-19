@@ -15,26 +15,38 @@ const sql = postgres(process.env.DATABASE_URL, {
   },
   prepare: false,
   max: 1,
-  connect_timeout: 10,
+  connect_timeout: 15,
 });
 
-try {
-  console.log('Reading migration SQL...');
-  const migrationSql = await readFile(
-    new URL('../supabase/migrations/20260918000000_cognitive_monitoring_xai.sql', import.meta.url),
-    'utf8'
-  );
+const migrationFiles = [
+  '20260920000000_caregiver_burnout.sql',
+  '20260920000001_speech_analysis.sql',
+  '20260920000002_notification_preferences.sql',
+];
 
-  console.log('Applying migration to database...');
-  await sql.unsafe(migrationSql);
-  console.log('SUCCESS: Migration 20260918000000_cognitive_monitoring_xai applied successfully!');
+try {
+  for (const file of migrationFiles) {
+    console.log(`Applying migration ${file}...`);
+    const migrationSql = await readFile(
+      new URL(`../supabase/migrations/${file}`, import.meta.url),
+      'utf8'
+    );
+    await sql.unsafe(migrationSql);
+    console.log(`SUCCESS: Migration ${file} applied successfully!`);
+  }
 
   // Verify created tables
   const tables = await sql`
     SELECT table_name 
     FROM information_schema.tables 
     WHERE table_schema = 'public' 
-      AND table_name IN ('daily_activity_logs', 'patient_cognitive_baselines', 'cognitive_analysis_history');
+      AND table_name IN (
+        'daily_activity_logs',
+        'patient_cognitive_baselines',
+        'cognitive_analysis_history',
+        'caregiver_burnout_assessments',
+        'speech_analysis_logs'
+      );
   `;
   console.log('Verified tables in database:', tables.map(t => t.table_name));
 } catch (error) {

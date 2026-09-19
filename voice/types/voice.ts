@@ -59,7 +59,8 @@ export type VoiceView =
   | "games"
   | "care-team"
   | "safety"
-  | "daily-activity";
+  | "daily-activity"
+  | "burnout";
 
 export type RecognitionMode = "whisper" | "browser";
 

@@ -8,7 +8,7 @@
  * - Includes mandatory supportive monitoring disclaimer
  */
 
-import modelData from "./models/cognitive-risk-rf-v1.json";
+import modelData from "./models/cognitive-risk-rf-v2.json";
 import { PatientFeatureVector } from "./features";
 
 export type FeatureImpact = "increased-risk" | "decreased-risk" | "neutral";

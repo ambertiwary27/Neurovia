@@ -18,6 +18,7 @@ import type { ParsedVoiceCommand, RecognitionMode, VoiceAssistantContext, VoiceC
 import { VoiceButton } from "./VoiceButton";
 import { VoiceOverlay } from "./VoiceOverlay";
 import { VoiceLanguageSelector } from "./VoiceLanguageSelector";
+import { analyzeSpeech } from "@/lib/services/speechAnalysisService";
 
 const MODE_KEY = "neurovia-voice-recognition-mode";
 const FEEDBACK_KEY = "neurovia-voice-feedback";
@@ -192,6 +193,30 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
     setTranscript(clean);
     setVoiceState("PROCESSING");
     setStatus(`You said: ${clean}`);
+
+    // Background acoustic & linguistic biomarker analysis
+    try {
+      const words = clean.split(/\s+/).length;
+      const estimatedDurationMs = Math.max(1500, words * 450);
+      const analysis = analyzeSpeech(clean, estimatedDurationMs);
+      fetch("/api/state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "speech:save",
+          transcript: clean,
+          durationMs: estimatedDurationMs,
+          wordsPerMinute: analysis.wordsPerMinute,
+          hesitationCount: analysis.hesitationCount,
+          repetitionCount: analysis.repetitionCount,
+          fillerWordCount: analysis.fillerWordCount,
+          uniqueWordRatio: analysis.uniqueWordRatio,
+          avgSentenceLength: analysis.avgSentenceLength,
+          sentimentScore: analysis.sentimentScore,
+          analysisJson: analysis,
+        }),
+      }).catch(() => {});
+    } catch {}
 
     if (/(?:^|\s)(?:bye|goodbye|see you|bye bye|stop|exit|अलविदा|बंद करो|बस करो|चुप रहो|रुक जाओ)(?:\s|$)/i.test(clean)) {
       continuousRef.current = false;

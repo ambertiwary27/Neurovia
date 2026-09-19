@@ -93,6 +93,11 @@ export const GAME_DOMAIN_MAP: Record<string, CognitiveDomain[]> = {
   "Grid Sequence": ["working_memory", "visual_memory"],
   "My Day": ["planning", "memory"],
   "Picture Path": ["memory", "visual_memory"],
+  "Music Memory": ["working_memory", "retention"],
+  "Face & Name": ["memory", "visual_memory"],
+  "Spot The Difference": ["attention", "visuospatial"],
+  "Routine Sequencing": ["planning", "working_memory"],
+  "Emotion Reading": ["language", "attention"],
 };
 
 /**

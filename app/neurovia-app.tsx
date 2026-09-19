@@ -7,8 +7,19 @@ import { CategoryChallengeGame } from "@/components/games/CategoryChallengeGame"
 import { StoryRecallGame } from "@/components/games/StoryRecallGame";
 import { DescribeTheSceneGame } from "@/components/games/DescribeTheSceneGame";
 import { FindTheWayGame } from "@/components/games/FindTheWayGame";
+import { MusicMemoryGame } from "@/components/games/MusicMemoryGame";
+import { FaceNameGame } from "@/components/games/FaceNameGame";
+import { SpotDifferenceGame } from "@/components/games/SpotDifferenceGame";
+import { RoutineSequencingGame } from "@/components/games/RoutineSequencingGame";
+import { EmotionRecognitionGame } from "@/components/games/EmotionRecognitionGame";
 import { DailyActivitySection } from "@/components/dashboard/DailyActivitySection";
 import { CognitiveAnalysisDashboard } from "@/components/dashboard/CognitiveAnalysisDashboard";
+import { CognitiveHeatmapCalendar } from "@/components/dashboard/CognitiveHeatmapCalendar";
+import { DomainRadarChart } from "@/components/dashboard/DomainRadarChart";
+import { CaregiverBurnoutAssessment } from "@/components/dashboard/CaregiverBurnoutAssessment";
+import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
+import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
+import { NotificationPreferences } from "@/components/dashboard/NotificationPreferences";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -119,7 +130,7 @@ type Cognitive = {
   rating?: string;
 };
 type GameProgress = { level: number; bestScore: number; plays: number };
-type DashboardView = "overview" | "progress" | "reminders" | "games" | "care-team" | "safety" | "daily-activity";
+type DashboardView = "overview" | "progress" | "reminders" | "games" | "care-team" | "safety" | "daily-activity" | "burnout";
 type CareToolkitTab = "memories" | "voice" | "family" | "assistant" | "privacy";
 type CognitivePoint = {
   date: string;
@@ -216,6 +227,8 @@ type State = {
   cognitiveAnalysis?: import("@/lib/ml/cognitive-analysis").CognitiveAnalysisOutput;
   analysisHistory?: import("@/lib/ml/cognitive-analysis").CognitiveAnalysisOutput[];
   baseline?: import("@/lib/ml/features").PatientBaseline | null;
+  burnoutAssessments?: import("@/components/dashboard/CaregiverBurnoutAssessment").BurnoutRecord[];
+  speechAnalyses?: any[];
 };
 type DoctorProfile = {
   registration_number: string; hpr_id: string; specialty: string; clinic_name: string;
@@ -1259,13 +1272,25 @@ Object.entries(interfaceCopy).forEach(([language, values]) => {
 const languages = [
   { id: "en", name: "English" },
   { id: "hi", name: "हिन्दी" },
+  { id: "ta", name: "தமிழ்" },
+  { id: "mr", name: "मराठी" },
   { id: "as", name: "অসমীয়া" },
   { id: "bn", name: "বাংলা" },
   { id: "kha", name: "Khasi" },
   { id: "mni", name: "মৈতৈলোন্" },
   { id: "nag", name: "Nagamese" },
 ];
-const languageLocales: Record<string, string> = { en: "en-IN", hi: "hi-IN", as: "as-IN", bn: "bn-IN", kha: "en-IN", mni: "mni-IN", nag: "en-IN" };
+const languageLocales: Record<string, string> = {
+  en: "en-IN",
+  hi: "hi-IN",
+  ta: "ta-IN",
+  mr: "mr-IN",
+  as: "as-IN",
+  bn: "bn-IN",
+  kha: "en-IN",
+  mni: "mni-IN",
+  nag: "en-IN",
+};
 const activities = [
   { name: "Family Recognition", desc: "Recognise familiar family members", icon: "👨‍👩‍👧‍👦", tone: "mint" },
   {
@@ -1382,6 +1407,36 @@ const activities = [
     icon: "🧭",
     tone: "blue",
   },
+  {
+    name: "Music Memory",
+    desc: "Listen to soothing chime melodies and repeat the sequence",
+    icon: "🎵",
+    tone: "mint",
+  },
+  {
+    name: "Face & Name",
+    desc: "Memorize friendly faces and match names accurately",
+    icon: "👥",
+    tone: "rose",
+  },
+  {
+    name: "Spot The Difference",
+    desc: "Observe two scenes and find subtle differences",
+    icon: "🔍",
+    tone: "amber",
+  },
+  {
+    name: "Routine Sequencing",
+    desc: "Arrange everyday morning and tea routines in order",
+    icon: "📋",
+    tone: "blue",
+  },
+  {
+    name: "Emotion Reading",
+    desc: "Identify emotional expressions and social cues",
+    icon: "💖",
+    tone: "rose",
+  },
 ];
 
 const activityTranslations: Record<string, Record<string, { name: string; desc: string }>> = {
@@ -1406,6 +1461,65 @@ const activityTranslations: Record<string, Record<string, { name: string; desc: 
     "Story Recall": { name: "कहानी याद रखें", desc: "कहानी सुनें और प्रश्नों के उत्तर दें" },
     "Describe The Scene": { name: "दृश्य का वर्णन", desc: "दृश्य देखें और जो दिखे उसे बताएं" },
     "Find The Way": { name: "रास्ता खोजें", desc: "शुरुआत से अंत तक भूलभुलैया पार करें" },
+    "Music Memory": { name: "संगीत स्मृति", desc: "शांत धुनों को सुनें और उसी क्रम में दोहराएँ" },
+    "Face & Name": { name: "चेहरा और नाम", desc: "चेहरों को पहचानें और सही नाम मिलाएँ" },
+    "Spot The Difference": { name: "अंतर पहचानें", desc: "दोनों दृश्यों को देखकर सूक्ष्म अंतर खोजें" },
+    "Routine Sequencing": { name: "दिनचर्या क्रम", desc: "दैनिक कार्यों को सही क्रम में लगाएँ" },
+    "Emotion Reading": { name: "भाव पहचान", desc: "चेहरे के भावों और भावनाओं को समझें" },
+  },
+  ta: {
+    "Family Recognition": { name: "குடும்ப அங்கீகாரம்", desc: "குடும்ப உறுப்பினர்களை அடையாளம் காணவும்" },
+    "Mahjong Memories": { name: "மஹ்ஜோங் நினைவுகள்", desc: "பொருத்தமான டைல்களை இணைக்கவும்" },
+    "My Day": { name: "எனது நாள்", desc: "அன்றாடப் பணிகளை வரிசைப்படுத்துங்கள்" },
+    "Colour Garden": { name: "வண்ணத் தோட்டம்", desc: "வண்ண வரிசையை முடிக்கவும்" },
+    "Sequence Steps": { name: "வரிசைப் படிகள்", desc: "வளரும் வரிசையை நினைவில் கொள்ளுங்கள்" },
+    "Word Trail": { name: "சொல் பாதை", desc: "தெரிந்த வார்த்தைகளைக் கண்டறியவும்" },
+    "Pattern Recall": { name: "வடிவ நினைவு", desc: "வண்ண அமைப்பை மீண்டும் செய்யவும்" },
+    "Grid Sequence": { name: "கட்ட வரிசை", desc: "ஒளிரும் கட்டங்களை நினைவில் வைக்கவும்" },
+    "Word Scramble": { name: "சொல் புதிர்கள்", desc: "எழுத்துக்களைச் சரியான வரிசையில் ஒழுங்குபடுத்துங்கள்" },
+    "Reaction Time": { name: "எதிர்வினை நேரம்", desc: "பச்சை நிறத்தைக் கண்டதும் உடனே தொடவும்" },
+    "Photo Memories": { name: "புகைப்பட நினைவுகள்", desc: "குடும்பப் புகைப்படங்களைப் பொருத்தவும்" },
+    "What Changed?": { name: "என்ன மாறியது?", desc: "மாறிய படத்தை அடையாளம் காணவும்" },
+    "Picture Path": { name: "படப் பாதை", desc: "படங்களின் வரிசையை நினைவில் வைக்கவும்" },
+    "Color Recall": { name: "வண்ண நினைவு", desc: "கட்டங்களில் வண்ணங்களின் நிலைகளை நினைவில் வைக்கவும்" },
+    "Copy The Drawing": { name: "வரைபட நகல்", desc: "திரையில் உள்ள வடிவத்தை வரையவும்" },
+    "Name The Picture": { name: "படத்திற்குப் பெயரிடு", desc: "காட்டப்படும் பொருளைப் பெயரிடுங்கள்" },
+    "Category Challenge": { name: "வகை சவால்", desc: "கொடுக்கப்பட்ட பிரிவின் சொற்களைக் கூறுங்கள்" },
+    "Story Recall": { name: "கதை நினைவு", desc: "கதையைக் கேட்டு கேள்விகளுக்குப் பதிலளிக்கவும்" },
+    "Describe The Scene": { name: "காட்சியை விவரி", desc: "காட்சியை உற்றுநோக்கி விவரிக்கவும்" },
+    "Find The Way": { name: "வழி கண்டறி", desc: "புதிர்வழியில் பாதையைக் கண்டுபிடிக்கவும்" },
+    "Music Memory": { name: "இசை நினைவு", desc: "இசை ஒலிகளைக் கேட்டு மீண்டும் செய்யவும்" },
+    "Face & Name": { name: "முகம் மற்றும் பெயர்", desc: "முகங்களை நினைவில் வைத்துப் பெயர்களைப் பொருத்தவும்" },
+    "Spot The Difference": { name: "வித்தியாசங்களைக் கண்டறி", desc: "இரு காட்சிகளுக்கு இடையே உள்ள வித்தியாசங்களைக் கண்டறியவும்" },
+    "Routine Sequencing": { name: "வழக்கமான வரிசை", desc: "தினசரி பணிகளை வரிசைப்படுத்தவும்" },
+    "Emotion Reading": { name: "உணர்வு வாசிப்பு", desc: "முகபாவனைகளை அடையாளம் காணவும்" },
+  },
+  mr: {
+    "Family Recognition": { name: "कुटुंब ओळख", desc: "कुटुंबातील सदस्यांना ओळखा" },
+    "Mahjong Memories": { name: "माहजोंग आठवणी", desc: "सारख्या फरशा जुळवा" },
+    "My Day": { name: "माझा दिवस", desc: "दैनंदिन कामे योग्य क्रमाने लावा" },
+    "Colour Garden": { name: "रंगांची बाग", desc: "रंगांचा क्रम पूर्ण करा" },
+    "Sequence Steps": { name: "क्रमांची पावले", desc: "वाढणारा क्रम लक्षात ठेवा" },
+    "Word Trail": { name: "शब्द वाट", desc: "ओळखीचे शब्द शोधा" },
+    "Pattern Recall": { name: "रंग क्रम आठवा", desc: "रंगांची मालिका पुन्हा करा" },
+    "Grid Sequence": { name: "ग्रिड क्रम", desc: "उजळलेले चौकोन क्रमाने आठवा" },
+    "Word Scramble": { name: "शब्द कोडे", desc: "अक्षरे योग्य क्रमाने जुळवा" },
+    "Reaction Time": { name: "प्रतिक्रिया वेळ", desc: "हिरवा रंग दिसताच लगेच टॅप करा" },
+    "Photo Memories": { name: "फोटो आठवणी", desc: "जीवनातील फोटोंच्या जोड्या लावा" },
+    "What Changed?": { name: "काय बदलले?", desc: "बदलेले चित्र ओळखा" },
+    "Picture Path": { name: "चित्रांचा मार्ग", desc: "चित्रांचा क्रम आठवा" },
+    "Color Recall": { name: "रंग आठवा", desc: "चौकटीतील रंगांचे स्थान लक्षात ठेवा" },
+    "Copy The Drawing": { name: "चित्र काढा", desc: "दाखवलेला आकार कॅनव्हासवर काढा" },
+    "Name The Picture": { name: "चित्र ओळखा", desc: "वस्तूचे नाव सांगा किंवा लिहा" },
+    "Category Challenge": { name: "वर्ग आव्हान", desc: "संबंधित गटातील शब्द सांगा" },
+    "Story Recall": { name: "गोष्ट आठवा", desc: "गोष्ट ऐका आणि प्रश्नांची उत्तरे द्या" },
+    "Describe The Scene": { name: "दृश्याचे वर्णन", desc: "दृश्य पाहून त्याचे वर्णन करा" },
+    "Find The Way": { name: "मार्ग शोधा", desc: "सुरुवातीपासून शेवटपर्यंत वाट काढा" },
+    "Music Memory": { name: "संगीत आठवण", desc: "शांत धून ऐका आणि क्रमाने वाजवा" },
+    "Face & Name": { name: "चेहरा आणि नाव", desc: "चेहरे ओळखून योग्य नावे जुळवा" },
+    "Spot The Difference": { name: "फरक ओळखा", desc: "दोन चित्रांमधील सूक्ष्म फरक शोधा" },
+    "Routine Sequencing": { name: "दिनचर्या क्रम", desc: "दैनंदिन कामे योग्य क्रमाने लावा" },
+    "Emotion Reading": { name: "भावना वाचन", desc: "चेहऱ्यावरील भाव ओळखा" },
   },
   as: {
     "Family Recognition":{name:"পৰিয়াল চিনাক্তকৰণ",desc:"চিনাকি পৰিয়ালৰ সদস্যক চিনাক্ত কৰক"},"Mahjong Memories":{name:"মাহজং স্মৃতি",desc:"একে মাহজং টাইল মিলাওক"},"My Day":{name:"মোৰ দিন",desc:"দৈনিক কামবোৰ ক্ৰমত ৰাখক"},"Colour Garden":{name:"ৰঙৰ বাগিচা",desc:"চিনাকি আৰ্হি সম্পূৰ্ণ কৰক"},"Sequence Steps":{name:"ক্ৰমৰ খোজ",desc:"বাঢ়ি অহা ক্ৰম মনত ৰাখক"},"Word Trail":{name:"শব্দৰ পথ",desc:"চিনাকি শব্দ চিনাক্ত কৰক"},"Pattern Recall":{name:"আৰ্হি স্মৰণ",desc:"বাঢ়ি অহা ৰঙৰ ক্ৰম পুনৰাওক"},"Grid Sequence":{name:"গ্ৰিড ক্ৰম",desc:"উজলি উঠা ঘৰবোৰ ক্ৰমত মনত ৰাখক"},"Word Scramble":{name:"শব্দ সজোৱা",desc:"সময়ৰ ভিতৰত আখৰবোৰ সজাওক"},"Reaction Time":{name:"প্ৰতিক্ৰিয়া সময়",desc:"সেউজীয়া হোৱালৈ ৰৈ তৎক্ষণাত টেপ কৰক"}
@@ -2630,6 +2744,20 @@ function Patient({
         language={language}
         t={t}
       />
+      <DomainRadarChart
+        analysis={state.cognitiveAnalysis}
+        baseline={state.baseline}
+        sessions={state.sessions}
+        patientName={state.patient?.display_name?.split(" ")[0]}
+        language={language}
+        t={t}
+      />
+      <CognitiveHeatmapCalendar
+        sessions={state.sessions}
+        patientName={state.patient?.display_name?.split(" ")[0]}
+        language={language}
+        t={t}
+      />
       <CognitiveDashboard
         history={state.cognitiveHistory || []}
         recommendation={state.ai?.recommendation}
@@ -2822,16 +2950,66 @@ function Caregiver({
           <button className="launch-card daily-activity" data-index="03" onClick={() => setView("daily-activity")}><span className="launch-icon"><CalendarDays /></span><span><small>{t.dailyTracking || "Daily Monitoring"}</small><b>{t.logDailyActivity || "Daily Activity Log"}</b><em>{state.dailyActivities?.length ? `${state.dailyActivities.length} logs recorded` : (t.noLogsYet || "Log today's routine")}</em></span><ChevronRight /></button>
           <button className="launch-card care-team" data-index="04" onClick={() => setView("care-team")}><span className="launch-icon"><Stethoscope /></span><span><small>{t.careTeam}</small><b>{t.selectDoctor}</b><em>{state.doctorLink?.display_name || t.noDoctor}</em></span><ChevronRight /></button>
           <button className="launch-card safety" data-index="05" onClick={() => setView("safety")}><span className="launch-icon"><MapPin /></span><span><small>{t.safety}</small><b>{t.setSafetyZone}</b><em>{state.safetyZone?.enabled ? t.boundaryActive : t.notConfigured}</em></span><ChevronRight /></button>
+          <button className="launch-card burnout" data-index="06" onClick={() => setView("burnout")}><span className="launch-icon">❤️</span><span><small>Wellbeing</small><b>Caregiver Check-in</b><em>{state.burnoutAssessments?.length ? `${state.burnoutAssessments[0].risk_level.toUpperCase()} strain` : "Evaluate burnout (2 mins)"}</em></span><ChevronRight /></button>
+        </div>
+        <div className="mt-8">
+          <NotificationPreferences
+            preferences={(state.profile as any).notification_preferences}
+            onSave={async (prefs) => {
+              await save({ action: "notification-preferences:save", preferences: prefs });
+              await reload();
+            }}
+            patientName={state.patient?.display_name?.split(" ")[0]}
+            language={language}
+            t={t}
+          />
         </div>
       </section>
       </>}
       {view === "progress" && <>
+      <div className="flex justify-between items-center my-3">
+        <WeeklyReportButton
+          reportParams={{
+            patientName: state.patient?.display_name || "Patient",
+            patientEmail: state.patient?.display_name,
+            caregiverName: state.profile.display_name,
+            doctorName: state.doctorLink?.display_name,
+            sessions: state.sessions,
+            dailyActivities: state.dailyActivities,
+            cognitiveAnalysis: state.cognitiveAnalysis,
+            baseline: state.baseline,
+            burnout: state.burnoutAssessments?.[0],
+          }}
+          label="Download Weekly Clinical PDF"
+          variant="primary"
+        />
+      </div>
       <CognitiveAnalysisDashboard
         analysis={state.cognitiveAnalysis}
         analysisHistory={state.analysisHistory}
         patientName={state.patient?.display_name?.split(" ")[0]}
         gameSessions={state.sessions}
         activityLogs={state.dailyActivities}
+        language={language}
+        t={t}
+      />
+      <DomainRadarChart
+        analysis={state.cognitiveAnalysis}
+        baseline={state.baseline}
+        sessions={state.sessions}
+        patientName={state.patient?.display_name?.split(" ")[0]}
+        language={language}
+        t={t}
+      />
+      <CognitiveHeatmapCalendar
+        sessions={state.sessions}
+        patientName={state.patient?.display_name?.split(" ")[0]}
+        language={language}
+        t={t}
+      />
+      <SpeechInsightsCard
+        analyses={state.speechAnalyses}
+        patientName={state.patient?.display_name?.split(" ")[0]}
         language={language}
         t={t}
       />
@@ -2910,6 +3088,23 @@ function Caregiver({
           logs={state.dailyActivities || []}
           saveActivity={async (record: Partial<import("@/lib/services/activityService").DailyActivityLog>) => {
             await save({ action: "daily-activity:save", ...record });
+            await reload();
+          }}
+          patientName={state.patient?.display_name?.split(" ")[0]}
+          language={language}
+          t={t}
+        />
+      )}
+      {view === "burnout" && (
+        <CaregiverBurnoutAssessment
+          assessments={state.burnoutAssessments}
+          onSave={async (totalScore, riskLevel, responses) => {
+            await save({
+              action: "burnout:save",
+              totalScore,
+              riskLevel,
+              responses,
+            });
             await reload();
           }}
           patientName={state.patient?.display_name?.split(" ")[0]}
@@ -5935,6 +6130,11 @@ function GameDialog({
   if (name === "Story Recall") return <StoryRecallGame level={level} close={close} save={save} language={language} t={t}/>;
   if (name === "Describe The Scene") return <DescribeTheSceneGame level={level} close={close} save={save} language={language} t={t}/>;
   if (name === "Find The Way") return <FindTheWayGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Music Memory") return <MusicMemoryGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Face & Name") return <FaceNameGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Spot The Difference") return <SpotDifferenceGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Routine Sequencing") return <RoutineSequencingGame level={level} close={close} save={save} language={language} t={t}/>;
+  if (name === "Emotion Reading") return <EmotionRecognitionGame level={level} close={close} save={save} language={language} t={t}/>;
   if (!challenge) return null;
   if (name === "Mahjong Memories") return <PairMatchGame name={name} level={level} close={close} save={save} language={language} t={t}/>;
   if (name === "Reaction Time") return <ReactionGame level={level} close={close} save={save} language={language} t={t}/>;
