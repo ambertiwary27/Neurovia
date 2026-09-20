@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Neurovia</string>
+    <string name="title_activity_main">Neurovia</string>
+    <string name="package_name">com.neurovia.app</string>
+    <string name="custom_url_scheme">com.neurovia.app</string>
+</resources>

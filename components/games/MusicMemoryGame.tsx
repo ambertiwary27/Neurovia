@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Progress } from "../ui/progress";
 import { Music, Sparkles, Volume2, RotateCcw, Check } from "lucide-react";
+import { triggerHaptic } from "@/lib/mobile/nativeBridge";
 
 type Props = {
   level: number;
@@ -130,6 +131,7 @@ export function MusicMemoryGame({ level, close, save, language, t }: Props) {
     }
 
     triggerPad(padId, 300);
+    triggerHaptic("light");
     const nextPlayerSeq = [...playerSequence, padId];
     setPlayerSequence(nextPlayerSeq);
 
@@ -138,6 +140,7 @@ export function MusicMemoryGame({ level, close, save, language, t }: Props) {
     // Check if correct note
     if (nextPlayerSeq[stepIndex] !== sequence[stepIndex]) {
       // Wrong note
+      triggerHaptic("warning");
       setErrors((e) => e + 1);
       setPhase("feedback");
       setTimeout(() => {
@@ -153,6 +156,7 @@ export function MusicMemoryGame({ level, close, save, language, t }: Props) {
 
     // Checked all notes correctly
     if (nextPlayerSeq.length === sequence.length) {
+      triggerHaptic("success");
       setCorrectRounds((c) => c + 1);
       setPhase("feedback");
       setTimeout(() => {

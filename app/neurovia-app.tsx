@@ -20,6 +20,7 @@ import { CaregiverBurnoutAssessment } from "@/components/dashboard/CaregiverBurn
 import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
 import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
 import { NotificationPreferences } from "@/components/dashboard/NotificationPreferences";
+import { initializeNativeMobileUI, triggerHaptic } from "@/lib/mobile/nativeBridge";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -1840,6 +1841,7 @@ export default function NeuroviaApp({
       root.style.setProperty("--app-vy", `${view?.offsetTop || 0}px`);
     };
     updateVisibleViewport();
+    initializeNativeMobileUI();
     window.addEventListener("resize", updateVisibleViewport);
     window.visualViewport?.addEventListener("resize", updateVisibleViewport);
     window.visualViewport?.addEventListener("scroll", updateVisibleViewport);
@@ -2058,6 +2060,7 @@ export default function NeuroviaApp({
       });
   };
   const sendEmergency = () => {
+    triggerHaptic("heavy");
     setSosModalOpen(true);
   };
   const voicePageSummary = dashboardView === "progress"

@@ -17,10 +17,21 @@
     "test:mobile": "node --test tests/mobile-dialog.test.cjs",
     "test:db": "node --env-file=.env.local scripts/check-database.mjs",
     "db:migrate": "node --env-file=.env.local scripts/apply-migration.mjs",
-    "seed:demo": "node --env-file=.env.local scripts/seed-demo.mjs"
+    "seed:demo": "node --env-file=.env.local scripts/seed-demo.mjs",
+    "mobile:sync": "npx cap sync",
+    "mobile:android": "npx cap open android",
+    "mobile:ios": "npx cap open ios",
+    "mobile:run": "npx cap run android -l --external",
+    "mobile:build:android": "cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/core": "^8.5.2",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.5.2",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.3",
     "@hookform/resolvers": "^5.7.1",
     "@shadcn/react": "^0.3.0",
     "@supabase/server": "^1.6.0",
@@ -53,6 +64,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.5.2",
     "@cloudflare/vite-plugin": "1.37.1",
     "@netlify/plugin-nextjs": "5.15.13",
     "@tailwindcss/postcss": "4.2.1",
