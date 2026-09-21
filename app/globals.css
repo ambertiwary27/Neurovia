@@ -2396,6 +2396,32 @@ footer p {
   padding: 11px 15px;
   text-align: center;
 }
+.photo-format-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: -4px 0 12px;
+  line-height: 1.4;
+}
+.form-alert {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.form-alert.error {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+.form-alert.success {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
 
 /* Device-level fallback for iPhone in-app browsers that report a desktop layout
    viewport. This deliberately sits outside a media query. */

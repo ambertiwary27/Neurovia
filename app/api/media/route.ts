@@ -34,30 +34,33 @@ async function handlePOST(request: Request){
   const type=request.headers.get("content-type")||""; const now=new Date().toISOString();
   if(type.includes("multipart/form-data")){
     const form=await request.formData(), file=form.get("file"); if(!(file instanceof File))return Response.json({error:"Choose a photo or recording"},{status:400});
-    if(!(await validMedia(file)))return Response.json({error:"Use a supported JPEG, PNG, WebP, GIF, MP3, WAV, Ogg, WebM or M4A file"},{status:400});
+    const media=await validateMedia(file);
+    if(!media.valid)return Response.json({error:media.error||"Use a supported JPEG, PNG, WebP, GIF, MP3, WAV, Ogg, WebM or M4A file"},{status:400});
+    const contentType=media.contentType||file.type;
     if(String(form.get("kind"))==="profile"){
-      if(!file.type.startsWith("image/")||file.size>4*1024*1024)return Response.json({error:"Use an image up to 4 MB"},{status:400});
+      if(!media.isImage)return Response.json({error:"Use a supported image (JPEG, PNG, WebP, GIF) up to 4 MB"},{status:400});
       const existing=await env.DB.prepare("SELECT profile_photo_key FROM patient_details WHERE patient_email=?").bind(auth.patientEmail).first<{profile_photo_key:string|null}>();
       const key=`${encodeURIComponent(auth.patientEmail)}/profile/${crypto.randomUUID()}`;
-      await env.BUCKET.put(key,file.stream(),{httpMetadata:{contentType:file.type}});
-      await env.DB.prepare("INSERT INTO patient_details (patient_email,profile_photo_key,profile_photo_content_type,updated_at,updated_by) VALUES (?,?,?,?,?) ON CONFLICT(patient_email) DO UPDATE SET profile_photo_key=excluded.profile_photo_key,profile_photo_content_type=excluded.profile_photo_content_type,updated_at=excluded.updated_at,updated_by=excluded.updated_by").bind(auth.patientEmail,key,file.type,now,auth.profile.email).run();
+      await env.BUCKET.put(key,file.stream(),{httpMetadata:{contentType}});
+      await env.DB.prepare("INSERT INTO patient_details (patient_email,profile_photo_key,profile_photo_content_type,updated_at,updated_by) VALUES (?,?,?,?,?) ON CONFLICT(patient_email) DO UPDATE SET profile_photo_key=excluded.profile_photo_key,profile_photo_content_type=excluded.profile_photo_content_type,updated_at=excluded.updated_at,updated_by=excluded.updated_by").bind(auth.patientEmail,key,contentType,now,auth.profile.email).run();
       if(existing?.profile_photo_key&&existing.profile_photo_key!==key)await env.BUCKET.delete(existing.profile_photo_key);
       return Response.json({ok:true,updatedAt:now});
     }
-    const kind=String(form.get("kind"))==="voice"?"voice":"photo"; const allowed=kind==="voice"?file.type.startsWith("audio/"):file.type.startsWith("image/");
-    if(!allowed||file.size>4*1024*1024)return Response.json({error:"Use an image/audio file up to 4 MB"},{status:400});
+    const kind=String(form.get("kind"))==="voice"?"voice":"photo";
+    const allowed=kind==="voice"?media.isAudio:media.isImage;
+    if(!allowed)return Response.json({error:kind==="voice"?"Please upload a supported audio file (MP3, WAV, WebM, OGG, M4A)":"Please upload a supported image file (JPEG, PNG, WebP, GIF)"},{status:400});
     const replacementId=Number(form.get("id"));
     if(replacementId){
       const existing=await env.DB.prepare("SELECT object_key FROM memory_items WHERE id=? AND patient_email=?").bind(replacementId,auth.patientEmail).first<{object_key:string}>();
       if(!existing)return Response.json({error:"Memory not found"},{status:404});
       const replacementKey=`${auth.patientEmail}/${crypto.randomUUID()}`;
-      await env.BUCKET.put(replacementKey,file.stream(),{httpMetadata:{contentType:file.type}});
-      await env.DB.prepare("UPDATE memory_items SET object_key=?,content_type=?,kind=? WHERE id=? AND patient_email=?").bind(replacementKey,file.type,kind,replacementId,auth.patientEmail).run();
+      await env.BUCKET.put(replacementKey,file.stream(),{httpMetadata:{contentType}});
+      await env.DB.prepare("UPDATE memory_items SET object_key=?,content_type=?,kind=? WHERE id=? AND patient_email=?").bind(replacementKey,contentType,kind,replacementId,auth.patientEmail).run();
       await env.BUCKET.delete(existing.object_key);
       return Response.json({ok:true});
     }
-    const key=`${encodeURIComponent(auth.patientEmail)}/${crypto.randomUUID()}`; await env.BUCKET.put(key,file.stream(),{httpMetadata:{contentType:file.type}});
-    await env.DB.prepare("INSERT INTO memory_items (patient_email,kind,title,description,happened_on,family_member,object_key,content_type,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(auth.patientEmail,kind,String(form.get("title")||file.name).slice(0,100),String(form.get("description")||"").slice(0,500),String(form.get("happenedOn")||"")||null,String(form.get("familyMember")||"").slice(0,100),key,file.type,now).run();
+    const key=`${encodeURIComponent(auth.patientEmail)}/${crypto.randomUUID()}`; await env.BUCKET.put(key,file.stream(),{httpMetadata:{contentType}});
+    await env.DB.prepare("INSERT INTO memory_items (patient_email,kind,title,description,happened_on,family_member,object_key,content_type,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(auth.patientEmail,kind,String(form.get("title")||file.name).slice(0,100),String(form.get("description")||"").slice(0,500),String(form.get("happenedOn")||"")||null,String(form.get("familyMember")||"").slice(0,100),key,contentType,now).run();
     return Response.json({ok:true});
   }
   const body=await request.json() as Record<string,unknown>;
@@ -86,20 +89,77 @@ async function handleDELETE(request: Request) {
   return Response.json({ok:true});
 }
 
-async function validMedia(file: File) {
-  if(file.size===0||file.size>4*1024*1024)return false;
-  const b=new Uint8Array(await file.slice(0,16).arrayBuffer());
-  const text=new TextDecoder().decode(b);
-  if(file.type==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255;
-  if(file.type==="image/png")return b[0]===137&&text.slice(1,4)==="PNG";
-  if(file.type==="image/gif")return text.startsWith("GIF8");
-  if(file.type==="image/webp")return text.startsWith("RIFF")&&text.slice(8,12)==="WEBP";
-  if(file.type==="audio/wav"||file.type==="audio/x-wav")return text.startsWith("RIFF")&&text.slice(8,12)==="WAVE";
-  if(file.type==="audio/ogg")return text.startsWith("OggS");
-  if(file.type.startsWith("audio/webm"))return b[0]===26&&b[1]===69&&b[2]===223&&b[3]===163;
-  if(file.type==="audio/mpeg")return text.startsWith("ID3")||(b[0]===255&&(b[1]&224)===224);
-  if(file.type==="audio/mp4"||file.type==="audio/x-m4a")return text.slice(4,8)==="ftyp";
-  return false;
+type MediaValidation = {
+  valid: boolean;
+  isImage: boolean;
+  isAudio: boolean;
+  contentType: string;
+  error?: string;
+};
+
+async function validateMedia(file: File): Promise<MediaValidation> {
+  if (!file || file.size === 0) {
+    return { valid: false, isImage: false, isAudio: false, contentType: "", error: "Choose a photo or recording" };
+  }
+  if (file.size > 4 * 1024 * 1024) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    return { valid: false, isImage: false, isAudio: false, contentType: "", error: `File exceeds 4 MB (${sizeMb} MB). Please choose a smaller file or photo.` };
+  }
+  const b = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+  const text = new TextDecoder().decode(b);
+  const type = (file.type || "").toLowerCase();
+  const name = (file.name || "").toLowerCase();
+
+  const isFtyp = text.slice(4, 8) === "ftyp";
+  const ftypBrand = text.slice(8, 12).toLowerCase();
+  const isHeic = type.includes("heic") || type.includes("heif") || name.endsWith(".heic") || name.endsWith(".heif") || (isFtyp && ["heic", "heix", "mif1", "msf1", "hevc", "hevx"].includes(ftypBrand));
+  if (isHeic) {
+    return { valid: false, isImage: false, isAudio: false, contentType: "", error: "Apple HEIC format is not supported for web storage. Please upload as JPEG, PNG, or WebP." };
+  }
+
+  // JPEG: 0xFF, 0xD8, 0xFF
+  if (b[0] === 255 && b[1] === 216 && b[2] === 255) {
+    return { valid: true, isImage: true, isAudio: false, contentType: "image/jpeg" };
+  }
+  // PNG: 0x89, 'PNG'
+  if (b[0] === 137 && text.slice(1, 4) === "PNG") {
+    return { valid: true, isImage: true, isAudio: false, contentType: "image/png" };
+  }
+  // GIF: 'GIF8'
+  if (text.startsWith("GIF8")) {
+    return { valid: true, isImage: true, isAudio: false, contentType: "image/gif" };
+  }
+  // WebP: 'RIFF' ... 'WEBP'
+  if (text.startsWith("RIFF") && text.slice(8, 12) === "WEBP") {
+    return { valid: true, isImage: true, isAudio: false, contentType: "image/webp" };
+  }
+  // Audio WAV: 'RIFF' ... 'WAVE'
+  if (text.startsWith("RIFF") && text.slice(8, 12) === "WAVE") {
+    return { valid: true, isImage: false, isAudio: true, contentType: "audio/wav" };
+  }
+  // Audio Ogg: 'OggS'
+  if (text.startsWith("OggS")) {
+    return { valid: true, isImage: false, isAudio: true, contentType: "audio/ogg" };
+  }
+  // Audio WebM: 0x1A, 0x45, 0xDF, 0xA3
+  if (b[0] === 26 && b[1] === 69 && b[2] === 223 && b[3] === 163) {
+    return { valid: true, isImage: false, isAudio: true, contentType: "audio/webm" };
+  }
+  // Audio MP3: 'ID3' or sync frame 0xFFE0
+  if (text.startsWith("ID3") || (b[0] === 255 && (b[1] & 224) === 224)) {
+    return { valid: true, isImage: false, isAudio: true, contentType: "audio/mpeg" };
+  }
+  // Audio MP4/M4A: 'ftyp'
+  if (isFtyp && (type.startsWith("audio/") || name.endsWith(".m4a") || name.endsWith(".mp4"))) {
+    return { valid: true, isImage: false, isAudio: true, contentType: "audio/mp4" };
+  }
+
+  return { valid: false, isImage: false, isAudio: false, contentType: "", error: "Use a supported JPEG, PNG, WebP, GIF, MP3, WAV, Ogg, WebM or M4A file" };
+}
+
+async function validMedia(file: File): Promise<boolean> {
+  const check = await validateMedia(file);
+  return check.valid;
 }
 
 export const GET = withRuntime(handleGET);

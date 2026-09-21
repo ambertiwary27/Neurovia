@@ -4033,6 +4033,97 @@ function ModelDecisionTimeline({
     </section>
   );
 }
+async function processImageFile(file: File): Promise<File> {
+  if (typeof window === "undefined") return file;
+  // Preserve gif under 4 MB
+  if (file.type === "image/gif" && file.size <= 4 * 1024 * 1024) {
+    return file;
+  }
+
+  const nameLower = file.name.toLowerCase();
+  const isHeicOrHeif =
+    nameLower.endsWith(".heic") ||
+    nameLower.endsWith(".heif") ||
+    (file.type || "").includes("heic") ||
+    (file.type || "").includes("heif");
+
+  let imageBitmap: ImageBitmap | HTMLImageElement | null = null;
+
+  if (typeof createImageBitmap === "function") {
+    try {
+      imageBitmap = await createImageBitmap(file);
+    } catch {
+      // Fall back to HTMLImageElement
+    }
+  }
+
+  if (!imageBitmap) {
+    try {
+      imageBitmap = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("decode-failed"));
+        };
+        img.src = url;
+      });
+    } catch {
+      if (isHeicOrHeif) {
+        throw new Error(
+          "Apple HEIC photos (.heic) cannot be converted directly by this browser. Please upload as JPEG, PNG, or WebP. (Tip: On iPhone, open the photo, tap Share > Save to Files as JPEG, or set Camera to 'Most Compatible')."
+        );
+      }
+      throw new Error("Could not decode this image. Please select a valid JPEG, PNG, or WebP photo.");
+    }
+  }
+
+  const maxDim = 2048;
+  let width = imageBitmap.width;
+  let height = imageBitmap.height;
+
+  if (width > maxDim || height > maxDim) {
+    if (width > height) {
+      height = Math.round((height * maxDim) / width);
+      width = maxDim;
+    } else {
+      width = Math.round((width * maxDim) / height);
+      height = maxDim;
+    }
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    if (file.size <= 4 * 1024 * 1024) return file;
+    throw new Error("Image exceeds 4 MB. Please choose a smaller photo.");
+  }
+
+  ctx.drawImage(imageBitmap, 0, 0, width, height);
+
+  const outputType =
+    file.type === "image/png" && file.size < 2 * 1024 * 1024 ? "image/png" : "image/jpeg";
+  const quality = 0.88;
+
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, outputType, quality);
+  });
+
+  if (!blob) {
+    if (file.size <= 4 * 1024 * 1024) return file;
+    throw new Error("Could not optimize photo. Please choose a photo under 4 MB.");
+  }
+
+  const newExt = outputType === "image/png" ? ".png" : ".jpg";
+  const baseName = file.name.replace(/\.[^/.]+$/, "") || "photo";
+  return new File([blob], `${baseName}${newExt}`, { type: outputType });
+}
 
 type PatientDetailsForm = PatientDetails & { preferred_language: string };
 
@@ -4113,9 +4204,10 @@ function PatientProfileSheet({
     setBusy(true);
     setMessage("");
     try {
+      const optimized = await processImageFile(file);
       const form = new FormData();
       form.append("kind", "profile");
-      form.append("file", file);
+      form.append("file", optimized);
       const response = await fetch("/api/media", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": crypto.randomUUID() },
@@ -4203,7 +4295,7 @@ function PatientProfileSheet({
                       <Camera /> {photoUrl ? "Change photo" : "Add photo"}
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
                         disabled={busy}
                         onChange={(event) => {
                           const file = event.target.files?.[0];
@@ -5030,6 +5122,9 @@ function CareToolkit({
     [family, setFamily] = useState<FamilyMember[]>([]),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const [photoSuccess, setPhotoSuccess] = useState(false);
+  const [optimizing, setOptimizing] = useState(false);
   const [title, setTitle] = useState(""),
     [description, setDescription] = useState(""),
     [happenedOn, setHappenedOn] = useState(""),
@@ -5065,12 +5160,20 @@ function CareToolkit({
     if (!selected || busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
+    setPhotoError("");
+    setPhotoSuccess(false);
     setMessage("");
     try {
+      let fileToUpload = selected;
+      if (kind === "photo") {
+        setOptimizing(true);
+        fileToUpload = await processImageFile(selected);
+        setOptimizing(false);
+      }
       const form = new FormData();
-      form.set("file", selected);
+      form.set("file", fileToUpload);
       form.set("kind", kind);
-      form.set("title", title || selected.name);
+      form.set("title", (title || selected.name.replace(/\.[^/.]+$/, "")).slice(0, 100));
       form.set("description", description);
       form.set("happenedOn", happenedOn);
       form.set("familyMember", familyMember);
@@ -5082,13 +5185,19 @@ function CareToolkit({
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || t.couldNotSave);
       setMessage(t.savedPrivately);
+      setPhotoSuccess(true);
       setFile(null);
       setTitle("");
       setDescription("");
+      setHappenedOn("");
+      setFamilyMember("");
       await load();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t.couldNotSave);
+      const msg = error instanceof Error ? error.message : t.couldNotSave;
+      setPhotoError(msg);
+      setMessage(msg);
     } finally {
+      setOptimizing(false);
       busyRef.current = false;
       setBusy(false);
     }
@@ -5259,10 +5368,39 @@ function CareToolkit({
                 <span>{t.photo}</span>
                 <input
                   type="file"
-                  accept="image/*"
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
+                  accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
+                  onChange={async (e) => {
+                    const selected = e.target.files?.[0] || null;
+                    setPhotoError("");
+                    setPhotoSuccess(false);
+                    if (!selected) {
+                      setFile(null);
+                      return;
+                    }
+                    const nameLower = selected.name.toLowerCase();
+                    const isHeic = nameLower.endsWith(".heic") || nameLower.endsWith(".heif") || (selected.type || "").includes("heic") || (selected.type || "").includes("heif");
+                    if (isHeic) {
+                      try {
+                        setOptimizing(true);
+                        await processImageFile(selected);
+                        setFile(selected);
+                        if (!title) setTitle(selected.name.replace(/\.[^/.]+$/, ""));
+                      } catch (err) {
+                        setFile(null);
+                        setPhotoError(err instanceof Error ? err.message : "Apple HEIC photos (.heic) are not supported by this browser. Please upload as JPEG, PNG, or WebP.");
+                      } finally {
+                        setOptimizing(false);
+                      }
+                    } else {
+                      setFile(selected);
+                      if (!title) setTitle(selected.name.replace(/\.[^/.]+$/, ""));
+                    }
+                  }}
                 />
               </label>
+              <p className="photo-format-hint">
+                Supported formats: <strong>JPEG, PNG, WebP, GIF</strong> (max 4 MB). iPhone photos are auto-optimized when possible.
+              </p>
               <label className="field">
                 <span>{t.memoryTitle}</span>
                 <input
@@ -5297,13 +5435,25 @@ function CareToolkit({
                   placeholder={t.storyPlaceholder}
                 />
               </label>
+              {photoError && (
+                <div className="form-alert error" role="alert">
+                  <span>⚠️</span>
+                  <span>{photoError}</span>
+                </div>
+              )}
+              {photoSuccess && (
+                <div className="form-alert success" role="status">
+                  <span>✓</span>
+                  <span>{t.savedPrivately}</span>
+                </div>
+              )}
               <button
                 className="primary big-action"
-                disabled={!file || busy}
-                aria-busy={busy}
+                disabled={!file || busy || optimizing}
+                aria-busy={busy || optimizing}
                 onClick={() => upload()}
               >
-                {busy ? t.saving : t.savePhoto}
+                {optimizing ? "Optimizing photo…" : busy ? t.saving : t.savePhoto}
               </button>
             </div>
             <MemoryList
@@ -5528,7 +5678,7 @@ function CareToolkit({
               <Camera /> {t.addFace}
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
                 capture="user"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -5558,9 +5708,11 @@ function MemoryList({ items, token, t }: { items: MemoryItem[]; token: string; t
     if(pendingRef.current!==null)return;
     pendingRef.current=id;setPendingId(id);setMediaError("");
     try {
-      const form=new FormData();form.set("id",String(id));form.set("kind",kind);form.set("file",file);
+      const fileToUpload = kind === "photo" ? await processImageFile(file) : file;
+      const form=new FormData();form.set("id",String(id));form.set("kind",kind);form.set("file",fileToUpload);
       const response=await fetch("/api/media",{method:"POST",headers:{Authorization:`Bearer ${token}`,"Idempotency-Key":crypto.randomUUID()},body:form});
       const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not replace file");
+      window.location.reload();
     } catch(error){setMediaError(error instanceof Error?error.message:"Could not replace file");}
     finally{pendingRef.current=null;setPendingId(null);}
   };
@@ -5611,7 +5763,7 @@ function MemoryList({ items, token, t }: { items: MemoryItem[]; token: string; t
               </small>
               <p>{m.description || t.tapOpen}</p>
             </div>
-          </button><label className="replace-memory">Replace file (up to 4 MB)<input type="file" disabled={pendingId!==null} accept={m.kind==="photo"?"image/jpeg,image/png,image/webp,image/gif":"audio/*"} aria-label={`Replace ${m.title}`} onChange={e=>{const file=e.target.files?.[0];if(file)void replaceItem(m.id,file,m.kind);e.target.value="";}} /></label><button className="delete-memory" disabled={pendingId !== null} aria-busy={pendingId === m.id} onClick={() => void deleteItem(m.id)} aria-label={`${t.deleteMemory} ${m.title}`}>{pendingId === m.id ? "Working…" : t.deleteMemory}</button></div>
+          </button><label className="replace-memory">Replace file (up to 4 MB)<input type="file" disabled={pendingId!==null} accept={m.kind==="photo"?"image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif":"audio/*,.mp3,.wav,.ogg,.webm,.m4a"} aria-label={`Replace ${m.title}`} onChange={e=>{const file=e.target.files?.[0];if(file)void replaceItem(m.id,file,m.kind);e.target.value="";}} /></label><button className="delete-memory" disabled={pendingId !== null} aria-busy={pendingId === m.id} onClick={() => void deleteItem(m.id)} aria-label={`${t.deleteMemory} ${m.title}`}>{pendingId === m.id ? "Working…" : t.deleteMemory}</button></div>
         ))
       ) : (
         <div className="empty">
