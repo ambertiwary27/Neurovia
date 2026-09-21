@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Calendar, Flame, Trophy, Activity, CheckCircle2 } from "lucide-react";
 
 export type SessionItem = {
-  id: number | string;
+  id: number;
   activity: string;
   score: number;
   level?: number;

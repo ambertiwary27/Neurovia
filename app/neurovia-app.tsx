@@ -21,10 +21,6 @@ import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
 import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
 import { NotificationPreferences } from "@/components/dashboard/NotificationPreferences";
 import { initializeNativeMobileUI, triggerHaptic } from "@/lib/mobile/nativeBridge";
-import { offlineRepository, type AppStateData } from "@/lib/offline/repository";
-import { isOnline, subscribeNetworkStatus, subscribeSyncProgress } from "@/lib/offline/sync";
-import { dbGet, type OfflineMemoryItem } from "@/lib/offline/db";
-import { buildCognitiveSeries } from "@/lib/ml/time-series";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -83,7 +79,6 @@ import {
   Stethoscope,
   Volume2,
   Wifi,
-  WifiOff,
 } from "lucide-react";
 import {
   Dialog,
@@ -106,7 +101,6 @@ import { predictDifficulty } from "@/lib/ml/adaptive-difficulty";
 import { VoiceAssistant, createSpeechRecognizer, getSpeechSynthesizer, type SpeechRecognizer, type VoiceActionMap } from "@/voice";
 
 type Profile = {
-  email?: string;
   display_name: string;
   role: "patient" | "caregiver" | "doctor";
   preferred_language: string;
@@ -115,33 +109,20 @@ type Profile = {
   consent_accepted: number;
 };
 type Reminder = {
-  id: number | string;
+  id: number;
   title: string;
-  note?: string;
+  note: string;
   due_at: string;
   type: string;
-  completed: number | boolean;
-  synced?: boolean;
-  patient_email?: string;
-  created_by?: string;
-  created_at?: string;
+  completed: number;
 };
 type Session = {
-  id: number | string;
+  id: number;
   activity: string;
   score: number;
   level: number;
   duration_seconds: number;
   completed_at: string;
-  client_id?: string;
-  synced?: boolean;
-  accuracy?: number;
-  reaction_time_ms?: number;
-  completion_time_ms?: number;
-  errors?: number;
-  attempts?: number;
-  cognitive_domain_scores?: Record<string, number>;
-  raw_metrics?: Record<string, unknown>;
 };
 type Cognitive = {
   score: number;
@@ -217,7 +198,7 @@ type PatientDetails = {
 type State = {
   careLinks?: import("@/components/care-link-approvals").CareLink[];
   profile: Profile;
-  patient: { display_name: string; patient_code: string; preferred_language: string; consent_accepted: number; email?: string } | null;
+  patient: { display_name: string; patient_code: string; preferred_language: string; consent_accepted: number } | null;
   patientDetails: PatientDetails;
   reminders: Reminder[];
   sessions: Session[];
@@ -229,7 +210,6 @@ type State = {
   cognitiveHistory?: CognitivePoint[];
   clinicalRisk?: ClinicalRiskReport;
   clinicalRiskWeekly?: ClinicalRiskReport;
-  isOffline?: boolean;
   ai?: {
     recommendation: GameRecommendation;
     modelPolicy: string;
@@ -1829,7 +1809,7 @@ export default function NeuroviaApp({
     [toolkitOpen, setToolkitOpen] = useState(false),
     [toolkitTab, setToolkitTab] = useState<CareToolkitTab>("memories");
   const [dashboardView, setDashboardView] = useState<DashboardView>("overview");
-  const [pendingReminderIds, setPendingReminderIds] = useState<Set<number | string>>(() => new Set());
+  const [pendingReminderIds, setPendingReminderIds] = useState<Set<number>>(() => new Set());
   const [emergencySending, setEmergencySending] = useState(false);
   const [sosModalOpen, setSosModalOpen] = useState(false);
   const t = copy[language] || copy.en;
@@ -1860,27 +1840,6 @@ export default function NeuroviaApp({
       delete root.dataset.mobileDevice;
     };
   }, []);
-  const [networkOnline, setNetworkOnline] = useState(() => isOnline());
-  const [syncingState, setSyncingState] = useState(false);
-  const [pendingSyncs, setPendingSyncs] = useState(0);
-
-  useEffect(() => {
-    const unsubStatus = subscribeNetworkStatus((online) => {
-      setNetworkOnline(online);
-      if (online && authReady) {
-        void load();
-      }
-    });
-    const unsubProgress = subscribeSyncProgress((syncing, count) => {
-      setSyncingState(syncing);
-      setPendingSyncs(count);
-    });
-    return () => {
-      unsubStatus();
-      unsubProgress();
-    };
-  }, [authReady]);
-
   const load = async (token?: string) => {
     if (loadingRef.current) return;
     loadingRef.current = true;
@@ -1889,51 +1848,36 @@ export default function NeuroviaApp({
     try {
       let activeToken =
         typeof token === "string" && token ? token : accessToken;
-
-      // If online and token is not set yet, attempt to fetch current Supabase session
-      if (!activeToken && typeof window !== "undefined" && navigator.onLine) {
-        const { data: sessionData } = await supabase.auth.getSession();
-        if (sessionData.session?.access_token) {
-          activeToken = sessionData.session.access_token;
-          setAccessToken(activeToken);
-        }
+      if (!activeToken)
+        throw new Error("Please sign in again to open your care space.");
+      let r = await fetch("/api/state", {
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      if (r.status === 401) {
+        const { data, error: refreshError } =
+          await supabase.auth.refreshSession();
+        if (refreshError || !data.session)
+          throw new Error("Your session expired. Please sign in again.");
+        activeToken = data.session.access_token;
+        setAccessToken(activeToken);
+        r = await fetch("/api/state", {
+          cache: "no-store",
+          headers: { Authorization: `Bearer ${activeToken}` },
+        });
       }
-
-      let data: AppStateData;
-      try {
-        data = await offlineRepository.loadAppState(activeToken);
-      } catch (repoErr) {
-        // If online and session expired, attempt token refresh
-        if (
-          typeof window !== "undefined" &&
-          navigator.onLine &&
-          repoErr instanceof Error &&
-          repoErr.message.includes("session expired")
-        ) {
-          const { data: refreshData, error: refreshErr } =
-            await supabase.auth.refreshSession();
-          if (!refreshErr && refreshData.session?.access_token) {
-            activeToken = refreshData.session.access_token;
-            setAccessToken(activeToken);
-            data = await offlineRepository.loadAppState(activeToken);
-          } else {
-            // Truly logged out - redirect to auth if protectedMode
-            if (protectedMode) {
-              window.location.replace("/auth");
-              return;
-            }
-            throw repoErr;
-          }
-        } else {
-          throw repoErr;
-        }
-      }
-
-      setState(data as unknown as State);
-      setLanguage(data.profile?.preferred_language || "en");
+      if (!r.ok)
+        throw new Error(
+          r.status === 401
+            ? "Your session expired. Please sign in again."
+            : "Your care space could not be loaded.",
+        );
+      const data = await r.json();
+      setState(data);
+      setLanguage(data.profile.preferred_language || "en");
       const doctorPortal = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("portal") === "doctor";
-      setRole(!data.profile?.consent_accepted && doctorPortal ? "doctor" : data.profile?.role || "patient");
-      setSetup(!data.profile?.consent_accepted);
+      setRole(!data.profile.consent_accepted && doctorPortal ? "doctor" : data.profile.role);
+      setSetup(!data.profile.consent_accepted);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -1949,18 +1893,10 @@ export default function NeuroviaApp({
       const session = data.session;
       if (session) {
         setAccessToken(session.access_token);
-        void load(session.access_token);
+        if (protectedMode) load(session.access_token);
       } else if (protectedMode) {
-        if (!navigator.onLine) {
-          void load();
-        } else {
-          window.location.replace("/auth");
-        }
+        window.location.replace("/auth");
       }
-      setAuthReady(true);
-    }).catch(() => {
-      if (!active) return;
-      void load();
       setAuthReady(true);
     });
     const {
@@ -1968,7 +1904,7 @@ export default function NeuroviaApp({
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
       if (session) setAccessToken(session.access_token);
-      else if (protectedMode && navigator.onLine) window.location.replace("/auth");
+      else if (protectedMode) window.location.replace("/auth");
     });
     return () => {
       active = false;
@@ -2086,7 +2022,7 @@ export default function NeuroviaApp({
         state.sessions.reduce((a, s) => a + s.score, 0) / state.sessions.length,
       )
     : 0;
-  const toggleReminder = (id: number | string) => {
+  const toggleReminder = (id: number) => {
     if (pendingReminderIds.has(id)) return;
     const previous = state;
     setPendingReminderIds((current) => new Set(current).add(id));
@@ -2098,7 +2034,11 @@ export default function NeuroviaApp({
           : reminder,
       ),
     });
-    void offlineRepository.toggleReminder(id, accessToken)
+    void post({ action: "reminder:toggle", id })
+      .catch(() => {
+        setState(previous);
+        setError("The reminder could not be saved. Please try again.");
+      })
       .finally(() => {
         setPendingReminderIds((current) => {
           const next = new Set(current);
@@ -2245,23 +2185,6 @@ export default function NeuroviaApp({
           </button>
         </div>
       </header>
-      {(!networkOnline || state?.isOffline) && (
-        <div className="offline-banner" style={{ background: "#fef3c7", borderBottom: "1px solid #fde68a", padding: "6px 16px", fontSize: "12px", color: "#92400e", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-          <WifiOff style={{ width: "14px", height: "14px", color: "#d97706" }} />
-          <span>Offline Mode · Data saved locally. Will sync automatically when connected.</span>
-          {pendingSyncs > 0 && (
-            <span style={{ background: "#fde68a", padding: "2px 6px", borderRadius: "6px", fontSize: "11px" }}>
-              {pendingSyncs} pending sync
-            </span>
-          )}
-        </div>
-      )}
-      {syncingState && (
-        <div className="syncing-banner" style={{ background: "#ecfdf5", borderBottom: "1px solid #a7f3d0", padding: "6px 16px", fontSize: "12px", color: "#065f46", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-          <Wifi style={{ width: "14px", height: "14px", color: "#059669" }} />
-          <span>Syncing local changes with cloud...</span>
-        </div>
-      )}
       <main className={`main-wrap ${dashboardView === "overview" && !isDoctor ? `overview-composition ${isCaregiver ? "caregiver-overview" : "patient-overview"}` : ""}`}>
         {role === "patient" && <CareLinkApprovals links={state.careLinks || []} save={post} reload={() => load()} />}
         {dashboardView !== "overview" && (
@@ -2397,13 +2320,8 @@ export default function NeuroviaApp({
         token={accessToken}
         connected={Boolean(state.patient)}
         save={async (details) => {
-          const patientEmail = state.patient?.email || state.profile.email || "";
-          await offlineRepository.updatePatientDetails(patientEmail, details, accessToken);
-          setState((curr) => curr ? {
-            ...curr,
-            patientDetails: { ...(curr.patientDetails || {}), ...details },
-          } : curr);
-          setProfileOpen(false);
+          await post({ action: "patient-details:update", details });
+          await load();
         }}
         reload={() => load()}
       />}
@@ -2422,23 +2340,9 @@ export default function NeuroviaApp({
         open={reminderOpen}
         setOpen={setReminderOpen}
         save={async (form) => {
-          const patientEmail = state?.patient?.email || state?.profile?.email || "";
-          const newReminder = await offlineRepository.addReminder(
-            {
-              patientEmail,
-              title: form.title,
-              dueAt: form.dueAt,
-              note: form.note,
-              type: form.type,
-              createdBy: state?.profile?.email,
-            },
-            accessToken
-          );
-          setState((curr) => curr ? {
-            ...curr,
-            reminders: [newReminder, ...(curr.reminders || [])] as Reminder[],
-          } : curr);
+          await post({ action: "reminder:add", ...form });
           setReminderOpen(false);
+          await load();
         }}
       />
       <LinkDialog
@@ -2456,49 +2360,31 @@ export default function NeuroviaApp({
         language={language}
         t={t}
         close={() => setGame(null)}
-        save={async (score, duration, rawMetrics) => {
+            save={async (score, duration, rawMetrics) => {
           const activity = game;
           if (!activity) return;
-          const patientEmail = state?.patient?.email || state?.profile?.email || "";
           const previousProgress = state.gameLevels?.[activity];
           const playedLevel = previousProgress?.level || 1;
-
-          const { optimisticLevel, clientId } = await offlineRepository.recordGameSession({
-            patientEmail,
-            activity,
-            score,
-            level: playedLevel,
-            duration,
-            rawMetrics,
-            accessToken,
+          const adaptive = predictDifficulty({
+            currentScore: score,
+            currentLevel: playedLevel,
+            durationSeconds: duration,
+            plays: previousProgress?.plays || 0,
+            history: state.sessions
+              .filter((session) => session.activity === activity)
+              .slice(0, 10)
+              .map((session) => ({
+                score: session.score,
+                level: session.level,
+                durationSeconds: session.duration_seconds,
+              })),
           });
-
-          const newSession = {
-            id: clientId,
-            activity,
-            score,
-            level: playedLevel,
-            duration_seconds: duration,
-            completed_at: new Date().toISOString(),
-            client_id: clientId,
-            synced: networkOnline,
-          };
-
-          const updatedSessions = [newSession, ...(state.sessions || [])];
-          const updatedCognitiveHistory = buildCognitiveSeries(
-            updatedSessions.map((s) => ({
-              score: s.score,
-              completedAt: s.completed_at,
-              activity: s.activity,
-            }))
-          );
+          const optimisticLevel = adaptive.nextLevel;
 
           setState((current) =>
             current
               ? {
                   ...current,
-                  sessions: updatedSessions,
-                  cognitiveHistory: updatedCognitiveHistory,
                   gameLevels: {
                     ...current.gameLevels,
                     [activity]: {
@@ -2513,14 +2399,21 @@ export default function NeuroviaApp({
                       activity,
                       score,
                       playedLevel,
-                      nextLevel: optimisticLevel,
-                      delta: (Math.max(-1, Math.min(2, optimisticLevel - playedLevel)) as -1 | 0 | 1 | 2),
-                      confidence: 0.9,
-                      label: (optimisticLevel > playedLevel ? "harder" : "steady") as "lighter" | "steady" | "harder" | "challenge",
-                      title: optimisticLevel > playedLevel ? "Next level unlocked" : "Keep practicing",
-                      reason: "Score saved locally. Synchronizes automatically when online.",
+                      nextLevel: adaptive.nextLevel,
+                      delta: adaptive.delta,
+                      confidence: adaptive.confidence,
+                      label: adaptive.label,
+                      title:
+                        adaptive.delta < 0
+                          ? "Difficulty reduced"
+                          : adaptive.delta === 0
+                            ? "Level kept steady"
+                            : adaptive.delta === 1
+                              ? "Next level unlocked"
+                              : "Two-level challenge unlocked",
+                      reason: adaptive.reason,
                       completedAt: new Date().toISOString(),
-                      model: "Neurovia-RF-v1",
+                      model: adaptive.model,
                     },
                     ...(current.aiDecisions || []),
                   ].slice(0, 12),
@@ -2528,6 +2421,42 @@ export default function NeuroviaApp({
               : current,
           );
           setGame(null);
+
+          void post({
+            action: "session:add",
+            activity,
+            score,
+            duration,
+            ...(rawMetrics ? { rawMetrics } : {}),
+          })
+            .then((result) => {
+              setState((current) => {
+                if (!current) return current;
+                const progress = current.gameLevels?.[activity];
+                return {
+                  ...current,
+                  gameLevels: {
+                    ...current.gameLevels,
+                    [activity]: {
+                      level: Number(result.nextLevel) || optimisticLevel,
+                      bestScore: Math.max(progress?.bestScore || 0, score),
+                      plays: progress?.plays || (previousProgress?.plays || 0) + 1,
+                    },
+                  },
+                };
+              });
+              void load();
+            })
+            .catch(() => {
+              setState((current) => {
+                if (!current) return current;
+                const gameLevels = { ...current.gameLevels };
+                if (previousProgress) gameLevels[activity] = previousProgress;
+                else delete gameLevels[activity];
+                return { ...current, gameLevels };
+              });
+              setError("Your score could not be saved. Please try again.");
+            });
           }}
         family={state.family || []}
         memories={state.memories || []}
@@ -2673,8 +2602,8 @@ function Patient({
   setReminderOpen: (v: boolean) => void;
   setGame: (v: string) => void;
   openToolkit: () => void;
-  toggle: (id: number | string) => void;
-  pendingReminderIds: Set<number | string>;
+  toggle: (id: number) => void;
+  pendingReminderIds: Set<number>;
   sendEmergency: () => void;
   emergencySending: boolean;
   view: DashboardView;
@@ -5640,34 +5569,15 @@ function MemoryList({ items, token, t }: { items: MemoryItem[]; token: string; t
     pendingRef.current = id;
     setPendingId(id);
     try {
-      let url = "";
-      try {
-        const r = await fetch(`/api/media?id=${id}`, {
-          headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": crypto.randomUUID() },
-        });
-        if (r.ok) {
-          const blob = await r.blob();
-          await offlineRepository.cachePhotoBlob(id, blob).catch(() => undefined);
-          url = URL.createObjectURL(blob);
-        }
-      } catch {
-        // Offline / network failure
-      }
-
-      if (!url) {
-        const cached = await offlineRepository.getCachedPhotoUrl(id).catch(() => null);
-        if (cached) url = cached;
-      }
-
-      if (url) {
+      const r = await fetch(`/api/media?id=${id}`, {
+        headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": crypto.randomUUID() },
+      });
+      if (r.ok) {
+        const url = URL.createObjectURL(await r.blob());
         window.open(url, "_blank", "noopener,noreferrer");
-        if (url.startsWith("blob:")) {
-          setTimeout(() => URL.revokeObjectURL(url), 60000);
-        }
-      } else {
-        setMediaError("Media is not available offline yet.");
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
       }
-    } catch(error) { setMediaError(error instanceof Error?error.message:"Could not open file"); } finally {
+    } catch(error) { setMediaError(error instanceof Error?error.message:"Could not open or delete file"); } finally {
       pendingRef.current = null;
       setPendingId(null);
     }
@@ -6163,23 +6073,11 @@ function PhotoMemoryGame({ memories, accessToken, level, close, save, language, 
     let active = true;
     const urls: string[] = [];
     Promise.all(photos.map(async (item) => {
-      try {
-        const response = await fetch(`/api/media?id=${item.id}`, { headers: { Authorization: `Bearer ${accessToken}` } });
-        if (response.ok) {
-          const blob = await response.blob();
-          await offlineRepository.cachePhotoBlob(item.id, blob).catch(() => undefined);
-          const url = URL.createObjectURL(blob);
-          urls.push(url);
-          return [item.id, url] as const;
-        }
-      } catch {
-        // Network failed or offline
-      }
-      const cached = await offlineRepository.getCachedPhotoUrl(item.id).catch(() => null);
-      if (cached) {
-        return [item.id, cached] as const;
-      }
-      return null;
+      const response = await fetch(`/api/media?id=${item.id}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!response.ok) return null;
+      const url = URL.createObjectURL(await response.blob());
+      urls.push(url);
+      return [item.id, url] as const;
     })).then((entries) => {
       if (active) setPhotoUrls(Object.fromEntries(entries.filter(Boolean) as Array<readonly [number, string]>));
     }).catch(() => undefined);
