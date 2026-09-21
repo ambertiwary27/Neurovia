@@ -13,13 +13,40 @@ type Props = {
   t: Record<string, string>;
 };
 
-const SHAPES = [
-  { name: "Circle", symbol: "⭕", instruction: "Draw a simple round circle" },
-  { name: "Square", symbol: "🔲", instruction: "Draw a four-sided square" },
-  { name: "Triangle", symbol: "🔺", instruction: "Draw a three-sided triangle" },
-  { name: "House", symbol: "🏠", instruction: "Draw a simple house with a pointed roof" },
-  { name: "Clock Face", symbol: "🕒", instruction: "Draw a circle with clock hands inside" },
-];
+const FIGURE_POOLS: Record<number, Array<{ name: string; symbol: string; instruction: string }>> = {
+  1: [
+    { name: "Circle", symbol: "⭕", instruction: "Draw a simple round circle" },
+    { name: "Square", symbol: "🔲", instruction: "Draw a four-sided square" },
+    { name: "Triangle", symbol: "🔺", instruction: "Draw a three-sided triangle" },
+    { name: "Plus Cross", symbol: "➕", instruction: "Draw a cross with two intersecting lines" },
+    { name: "Star", symbol: "⭐", instruction: "Draw a five-pointed star" },
+    { name: "Oval", symbol: "⬭", instruction: "Draw an elongated round oval shape" },
+  ],
+  2: [
+    { name: "Warm Sun", symbol: "☀️", instruction: "Draw a round sun with radiating rays" },
+    { name: "Cup of Tea", symbol: "☕", instruction: "Draw a warm teacup with a curved handle" },
+    { name: "Garden Tree", symbol: "🌳", instruction: "Draw a tree with trunk and leafy top" },
+    { name: "Temple Bell", symbol: "🔔", instruction: "Draw a gentle bell with a flared bottom" },
+    { name: "Fresh Apple", symbol: "🍎", instruction: "Draw a round apple with a stem on top" },
+    { name: "Crescent Moon", symbol: "🌙", instruction: "Draw a curved crescent moon" },
+  ],
+  3: [
+    { name: "Village House", symbol: "🏠", instruction: "Draw a house with triangular roof and door" },
+    { name: "Wall Clock", symbol: "🕒", instruction: "Draw a round clock face with two hands" },
+    { name: "Sunflower", symbol: "🌻", instruction: "Draw a flower with center and petals" },
+    { name: "Passenger Bus", symbol: "🚌", instruction: "Draw a rectangular bus with windows and wheels" },
+    { name: "Rain Umbrella", symbol: "☂️", instruction: "Draw an opened umbrella with curved handle" },
+    { name: "Reading Glasses", symbol: "👓", instruction: "Draw two circular lenses joined by a bridge" },
+  ],
+  4: [
+    { name: "Diamond Pattern", symbol: "💠", instruction: "Draw an interlocking geometric diamond shape" },
+    { name: "Royal Crown", symbol: "👑", instruction: "Draw a crown with pointed peaks" },
+    { name: "Butterfly", symbol: "🦋", instruction: "Draw a symmetrical butterfly with two wings" },
+    { name: "Two-Wheeler Bicycle", symbol: "🚲", instruction: "Draw a bicycle with two wheels and frame" },
+    { name: "Old Key", symbol: "🗝️", instruction: "Draw a long key with loop and notched teeth" },
+    { name: "Sailboat on Waves", symbol: "⛵", instruction: "Draw a boat hull with triangular sail above" },
+  ],
+};
 
 export function DrawingGame({ level, close, save, language, t }: Props) {
   const isAdvanced = level >= 10;
@@ -34,7 +61,17 @@ export function DrawingGame({ level, close, save, language, t }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
 
-  const currentShape = SHAPES[round % SHAPES.length];
+  // Select 5 distinct figures per session based on level progression
+  const sessionFigures = React.useMemo(() => {
+    const tier = Math.min(4, Math.max(1, level <= 1 ? 1 : level === 2 ? 2 : level === 3 ? 3 : 4));
+    const pool = FIGURE_POOLS[tier] || FIGURE_POOLS[1];
+    // Rotate offset across higher levels in same tier so levels 4, 5, 6... get different sets
+    const offset = ((level - 1) * 2) % pool.length;
+    const rotated = [...pool.slice(offset), ...pool.slice(0, offset)];
+    return rotated.slice(0, 5);
+  }, [level]);
+
+  const currentShape = sessionFigures[round % sessionFigures.length];
 
   useEffect(() => {
     // Advanced mode: hide reference after 4 seconds

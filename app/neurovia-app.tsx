@@ -1301,18 +1301,6 @@ const activities = [
     tone: "mint",
   },
   {
-    name: "My Day",
-    desc: "Put a daily routine in order",
-    icon: "☀️",
-    tone: "rose",
-  },
-  {
-    name: "Colour Garden",
-    desc: "Complete a familiar pattern",
-    icon: "🌺",
-    tone: "mint",
-  },
-  {
     name: "Sequence Steps",
     desc: "Recall an increasing sequence",
     icon: "123",
@@ -6021,6 +6009,19 @@ const pictureGameUi: Record<string, { look: string; changed: string; personal: s
 
 const familiarPictureCards = ["🏠", "🌳", "☕", "🚌", "📕", "🌺", "🧺", "🎵", "🍎", "🔑", "👓", "🕰️"];
 
+const photoMemoriesUi: Record<string, { emptyTitle: string; emptyDesc: string; backCta: string }> = {
+  en: {
+    emptyTitle: "Personal Family Photos Needed",
+    emptyDesc: "Photo Memories uses real family and life-story photos to strengthen personal recognition and autobiographical recall. Once your caregiver or family uploads at least 2 photos in Memories, this activity will become active.",
+    backCta: "Return to Activities",
+  },
+  hi: {
+    emptyTitle: "पारिवारिक तस्वीरों की आवश्यकता है",
+    emptyDesc: "फोटो मेमोरी व्यक्तिगत यादों को मजबूत करने के लिए आपकी वास्तविक पारिवारिक तस्वीरों का उपयोग करता है। देखभालकर्ता द्वारा यादें (Memories) में 2 तस्वीरें जोड़ने के बाद यह गतिविधि सक्रिय हो जाएगी।",
+    backCta: "गतिविधियों पर वापस जाएं",
+  },
+};
+
 function PhotoMemoryGame({ memories, accessToken, level, close, save, language, t }: { memories: MemoryItem[]; accessToken: string; level: number; close: () => void; save: (s: number, d: number) => Promise<void>; language: string; t: Record<string, string> }) {
   const ui = pictureGameUi[language] || pictureGameUi.en;
   const photos = useMemo(() => memories.filter((item) => item.kind === "photo").slice(0, 8), [memories]);
@@ -6028,11 +6029,45 @@ function PhotoMemoryGame({ memories, accessToken, level, close, save, language, 
   const [cards, setCards] = useState<string[]>([]), [open, setOpen] = useState<number[]>([]), [matched, setMatched] = useState<number[]>([]);
   const [mistakes, setMistakes] = useState(0), [locked, setLocked] = useState(false), [finishedScore, setFinishedScore] = useState<number | null>(null);
   const [started, setStarted] = useState(Date.now()), [streak, setStreak] = useState(currentDailyStreak);
+
+  // If no personal photos uploaded, show warm and dignified empty state without fake AI or emoji fallback
+  if (photos.length < 2) {
+    const emptyUi = photoMemoriesUi[language] || photoMemoriesUi.en;
+    return (
+      <Dialog open onOpenChange={(value) => !value && close()}>
+        <DialogContent className="game-dialog advanced-game max-w-md text-center py-8">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-center gap-2 text-xl font-bold">
+              <span>🖼️</span> {activityText("Photo Memories", language).name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="w-20 h-20 rounded-3xl bg-amber-50 border-2 border-amber-200/80 text-amber-600 flex items-center justify-center mx-auto text-4xl shadow-sm">
+              📷
+            </div>
+            <h3 className="text-lg font-bold text-slate-800">{emptyUi.emptyTitle}</h3>
+            <p className="text-sm text-slate-600 leading-relaxed max-w-sm mx-auto">
+              {emptyUi.emptyDesc}
+            </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => close()}
+                className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md transition active:scale-95"
+              >
+                {emptyUi.backCta}
+              </button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   const pictureSource = useMemo(() => {
-    const privatePhotos = photos.map((item) => `photo:${item.id}`);
-    return [...privatePhotos, ...familiarPictureCards.filter((item) => !privatePhotos.includes(item))];
+    return photos.map((item) => `photo:${item.id}`);
   }, [photos]);
-  const pairCount = Math.min(pictureSource.length, Math.min(8, Math.max(3, level + 2)));
+  const pairCount = Math.min(pictureSource.length, Math.min(6, Math.max(2, Math.min(level + 1, photos.length))));
 
   useEffect(() => {
     let active = true;
@@ -6074,11 +6109,21 @@ function PhotoMemoryGame({ memories, accessToken, level, close, save, language, 
     }
   };
   const renderPicture = (token: string) => {
-    if (!token.startsWith("photo:")) return <span aria-hidden="true">{token}</span>;
     const id = Number(token.split(":")[1]), memory = photos.find((item) => item.id === id), url = photoUrls[id];
-    return url ? <img src={url} alt={memory?.title || "Personal memory"} /> : <span className="photo-loading" aria-label={ui.loading}>…</span>;
+    return url ? (
+      <div className="flex flex-col items-center justify-center w-full h-full p-1 bg-white rounded-xl shadow-xs">
+        <img src={url} alt={memory?.title || "Personal memory"} className="w-full h-20 object-cover rounded-lg" />
+        {memory?.title && (
+          <span className="text-[11px] font-bold text-slate-700 truncate w-full text-center mt-1 px-1">
+            {memory.title}
+          </span>
+        )}
+      </div>
+    ) : (
+      <span className="photo-loading" aria-label={ui.loading}>…</span>
+    );
   };
-  return <Dialog open onOpenChange={(value) => !value && close()}><DialogContent className="game-dialog advanced-game"><DialogHeader><DialogTitle>{activityText("Photo Memories", language).name}</DialogTitle><DialogDescription>{t.level} {level}/50 · {pairCount} {t.pairs}</DialogDescription></DialogHeader>{finishedScore === null ? <><p className="personal-game-note">{photos.length >= 2 ? ui.personal : ui.fallback}</p><div className="round-status"><span>{matched.length / 2} {t.matched}</span><Progress value={cards.length ? matched.length / cards.length * 100 : 0}/><span>{mistakes} {t.misses}</span></div><div className="pair-board picture-pair-board">{cards.map((item, index) => { const visible = open.includes(index) || matched.includes(index); return <button key={`${item}-${index}`} className={`${visible ? "revealed" : ""} ${matched.includes(index) ? "matched" : ""}`} onClick={() => choose(index)} aria-label={visible ? (photos.find((photo) => `photo:${photo.id}` === item)?.title || item) : t.hiddenCard}>{visible ? renderPicture(item) : "?"}</button>; })}</div></> : <div className="result detailed-result"><span>🖼️</span><h3>{activityText("Photo Memories", language).name}</h3><div className="result-score"><strong>{finishedScore}</strong><small>{t.outOf100}</small></div><div className="result-breakdown"><div><b>{finishedScore}</b><small>{t.score}</small></div><div><b>{mistakes}</b><small>{t.misses}</small></div><div><b>{streak} 🔥</b><small>{t.dailyStreak}</small></div></div><button className="primary big-action" onClick={() => save(finishedScore, Math.round((Date.now() - started) / 1000))}>{finishedScore >= 70 && level < 50 ? `${t.continueLevel} ${level + 1}` : t.saveFinish}</button></div>}</DialogContent></Dialog>;
+  return <Dialog open onOpenChange={(value) => !value && close()}><DialogContent className="game-dialog advanced-game"><DialogHeader><DialogTitle>{activityText("Photo Memories", language).name}</DialogTitle><DialogDescription>{t.level} {level}/50 · {pairCount} {t.pairs}</DialogDescription></DialogHeader>{finishedScore === null ? <><p className="personal-game-note">{ui.personal}</p><div className="round-status"><span>{matched.length / 2} {t.matched}</span><Progress value={cards.length ? matched.length / cards.length * 100 : 0}/><span>{mistakes} {t.misses}</span></div><div className="pair-board picture-pair-board">{cards.map((item, index) => { const visible = open.includes(index) || matched.includes(index); return <button key={`${item}-${index}`} className={`${visible ? "revealed" : ""} ${matched.includes(index) ? "matched" : ""}`} onClick={() => choose(index)} aria-label={visible ? (photos.find((photo) => `photo:${photo.id}` === item)?.title || item) : t.hiddenCard}>{visible ? renderPicture(item) : "?"}</button>; })}</div></> : <div className="result detailed-result"><span>🖼️</span><h3>{activityText("Photo Memories", language).name}</h3><div className="result-score"><strong>{finishedScore}</strong><small>{t.outOf100}</small></div><div className="result-breakdown"><div><b>{finishedScore}</b><small>{t.score}</small></div><div><b>{mistakes}</b><small>{t.misses}</small></div><div><b>{streak} 🔥</b><small>{t.dailyStreak}</small></div></div><button className="primary big-action" onClick={() => save(finishedScore, Math.round((Date.now() - started) / 1000))}>{finishedScore >= 70 && level < 50 ? `${t.continueLevel} ${level + 1}` : t.saveFinish}</button></div>}</DialogContent></Dialog>;
 }
 
 function WhatChangedGame({ level, close, save, language, t }: { level: number; close: () => void; save: (s: number, d: number) => Promise<void>; language: string; t: Record<string, string> }) {

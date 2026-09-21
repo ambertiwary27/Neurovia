@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
-import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCcw, Flag } from "lucide-react";
 
 type Props = {
   level: number;
@@ -12,8 +11,9 @@ type Props = {
   t: Record<string, string>;
 };
 
-// 5x5 Maze grid: 0 = Path, 1 = Wall, 2 = Start, 3 = Goal
+// 5x5 Maze grids: 0 = Path, 1 = Wall, 2 = Start, 3 = Goal
 const MAZES = [
+  // Maze 1 (Level 1)
   [
     [2, 0, 1, 0, 0],
     [1, 0, 1, 0, 1],
@@ -21,6 +21,7 @@ const MAZES = [
     [0, 1, 1, 0, 0],
     [0, 0, 0, 1, 3],
   ],
+  // Maze 2 (Level 2)
   [
     [2, 0, 0, 0, 1],
     [1, 1, 1, 0, 1],
@@ -28,36 +29,81 @@ const MAZES = [
     [0, 1, 1, 1, 0],
     [0, 0, 0, 1, 3],
   ],
+  // Maze 3 (Level 3)
+  [
+    [2, 0, 0, 1, 0],
+    [1, 1, 0, 1, 0],
+    [0, 0, 0, 0, 0],
+    [0, 1, 1, 0, 1],
+    [0, 0, 1, 0, 3],
+  ],
+  // Maze 4 (Level 4+)
+  [
+    [2, 0, 1, 0, 0],
+    [0, 1, 1, 0, 1],
+    [0, 0, 0, 0, 0],
+    [1, 1, 0, 1, 0],
+    [0, 0, 0, 1, 3],
+  ],
 ];
 
 export function FindTheWayGame({ level, close, save, language, t }: Props) {
-  const maze = MAZES[level % MAZES.length];
+  const maze = MAZES[(level - 1) % MAZES.length] || MAZES[0];
   const [pos, setPos] = useState<[number, number]>([0, 0]);
   const [moves, setMoves] = useState(0);
   const [wrongTurns, setWrongTurns] = useState(0);
+  const [hitWall, setHitWall] = useState(false);
   const [phase, setPhase] = useState<"playing" | "result">("playing");
   const [startedAt] = useState(Date.now());
 
-  const move = (dr: number, dc: number) => {
-    if (phase !== "playing") return;
-    const nr = pos[0] + dr;
-    const nc = pos[1] + dc;
+  const move = useCallback(
+    (dr: number, dc: number) => {
+      if (phase !== "playing") return;
+      const nr = pos[0] + dr;
+      const nc = pos[1] + dc;
 
-    if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5 || maze[nr][nc] === 1) {
-      setWrongTurns((w) => w + 1);
-      return;
-    }
+      // Check boundary and wall
+      if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5 || maze[nr][nc] === 1) {
+        setWrongTurns((w) => w + 1);
+        setHitWall(true);
+        setTimeout(() => setHitWall(false), 400);
+        return;
+      }
 
-    setMoves((m) => m + 1);
-    setPos([nr, nc]);
+      setMoves((m) => m + 1);
+      setPos([nr, nc]);
 
-    if (maze[nr][nc] === 3) {
-      setPhase("result");
-    }
-  };
+      if (maze[nr][nc] === 3) {
+        setPhase("result");
+      }
+    },
+    [phase, pos, maze]
+  );
+
+  // Keyboard controls for elderly desktop users
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (phase !== "playing") return;
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        e.preventDefault();
+        move(-1, 0);
+      } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        move(1, 0);
+      } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        e.preventDefault();
+        move(0, -1);
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        e.preventDefault();
+        move(0, 1);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [phase, move]);
 
   const duration = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-  // Score based on optimal moves (~8) vs actual moves and wrong turns
   const score = Math.max(40, Math.min(100, Math.round(100 - wrongTurns * 5 - Math.max(0, moves - 10) * 3)));
 
   return (
@@ -70,14 +116,18 @@ export function FindTheWayGame({ level, close, save, language, t }: Props) {
           <DialogDescription>
             {phase === "result"
               ? "Navigation complete"
-              : `Navigate from Start to Goal · Level ${level}`}
+              : `Navigate from Start (S) to Goal (🏁) · Level ${level}`}
           </DialogDescription>
         </DialogHeader>
 
         {phase === "playing" ? (
           <div className="space-y-4 py-2 text-center">
             {/* 5x5 Maze Display */}
-            <div className="inline-grid grid-cols-5 gap-1.5 p-3.5 bg-slate-100 border border-slate-200 rounded-3xl mx-auto shadow-inner">
+            <div
+              className={`inline-grid grid-cols-5 gap-2 p-4 bg-slate-100 border-2 ${
+                hitWall ? "border-amber-400 bg-amber-50/50" : "border-slate-300"
+              } rounded-3xl mx-auto shadow-inner transition-colors`}
+            >
               {maze.map((row, r) =>
                 row.map((cell, c) => {
                   const isPlayer = pos[0] === r && pos[1] === c;
@@ -88,19 +138,19 @@ export function FindTheWayGame({ level, close, save, language, t }: Props) {
                   return (
                     <div
                       key={`${r}-${c}`}
-                      className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg transition-all ${
+                      className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center font-bold text-xl sm:text-2xl transition-all select-none ${
                         isPlayer
-                          ? "bg-indigo-600 text-white shadow-md scale-105 z-10"
+                          ? "bg-indigo-600 text-white shadow-lg ring-4 ring-indigo-200 scale-105 z-10"
                           : isWall
-                          ? "bg-slate-700 rounded-lg"
+                          ? "bg-slate-800 text-slate-400 border border-slate-700"
                           : isGoal
-                          ? "bg-emerald-500 text-white shadow-sm"
+                          ? "bg-emerald-500 text-white shadow-md animate-bounce"
                           : isStart
-                          ? "bg-sky-100 text-sky-700"
-                          : "bg-white"
+                          ? "bg-sky-100 text-sky-800 border border-sky-300"
+                          : "bg-white border border-slate-200 shadow-xs"
                       }`}
                     >
-                      {isPlayer ? "🚶" : isGoal ? "🏁" : isStart ? "S" : ""}
+                      {isPlayer ? "🚶" : isGoal ? "🏁" : isStart ? "S" : isWall ? "🧱" : ""}
                     </div>
                   );
                 })
@@ -108,46 +158,112 @@ export function FindTheWayGame({ level, close, save, language, t }: Props) {
             </div>
 
             {/* Stats */}
-            <div className="flex justify-center gap-6 text-xs font-semibold text-slate-500">
-              <span>Moves: <b>{moves}</b></span>
-              <span>Wrong turns: <b>{wrongTurns}</b></span>
+            <div className="flex justify-center items-center gap-6 text-sm font-semibold text-slate-600">
+              <span className="px-3 py-1 bg-slate-100 rounded-xl">Moves: <b className="text-slate-900">{moves}</b></span>
+              <span className="px-3 py-1 bg-slate-100 rounded-xl">Blocked steps: <b className="text-rose-600">{wrongTurns}</b></span>
             </div>
 
-            {/* Directional Pad */}
-            <div className="flex flex-col items-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => move(-1, 0)}
-                className="w-14 h-14 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center shadow-md active:scale-95 transition"
-                aria-label="Move Up"
-              >
-                <ArrowUp className="w-6 h-6" />
-              </button>
-              <div className="flex gap-4">
+            {/* Directional Pad - Large, High Contrast, Unmistakable SVGs */}
+            <div className="pt-2">
+              <p className="text-xs text-slate-400 mb-2 font-medium">
+                Tap arrows or use keyboard arrow keys:
+              </p>
+              <div className="flex flex-col items-center gap-2">
+                {/* UP Button */}
                 <button
                   type="button"
-                  onClick={() => move(0, -1)}
-                  className="w-14 h-14 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center shadow-md active:scale-95 transition"
-                  aria-label="Move Left"
+                  onClick={() => move(-1, 0)}
+                  className="w-16 h-16 sm:w-20 sm:h-20 min-w-[64px] min-h-[64px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white flex flex-col items-center justify-center shadow-lg active:scale-95 transition-all border-2 border-indigo-400/40 focus:outline-hidden focus:ring-4 focus:ring-indigo-300"
+                  aria-label="Move Up"
+                  title="Move Up"
                 >
-                  <ArrowLeft className="w-6 h-6" />
+                  <svg
+                    width="32"
+                    height="32"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="shrink-0 drop-shadow-sm"
+                  >
+                    <path d="m18 15-6-6-6 6" />
+                  </svg>
+                  <span className="text-[10px] font-extrabold tracking-wider mt-0.5 text-indigo-100">UP</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => move(1, 0)}
-                  className="w-14 h-14 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center shadow-md active:scale-95 transition"
-                  aria-label="Move Down"
-                >
-                  <ArrowDown className="w-6 h-6" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => move(0, 1)}
-                  className="w-14 h-14 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center shadow-md active:scale-95 transition"
-                  aria-label="Move Right"
-                >
-                  <ArrowRight className="w-6 h-6" />
-                </button>
+
+                {/* LEFT, DOWN, RIGHT Buttons */}
+                <div className="flex gap-3 sm:gap-5 justify-center">
+                  <button
+                    type="button"
+                    onClick={() => move(0, -1)}
+                    className="w-16 h-16 sm:w-20 sm:h-20 min-w-[64px] min-h-[64px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white flex flex-col items-center justify-center shadow-lg active:scale-95 transition-all border-2 border-indigo-400/40 focus:outline-hidden focus:ring-4 focus:ring-indigo-300"
+                    aria-label="Move Left"
+                    title="Move Left"
+                  >
+                    <svg
+                      width="32"
+                      height="32"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#FFFFFF"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="shrink-0 drop-shadow-sm"
+                    >
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                    <span className="text-[10px] font-extrabold tracking-wider mt-0.5 text-indigo-100">LEFT</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => move(1, 0)}
+                    className="w-16 h-16 sm:w-20 sm:h-20 min-w-[64px] min-h-[64px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white flex flex-col items-center justify-center shadow-lg active:scale-95 transition-all border-2 border-indigo-400/40 focus:outline-hidden focus:ring-4 focus:ring-indigo-300"
+                    aria-label="Move Down"
+                    title="Move Down"
+                  >
+                    <svg
+                      width="32"
+                      height="32"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#FFFFFF"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="shrink-0 drop-shadow-sm"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                    <span className="text-[10px] font-extrabold tracking-wider mt-0.5 text-indigo-100">DOWN</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => move(0, 1)}
+                    className="w-16 h-16 sm:w-20 sm:h-20 min-w-[64px] min-h-[64px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white flex flex-col items-center justify-center shadow-lg active:scale-95 transition-all border-2 border-indigo-400/40 focus:outline-hidden focus:ring-4 focus:ring-indigo-300"
+                    aria-label="Move Right"
+                    title="Move Right"
+                  >
+                    <svg
+                      width="32"
+                      height="32"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#FFFFFF"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="shrink-0 drop-shadow-sm"
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                    <span className="text-[10px] font-extrabold tracking-wider mt-0.5 text-indigo-100">RIGHT</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -159,7 +275,7 @@ export function FindTheWayGame({ level, close, save, language, t }: Props) {
             <h3 className="text-xl font-bold text-slate-800">Goal Reached!</h3>
             <div className="text-4xl font-extrabold text-emerald-600">{score}/100</div>
             <p className="text-sm text-slate-600">
-              Completed in {moves} moves ({duration}s) · Visuospatial planning & attention
+              Completed in {moves} moves ({duration}s) · Visuospatial planning & navigation
             </p>
             <button
               type="button"
@@ -170,7 +286,7 @@ export function FindTheWayGame({ level, close, save, language, t }: Props) {
                   completionTimeMs: duration * 1000,
                 })
               }
-              className="w-full py-3 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition"
+              className="w-full py-3.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md transition active:scale-95"
             >
               Save & Continue
             </button>

@@ -1997,29 +1997,44 @@ footer p {
 }
 .pair-board {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 12px;
   margin-top: 18px;
 }
 .pair-board button {
-  min-height: 76px;
-  border: 2px solid var(--line);
-  border-radius: 16px;
-  background: #173f42;
-  color: #fff;
-  font-size: clamp(25px, 5vw, 38px);
+  min-height: 80px;
+  border: 2.5px solid #475569;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  color: #cbd5e1;
+  font-size: clamp(26px, 5.5vw, 40px);
   font-weight: 800;
   cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pair-board button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #94a3b8;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16);
 }
 .pair-board button.revealed {
-  background: #fff;
-  color: var(--ink);
-  border-color: var(--teal);
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #6366f1 !important;
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.25) !important;
+  transform: scale(1.03);
 }
 .pair-board button.matched {
-  background: var(--mint);
-  color: var(--teal);
-  opacity: 0.62;
+  background: #ecfdf5 !important;
+  color: #065f46 !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.18) !important;
+  opacity: 0.95 !important;
+  transform: scale(0.98);
 }
 .reaction-pad {
   width: 100%;
@@ -3883,7 +3898,6 @@ body {
 .voice-orb,
 .voice-access-button,
 .save-message,
-.pair-board button,
 .code-card,
 .doctor-code,
 .recommendation-card,
@@ -4125,12 +4139,33 @@ body {
 }
 .picture-pair-board {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
 .picture-pair-board button {
   aspect-ratio: 1;
-  min-height: 92px;
-  padding: 6px;
+  min-height: 96px;
+  padding: 5px;
   overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #334155, #1e293b);
+  border: 2px solid #64748b;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  transition: all 0.2s ease;
+}
+.picture-pair-board button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #94a3b8;
+}
+.picture-pair-board button.revealed,
+.picture-pair-board button.matched {
+  background: #ffffff !important;
+  border: 3px solid #6366f1 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16) !important;
+  padding: 6px;
+}
+.picture-pair-board button.matched {
+  border-color: #10b981 !important;
+  background: #f0fdf4 !important;
 }
 .picture-pair-board button > span:not(.photo-loading) {
   font-size: clamp(2rem, 5vw, 3.4rem);
@@ -4139,8 +4174,9 @@ body {
   width: 100%;
   height: 100%;
   min-height: 78px;
-  border-radius: 10px;
+  border-radius: 12px;
   object-fit: cover;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 .photo-loading {
   display: grid;

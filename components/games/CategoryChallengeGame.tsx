@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Progress } from "../ui/progress";
-import { Mic, MicOff, Plus, Clock, Sparkles } from "lucide-react";
+import { Mic, MicOff, Plus, Clock, AlertCircle } from "lucide-react";
 import { createSpeechRecognizer } from "../../voice";
 
 type Props = {
@@ -16,44 +16,106 @@ type Props = {
 
 const CATEGORIES = [
   {
-    name: "Fruits",
+    name: "Fruits & Berries",
     icon: "🍎",
     prompt: "Name as many fruits as you can in 30 seconds",
-    validList: ["apple", "banana", "mango", "orange", "grape", "grapes", "papaya", "guava", "watermelon", "pineapple", "strawberry", "pear", "peach", "pomegranate", "lemon", "lime", "chikoo", "lychee", "seb", "aam", "kela"],
+    validList: [
+      "apple", "banana", "mango", "orange", "grape", "grapes", "papaya", "guava",
+      "watermelon", "pineapple", "strawberry", "pear", "peach", "pomegranate",
+      "lemon", "lime", "chikoo", "lychee", "seb", "aam", "kela", "santre", "anar", "berry", "cherry"
+    ],
   },
   {
-    name: "Animals",
+    name: "Animals & Birds",
     icon: "🐘",
-    prompt: "Name as many animals as you can in 30 seconds",
-    validList: ["dog", "cat", "elephant", "cow", "horse", "lion", "tiger", "goat", "sheep", "monkey", "deer", "rabbit", "bear", "camel", "fox", "kutta", "billi", "haathi", "gai", "sher"],
+    prompt: "Name as many animals or birds as you can in 30 seconds",
+    validList: [
+      "dog", "cat", "elephant", "cow", "horse", "lion", "tiger", "goat", "sheep",
+      "monkey", "deer", "rabbit", "bear", "camel", "fox", "kutta", "billi", "haathi",
+      "gai", "sher", "bird", "sparrow", "crow", "parrot", "peacock", "pigeon", "duck"
+    ],
   },
   {
-    name: "Kitchen Items",
+    name: "Kitchen & Cooking Items",
     icon: "🍳",
-    prompt: "Name things found in a kitchen in 30 seconds",
-    validList: ["spoon", "fork", "plate", "cup", "knife", "pan", "pot", "stove", "refrigerator", "fridge", "bowl", "glass", "kadhai", "tawa", "belan", "chimta", "masala"],
+    prompt: "Name items found in a kitchen in 30 seconds",
+    validList: [
+      "spoon", "fork", "plate", "cup", "knife", "pan", "pot", "stove",
+      "refrigerator", "fridge", "bowl", "glass", "kadhai", "tawa", "belan",
+      "chimta", "masala", "tray", "jug", "oven", "toaster", "dish", "kettle"
+    ],
+  },
+  {
+    name: "Clothing & Footwear",
+    icon: "👔",
+    prompt: "Name articles of clothing or accessories in 30 seconds",
+    validList: [
+      "shirt", "pants", "dress", "sari", "kurta", "shoes", "socks", "hat", "cap",
+      "scarf", "coat", "jacket", "sweater", "shawl", "chappal", "sandals", "belt",
+      "gloves", "dupatta", "pajama", "dhoti"
+    ],
   },
 ];
 
+type VoiceState = "idle" | "listening" | "processing" | "error";
+
 export function CategoryChallengeGame({ level, close, save, language, t }: Props) {
-  const category = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
+  // Anchor the chosen category into state so it NEVER re-randomizes or changes while the timer ticks
+  const [category] = useState(() => CATEGORIES[(Math.max(1, level) - 1) % CATEGORIES.length] || CATEGORIES[0]);
 
   const [phase, setPhase] = useState<"ready" | "active" | "result">("ready");
   const [timeLeft, setTimeLeft] = useState(30);
   const [currentWord, setCurrentWord] = useState("");
   const [words, setWords] = useState<string[]>([]);
   const [duplicates, setDuplicates] = useState(0);
-  const [isListening, setIsListening] = useState(false);
+  const [voiceState, setVoiceState] = useState<VoiceState>("idle");
+  const [voiceError, setVoiceError] = useState<string | null>(null);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const recognizerRef = useRef<any>(null);
+  const processedTokensRef = useRef<Set<string>>(new Set());
 
+  const addWord = useCallback((w: string) => {
+    const clean = w.trim().toLowerCase().replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, "");
+    if (!clean || clean.length < 2) return;
+
+    setWords((prev) => {
+      if (prev.includes(clean)) {
+        setDuplicates((d) => d + 1);
+        return prev;
+      }
+      return [...prev, clean];
+    });
+    setCurrentWord("");
+  }, []);
+
+  const stopRecognizer = async () => {
+    if (recognizerRef.current) {
+      try {
+        await recognizerRef.current.stop();
+      } catch {
+        // ignore
+      }
+      try {
+        if (typeof recognizerRef.current.destroy === "function") {
+          await recognizerRef.current.destroy();
+        }
+      } catch {
+        // ignore
+      }
+      recognizerRef.current = null;
+    }
+  };
+
+  // Timer countdown
   useEffect(() => {
     if (phase === "active") {
       timerRef.current = setInterval(() => {
         setTimeLeft((prev) => {
           if (prev <= 1) {
             if (timerRef.current) clearInterval(timerRef.current);
+            stopRecognizer();
+            setVoiceState("idle");
             setPhase("result");
             return 0;
           }
@@ -66,46 +128,56 @@ export function CategoryChallengeGame({ level, close, save, language, t }: Props
     };
   }, [phase]);
 
-  const addWord = (w: string) => {
-    const clean = w.trim().toLowerCase();
-    if (!clean) return;
-
-    if (words.includes(clean)) {
-      setDuplicates((d) => d + 1);
-      setCurrentWord("");
-      return;
-    }
-
-    setWords((prev) => [...prev, clean]);
-    setCurrentWord("");
-  };
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      stopRecognizer();
+    };
+  }, []);
 
   const handleVoiceToggle = async () => {
-    if (isListening) {
-      if (recognizerRef.current) {
-        await recognizerRef.current.stop();
-      }
-      setIsListening(false);
+    if (voiceState === "listening" || voiceState === "processing") {
+      await stopRecognizer();
+      setVoiceState("idle");
       return;
     }
 
+    setVoiceError(null);
     try {
       const locale = language === "hi" ? "hi-IN" : "en-IN";
       const recognizer = await createSpeechRecognizer("browser", locale);
-      recognizer.onTranscript((result: { text: string }) => {
-        const tokens = result.text.split(/\s+/);
-        tokens.forEach((tok: string) => addWord(tok));
+
+      recognizer.onTranscript((result: { text: string; final?: boolean }) => {
+        if (!result.text) return;
+        // Only ingest words on final recognition or completed clean tokens to prevent partial syllable repeats
+        if (result.final) {
+          const tokens = result.text.split(/\s+/);
+          tokens.forEach((tok: string) => {
+            const cleanTok = tok.trim().toLowerCase();
+            if (cleanTok && !processedTokensRef.current.has(cleanTok)) {
+              processedTokensRef.current.add(cleanTok);
+              addWord(cleanTok);
+            }
+          });
+        }
       });
-      recognizer.onError(() => setIsListening(false));
+
+      recognizer.onError((err: { message?: string }) => {
+        setVoiceState("error");
+        setVoiceError(err?.message || "Microphone paused. You can type words below.");
+      });
+
       recognizerRef.current = recognizer;
       await recognizer.start();
-      setIsListening(true);
-    } catch {
-      setIsListening(false);
+      setVoiceState("listening");
+    } catch (err: any) {
+      setVoiceState("error");
+      setVoiceError(err?.message || "Microphone unavailable. Please type your answers.");
     }
   };
 
-  // Evaluate validity
+  // Evaluate validity against category word bank
   const validCount = words.filter((w) =>
     category.validList.some((v) => w.includes(v) || v.includes(w))
   ).length;
@@ -139,7 +211,7 @@ export function CategoryChallengeGame({ level, close, save, language, t }: Props
             <button
               type="button"
               onClick={() => setPhase("active")}
-              className="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-md transition text-base"
+              className="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold shadow-md transition text-base"
             >
               Start 30-Second Challenge
             </button>
@@ -150,14 +222,29 @@ export function CategoryChallengeGame({ level, close, save, language, t }: Props
           <div className="space-y-4 py-2">
             <div className="flex items-center justify-between px-2">
               <span className="flex items-center gap-1.5 font-bold text-slate-700">
-                <Clock className="w-5 h-5 text-amber-500" /> {timeLeft}s remaining
+                <Clock className="w-5 h-5 text-amber-500 animate-spin" /> {timeLeft}s remaining
               </span>
-              <span className="text-sm font-semibold text-slate-500">
+              <span className="text-sm font-semibold text-slate-600">
                 {words.length} items logged
               </span>
             </div>
 
             <Progress value={((30 - timeLeft) / 30) * 100} />
+
+            {/* Voice Status Indicator */}
+            {voiceState === "listening" && (
+              <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl flex items-center justify-center gap-2 text-xs font-semibold animate-pulse">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
+                Listening... speak items aloud
+              </div>
+            )}
+
+            {voiceError && (
+              <div className="p-2.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl flex items-center gap-2 text-xs">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>{voiceError}</span>
+              </div>
+            )}
 
             {/* Chips of added words */}
             <div className="min-h-24 p-3 bg-slate-50 border border-slate-200 rounded-2xl flex flex-wrap gap-2 items-start content-start overflow-y-auto max-h-36">
@@ -191,23 +278,27 @@ export function CategoryChallengeGame({ level, close, save, language, t }: Props
                 onChange={(e) => setCurrentWord(e.target.value)}
                 placeholder="Type item..."
                 className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500"
+                autoComplete="off"
               />
 
               <button
                 type="button"
                 onClick={handleVoiceToggle}
-                className={`w-11 h-11 rounded-xl flex items-center justify-center text-white transition shadow ${
-                  isListening ? "bg-rose-500 animate-pulse" : "bg-amber-500 hover:bg-amber-600"
+                className={`w-11 h-11 rounded-xl flex items-center justify-center text-white transition shadow shrink-0 active:scale-95 ${
+                  voiceState === "listening"
+                    ? "bg-rose-500 ring-4 ring-rose-200 animate-pulse"
+                    : "bg-amber-500 hover:bg-amber-600"
                 }`}
-                aria-label={isListening ? "Listening..." : "Speak item"}
+                aria-label={voiceState === "listening" ? "Stop listening" : "Speak item"}
+                title={voiceState === "listening" ? "Stop listening" : "Speak item"}
               >
-                {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                {voiceState === "listening" ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </button>
 
               <button
                 type="submit"
                 disabled={!currentWord.trim()}
-                className="px-4 h-11 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm disabled:opacity-40 transition flex items-center gap-1.5"
+                className="px-4 h-11 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm disabled:opacity-40 transition flex items-center gap-1.5 shrink-0 active:scale-95"
               >
                 <Plus className="w-4 h-4" /> Add
               </button>
@@ -235,7 +326,7 @@ export function CategoryChallengeGame({ level, close, save, language, t }: Props
                   category: category.name,
                 })
               }
-              className="w-full py-3 rounded-xl bg-amber-500 text-white font-semibold hover:bg-amber-600 transition"
+              className="w-full py-3.5 rounded-xl bg-amber-500 text-white font-semibold hover:bg-amber-600 shadow-md transition active:scale-95"
             >
               Save & Continue
             </button>

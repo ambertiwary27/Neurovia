@@ -14,8 +14,6 @@ import type { PatientBaseline } from "../../../lib/ml/features";
 const GAME_NAMES = [
   "Family Recognition",
   "Mahjong Memories",
-  "My Day",
-  "Colour Garden",
   "Sequence Steps",
   "Word Trail",
   "Pattern Recall",
