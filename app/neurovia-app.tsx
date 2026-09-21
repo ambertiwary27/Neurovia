@@ -5144,16 +5144,26 @@ function CareToolkit({
   const recognition = useRef<SpeechRecognizer | null>(null);
   const busyRef = useRef(false);
   const headers = { Authorization: `Bearer ${token}` };
-  const load = async () => {
-    const r = await fetch("/api/media", { headers });
+  const load = async (freshToken?: string) => {
+    let activeToken = freshToken || token;
+    try {
+      if (!freshToken) {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session?.access_token) activeToken = data.session.access_token;
+      }
+    } catch {}
+    const r = await fetch("/api/media", {
+      headers: { Authorization: `Bearer ${activeToken}` },
+      cache: "no-store",
+    });
     if (r.ok) {
-      const d = await r.json();
+      const d = await r.json().catch(() => ({}));
       setMemories(d.memories || []);
       setFamily(d.family || []);
     }
   };
   useEffect(() => {
-    if (open) load();
+    if (open) void load();
     return () => { void recognition.current?.destroy(); };
   }, [open]);
   const upload = async (selected = file, kind: "photo" | "voice" = "photo") => {
@@ -5167,9 +5177,18 @@ function CareToolkit({
       let fileToUpload = selected;
       if (kind === "photo") {
         setOptimizing(true);
-        fileToUpload = await processImageFile(selected);
-        setOptimizing(false);
+        try {
+          fileToUpload = await processImageFile(selected);
+        } finally {
+          setOptimizing(false);
+        }
       }
+      let activeToken = token;
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session?.access_token) activeToken = data.session.access_token;
+      } catch {}
+
       const form = new FormData();
       form.set("file", fileToUpload);
       form.set("kind", kind);
@@ -5177,21 +5196,33 @@ function CareToolkit({
       form.set("description", description);
       form.set("happenedOn", happenedOn);
       form.set("familyMember", familyMember);
-      const r = await fetch("/api/media", {
+
+      let r = await fetch("/api/media", {
         method: "POST",
-        headers: {...headers, "Idempotency-Key": crypto.randomUUID()},
+        headers: { Authorization: `Bearer ${activeToken}`, "Idempotency-Key": crypto.randomUUID() },
         body: form,
       });
-      const d = await r.json();
+
+      if (r.status === 401) {
+        try {
+          const { data, error: refreshError } = await supabase.auth.refreshSession();
+          if (!refreshError && data?.session?.access_token) {
+            activeToken = data.session.access_token;
+            r = await fetch("/api/media", {
+              method: "POST",
+              headers: { Authorization: `Bearer ${activeToken}`, "Idempotency-Key": crypto.randomUUID() },
+              body: form,
+            });
+          }
+        } catch {}
+      }
+
+      const d = await r.json().catch(() => ({ error: r.statusText || t.couldNotSave }));
       if (!r.ok) throw new Error(d.error || t.couldNotSave);
+
       setMessage(t.savedPrivately);
       setPhotoSuccess(true);
-      setFile(null);
-      setTitle("");
-      setDescription("");
-      setHappenedOn("");
-      setFamilyMember("");
-      await load();
+      await load(activeToken);
     } catch (error) {
       const msg = error instanceof Error ? error.message : t.couldNotSave;
       setPhotoError(msg);
@@ -5382,8 +5413,8 @@ function CareToolkit({
                     if (isHeic) {
                       try {
                         setOptimizing(true);
-                        await processImageFile(selected);
-                        setFile(selected);
+                        const processed = await processImageFile(selected);
+                        setFile(processed);
                         if (!title) setTitle(selected.name.replace(/\.[^/.]+$/, ""));
                       } catch (err) {
                         setFile(null);

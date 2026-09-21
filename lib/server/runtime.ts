@@ -37,9 +37,9 @@ class Bucket {
     // Commit a reservation before contacting Storage, so a process crash leaves durable cleanup work.
     await queueCleanup(context().user.id,[key]);
     context().uploaded.push(key);
-    const blob=await new Response(body).blob();
+    const blob=await new Response(body, { headers: { "content-type": options.httpMetadata.contentType } }).blob();
     const {error}=await this.bucket().upload(key,blob,{contentType:options.httpMetadata.contentType,upsert:false});
-    if(error) throw new Error("Upload failed");
+    if(error) throw new Error(error.message || "Upload failed");
   }
   async delete(key:string) { context().deletions.push(key); }
 }
@@ -135,7 +135,8 @@ console.error("[Neurovia API failure]", {
   syscall: diagnostic.syscall,
   causeCode: diagnostic.cause?.code,
 });
-      return Response.json({error:code==="42501"?"Access denied":code==="23505"?"This record already exists":code==="P0001"?"This change is not permitted":"Could not complete the request. Check server configuration and try again."},{status:code==="42501"||code==="P0001"?403:code==="23505"?409:503});
+      const fallbackError = error instanceof Error && error.message ? error.message : "Could not complete the request. Check server configuration and try again.";
+      return Response.json({error:code==="42501"?"Access denied":code==="23505"?"This record already exists":code==="P0001"?"This change is not permitted":fallbackError},{status:code==="42501"||code==="P0001"?403:code==="23505"?409:503});
     }
   };
 }
