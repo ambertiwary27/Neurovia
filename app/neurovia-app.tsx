@@ -99,7 +99,6 @@ import {
 import { supabase } from "@/lib/supabase";
 import { predictDifficulty } from "@/lib/ml/adaptive-difficulty";
 import { VoiceAssistant, createSpeechRecognizer, getSpeechSynthesizer, type SpeechRecognizer, type VoiceActionMap } from "@/voice";
-import { formatReminderAnnouncement, getDueReminders } from "@/lib/reminders/reminderVoice";
 
 type Profile = {
   display_name: string;
@@ -2023,58 +2022,6 @@ export default function NeuroviaApp({
         state.sessions.reduce((a, s) => a + s.score, 0) / state.sessions.length,
       )
     : 0;
-  const announcedReminderIdsRef = useRef<Set<number>>(new Set());
-  const initialMountTimeRef = useRef<number>(Date.now());
-
-  // Initialize past reminders so old past events don't blast announcements on mount
-  useEffect(() => {
-    if (!state?.reminders) return;
-    for (const r of state.reminders) {
-      const dueTime = new Date(r.due_at).getTime();
-      if (!isNaN(dueTime) && dueTime < initialMountTimeRef.current - 60000) {
-        announcedReminderIdsRef.current.add(r.id);
-      }
-    }
-  }, [state?.reminders]);
-
-  // Check periodically (every 1 second) when a reminder time arrives
-  useEffect(() => {
-    if (!state?.reminders?.length || isDoctor) return;
-
-    const intervalId = window.setInterval(() => {
-      const now = Date.now();
-      const dueList = getDueReminders(
-        state.reminders,
-        now,
-        announcedReminderIdsRef.current
-      );
-
-      if (!dueList.length) return;
-
-      // Mark as announced immediately to prevent duplicate voice triggers
-      for (const item of dueList) {
-        announcedReminderIdsRef.current.add(item.id);
-      }
-
-      // Announce each due reminder sequentially using TTS
-      void (async () => {
-        for (const item of dueList) {
-          const text = formatReminderAnnouncement(item, language);
-          try {
-            await getSpeechSynthesizer().speak(text, {
-              locale: languageLocales[language] || "en-IN",
-              rate: 0.92,
-            });
-          } catch {
-            // Speech synthesis fallback or permission handling
-          }
-        }
-      })();
-    }, 1000);
-
-    return () => window.clearInterval(intervalId);
-  }, [state?.reminders, language, isDoctor]);
-
   const toggleReminder = (id: number) => {
     if (pendingReminderIds.has(id)) return;
     const previous = state;
