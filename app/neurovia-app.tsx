@@ -21,7 +21,7 @@ import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
 import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
 import { NotificationPreferences } from "@/components/dashboard/NotificationPreferences";
 import { initializeNativeMobileUI, triggerHaptic } from "@/lib/mobile/nativeBridge";
-import { offlineRepository } from "@/lib/offline/repository";
+import { offlineRepository, type AppStateData } from "@/lib/offline/repository";
 import { isOnline, subscribeNetworkStatus, subscribeSyncProgress } from "@/lib/offline/sync";
 import { dbGet, type OfflineMemoryItem } from "@/lib/offline/db";
 import { buildCognitiveSeries } from "@/lib/ml/time-series";
@@ -1867,7 +1867,7 @@ export default function NeuroviaApp({
   useEffect(() => {
     const unsubStatus = subscribeNetworkStatus((online) => {
       setNetworkOnline(online);
-      if (online) {
+      if (online && authReady) {
         void load();
       }
     });
@@ -1879,7 +1879,7 @@ export default function NeuroviaApp({
       unsubStatus();
       unsubProgress();
     };
-  }, []);
+  }, [authReady]);
 
   const load = async (token?: string) => {
     if (loadingRef.current) return;
@@ -1887,9 +1887,48 @@ export default function NeuroviaApp({
     setLoading(true);
     setError("");
     try {
-      const activeToken =
+      let activeToken =
         typeof token === "string" && token ? token : accessToken;
-      const data = await offlineRepository.loadAppState(activeToken);
+
+      // If online and token is not set yet, attempt to fetch current Supabase session
+      if (!activeToken && typeof window !== "undefined" && navigator.onLine) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData.session?.access_token) {
+          activeToken = sessionData.session.access_token;
+          setAccessToken(activeToken);
+        }
+      }
+
+      let data: AppStateData;
+      try {
+        data = await offlineRepository.loadAppState(activeToken);
+      } catch (repoErr) {
+        // If online and session expired, attempt token refresh
+        if (
+          typeof window !== "undefined" &&
+          navigator.onLine &&
+          repoErr instanceof Error &&
+          repoErr.message.includes("session expired")
+        ) {
+          const { data: refreshData, error: refreshErr } =
+            await supabase.auth.refreshSession();
+          if (!refreshErr && refreshData.session?.access_token) {
+            activeToken = refreshData.session.access_token;
+            setAccessToken(activeToken);
+            data = await offlineRepository.loadAppState(activeToken);
+          } else {
+            // Truly logged out - redirect to auth if protectedMode
+            if (protectedMode) {
+              window.location.replace("/auth");
+              return;
+            }
+            throw repoErr;
+          }
+        } else {
+          throw repoErr;
+        }
+      }
+
       setState(data as unknown as State);
       setLanguage(data.profile?.preferred_language || "en");
       const doctorPortal = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("portal") === "doctor";
@@ -1910,14 +1949,18 @@ export default function NeuroviaApp({
       const session = data.session;
       if (session) {
         setAccessToken(session.access_token);
-        if (protectedMode) load(session.access_token);
+        void load(session.access_token);
       } else if (protectedMode) {
         if (!navigator.onLine) {
-          load();
+          void load();
         } else {
           window.location.replace("/auth");
         }
       }
+      setAuthReady(true);
+    }).catch(() => {
+      if (!active) return;
+      void load();
       setAuthReady(true);
     });
     const {

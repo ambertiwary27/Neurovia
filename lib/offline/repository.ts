@@ -110,7 +110,7 @@ class OfflineRepository {
     if (isOnline()) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 6000); // 6s network timeout
+        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s network timeout
 
         const response = await fetch("/api/state", {
           cache: "no-store",
@@ -128,8 +128,19 @@ class OfflineRepository {
           // Trigger background sync flush
           void flushSyncQueue(accessToken);
           return { ...data, isOffline: false };
+        } else if (response.status === 401) {
+          throw new Error("Your session expired. Please sign in again.");
+        } else if (response.status === 403) {
+          throw new Error("Access denied. Please check your role permissions.");
         }
       } catch (networkError) {
+        if (
+          networkError instanceof Error &&
+          (networkError.message.includes("session expired") ||
+            networkError.message.includes("Access denied"))
+        ) {
+          throw networkError;
+        }
         console.warn("Online state fetch failed, falling back to local storage:", networkError);
       }
     }

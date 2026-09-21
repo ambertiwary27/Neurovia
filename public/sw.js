@@ -124,19 +124,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 4. State API requests (/api/state)
-  if (url.pathname.startsWith("/api/state")) {
-    event.respondWith(
-      fetch(req)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(RUNTIME_CACHE).then((cache) => cache.put(req, clone));
-          }
-          return networkResponse;
-        })
-        .catch(() => caches.match(req))
-    );
+  // 4. All other API endpoints bypass service worker (handled dynamically by offline repository & IndexedDB)
+  if (url.pathname.startsWith("/api/")) {
     return;
   }
 
