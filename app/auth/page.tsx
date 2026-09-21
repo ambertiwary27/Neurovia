@@ -344,26 +344,49 @@ export default function AuthPage() {
 
             {/* 6-digit code field for verify mode */}
             {mode === "verify" && (
-              <label className="auth-field">
-                <span>6-digit recovery code</span>
-                <div>
-                  <KeyRound />
-                  <input
-                    name="otp"
-                    required
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(e) =>
-                      setOtp(e.target.value.replace(/\D/g, ""))
-                    }
-                    placeholder="000000"
-                    autoComplete="one-time-code"
-                    autoFocus
-                  />
+              <>
+                <div
+                  style={{
+                    background: "rgba(14, 69, 71, 0.06)",
+                    border: "1px solid rgba(14, 69, 71, 0.2)",
+                    borderRadius: "14px",
+                    padding: "14px",
+                    margin: "14px 0",
+                    fontSize: "13px",
+                    lineHeight: "1.5",
+                    color: "#153f45",
+                  }}
+                >
+                  <b>📩 Two ways to reset your password:</b>
+                  <p style={{ margin: "6px 0" }}>
+                    <b>Option A (Fastest):</b> Tap the blue <b>"Reset password"</b> link in your Gmail email. It will bring you directly to the new password screen!
+                  </p>
+                  <p style={{ margin: "6px 0 0" }}>
+                    <b>Option B:</b> If your email displays a 6-digit recovery code, enter it below:
+                  </p>
                 </div>
-              </label>
+
+                <label className="auth-field">
+                  <span>6-digit recovery code</span>
+                  <div>
+                    <KeyRound />
+                    <input
+                      name="otp"
+                      required
+                      inputMode="numeric"
+                      pattern="[0-9]{6}"
+                      maxLength={6}
+                      value={otp}
+                      onChange={(e) =>
+                        setOtp(e.target.value.replace(/\D/g, ""))
+                      }
+                      placeholder="000000"
+                      autoComplete="one-time-code"
+                      autoFocus
+                    />
+                  </div>
+                </label>
+              </>
             )}
 
             {/* Password field (login, signup, new-password) */}
@@ -563,6 +586,17 @@ export default function AuthPage() {
 
           {mode === "verify" && (
             <>
+              <button
+                className="text-link"
+                style={{ fontWeight: 600, color: "#0e4547" }}
+                onClick={() => {
+                  setMode("new-password");
+                  setError("");
+                  setMessage("Create your new password below.");
+                }}
+              >
+                🔗 Tapped the link in email? Click here to set password
+              </button>
               <button
                 className="text-link"
                 disabled={busy || !email}
