@@ -110,9 +110,21 @@ export async function sendFast2Sms({
   message: string;
   apiKey: string;
 }): Promise<{ ok: boolean; message: string; error?: string }> {
-  let cleanPhone = normalizePhone(phone);
-  if (cleanPhone.startsWith("91") && cleanPhone.length === 12) {
-    cleanPhone = cleanPhone.slice(2);
+  // Support single or comma-separated phone numbers
+  const phoneNumbers = phone
+    .split(",")
+    .map((p) => {
+      let clean = normalizePhone(p);
+      if (clean.startsWith("91") && clean.length === 12) {
+        clean = clean.slice(2);
+      }
+      return clean;
+    })
+    .filter((p) => p.length === 10);
+
+  const cleanPhone = [...new Set(phoneNumbers)].join(",");
+  if (!cleanPhone) {
+    return { ok: false, message: "No valid 10-digit Indian phone number provided for Fast2SMS.", error: "Invalid phone number" };
   }
 
   // Strictly strip non-ASCII / emojis and cap to 150 characters to guarantee single SMS segment billing
@@ -172,7 +184,10 @@ export async function sendFast2Sms({
  * Executes or prepares SOS dispatch
  */
 export async function dispatchSosAlert(input: SosPayloadInput): Promise<SosDispatchResult> {
-  const targetPhone = normalizePhone(input.caregiverPhone || input.emergencyPhone || "");
+  const emergencyNum = normalizePhone(input.emergencyPhone || "");
+  const caregiverNum = normalizePhone(input.caregiverPhone || "");
+  // Primary target phone for 1-tap WhatsApp and Dialer: prioritize emergencyPhone if set, else caregiverPhone
+  const targetPhone = emergencyNum || caregiverNum;
   const { message, mapsUrl } = composeSosMessage(input);
   const whatsappDirectUrl = buildWhatsAppDirectUrl(targetPhone, message);
   const phoneDialerUrl = targetPhone ? `tel:+${targetPhone}` : "";
@@ -191,10 +206,14 @@ export async function dispatchSosAlert(input: SosPayloadInput): Promise<SosDispa
   }
 
   // 1. Fast2SMS Dispatch (Primary direct cellular SMS route)
+  // Dispatches to BOTH emergency contact and caregiver if both are configured!
+  const allPhones = [emergencyNum, caregiverNum].filter(Boolean);
+  const dispatchNumbers = [...new Set(allPhones)].join(",");
+
   const fast2smsKey = (input.fast2smsApiKey || process.env.FAST2SMS_API_KEY || "").trim();
   if (fast2smsKey) {
     const smsResult = await sendFast2Sms({
-      phone: targetPhone,
+      phone: dispatchNumbers,
       message,
       apiKey: fast2smsKey,
     });
