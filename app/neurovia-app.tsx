@@ -5130,20 +5130,8 @@ function CareToolkit({
     [happenedOn, setHappenedOn] = useState(""),
     [familyMember, setFamilyMember] = useState(""),
     [file, setFile] = useState<File | null>(null),
-    [selectedFilePreview, setSelectedFilePreview] = useState<string | null>(null),
     [question, setQuestion] = useState(""),
     [answer, setAnswer] = useState("");
-  useEffect(() => {
-    if (!file) {
-      setSelectedFilePreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setSelectedFilePreview(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [file]);
   const [personName, setPersonName] = useState(""),
     [relationship, setRelationship] = useState(""),
     [notes, setNotes] = useState("");
@@ -5441,15 +5429,6 @@ function CareToolkit({
                   }}
                 />
               </label>
-              {selectedFilePreview && file && (
-                <div className="form-selected-preview">
-                  <img src={selectedFilePreview} alt="Selected preview" className="form-preview-thumb" />
-                  <div className="form-preview-info">
-                    <strong>{file.name}</strong>
-                    <small>{(file.size / 1024).toFixed(0)} KB · Ready to save</small>
-                  </div>
-                </div>
-              )}
               <p className="photo-format-hint">
                 Supported formats: <strong>JPEG, PNG, WebP, GIF</strong> (max 4 MB). iPhone photos are auto-optimized when possible.
               </p>
@@ -5512,7 +5491,6 @@ function CareToolkit({
               items={memories.filter((m) => m.kind === "photo")}
               token={token}
               t={t}
-              reload={load}
             />
           </div>
         )}
@@ -5562,7 +5540,6 @@ function CareToolkit({
               items={memories.filter((m) => m.kind === "voice")}
               token={token}
               t={t}
-              reload={load}
             />
           </div>
         )}
@@ -5754,306 +5731,71 @@ function CareToolkit({
     </Dialog>
   );
 }
-function MemoryList({
-  items,
-  token,
-  t,
-  reload,
-}: {
-  items: MemoryItem[];
-  token: string;
-  t: Record<string, string>;
-  reload?: (freshToken?: string) => Promise<void> | void;
-}) {
+function MemoryList({ items, token, t }: { items: MemoryItem[]; token: string; t: Record<string, string> }) {
   const [pendingId, setPendingId] = useState<number | null>(null);
   const pendingRef = useRef<number | null>(null);
-  const [mediaError, setMediaError] = useState("");
-  const [previews, setPreviews] = useState<Record<number, string>>({});
-
-  const itemsKey = useMemo(
-    () => items.map((m) => `${m.id}-${m.created_at || ""}`).join(","),
-    [items]
-  );
-
-  useEffect(() => {
-    let active = true;
-    const urls: string[] = [];
-    const photoItems = items.filter((m) => m.kind === "photo");
-
-    if (!photoItems.length) {
-      setPreviews({});
-      return;
-    }
-
-    const fetchAllPreviews = async () => {
-      let activeToken = token;
-      try {
-        const { data } = await supabase.auth.getSession();
-        if (data?.session?.access_token) activeToken = data.session.access_token;
-      } catch {}
-
-      const entries = await Promise.all(
-        photoItems.map(async (item) => {
-          try {
-            const res = await fetch(`/api/media?id=${item.id}`, {
-              headers: { Authorization: `Bearer ${activeToken}` },
-            });
-            if (!res.ok) return null;
-            const blob = await res.blob();
-            const url = URL.createObjectURL(blob);
-            urls.push(url);
-            return [item.id, url] as const;
-          } catch {
-            return null;
-          }
-        })
-      );
-
-      if (active) {
-        setPreviews(Object.fromEntries(entries.filter(Boolean) as Array<readonly [number, string]>));
-      }
-    };
-
-    void fetchAllPreviews();
-
-    return () => {
-      active = false;
-      urls.forEach((u) => URL.revokeObjectURL(u));
-    };
-  }, [itemsKey, token]);
-
-  const replaceItem = async (id: number, file: File, kind: string) => {
-    if (pendingRef.current !== null) return;
-    pendingRef.current = id;
-    setPendingId(id);
-    setMediaError("");
+  const [mediaError,setMediaError]=useState("");
+  const replaceItem=async(id:number,file:File,kind:string)=>{
+    if(pendingRef.current!==null)return;
+    pendingRef.current=id;setPendingId(id);setMediaError("");
     try {
-      let activeToken = token;
-      try {
-        const { data } = await supabase.auth.getSession();
-        if (data?.session?.access_token) activeToken = data.session.access_token;
-      } catch {}
-
       const fileToUpload = kind === "photo" ? await processImageFile(file) : file;
-      const form = new FormData();
-      form.set("id", String(id));
-      form.set("kind", kind);
-      form.set("file", fileToUpload);
-      let response = await fetch("/api/media", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${activeToken}`, "Idempotency-Key": crypto.randomUUID() },
-        body: form,
-      });
-
-      if (response.status === 401) {
-        try {
-          const { data, error: refreshError } = await supabase.auth.refreshSession();
-          if (!refreshError && data?.session?.access_token) {
-            activeToken = data.session.access_token;
-            response = await fetch("/api/media", {
-              method: "POST",
-              headers: { Authorization: `Bearer ${activeToken}`, "Idempotency-Key": crypto.randomUUID() },
-              body: form,
-            });
-          }
-        } catch {}
-      }
-
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not replace file");
-      if (reload) {
-        await reload(activeToken);
-      } else {
-        window.location.reload();
-      }
-    } catch (error) {
-      setMediaError(error instanceof Error ? error.message : "Could not replace file");
-    } finally {
-      pendingRef.current = null;
-      setPendingId(null);
-    }
+      const form=new FormData();form.set("id",String(id));form.set("kind",kind);form.set("file",fileToUpload);
+      const response=await fetch("/api/media",{method:"POST",headers:{Authorization:`Bearer ${token}`,"Idempotency-Key":crypto.randomUUID()},body:form});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not replace file");
+      window.location.reload();
+    } catch(error){setMediaError(error instanceof Error?error.message:"Could not replace file");}
+    finally{pendingRef.current=null;setPendingId(null);}
   };
-
   const openItem = async (id: number) => {
     if (pendingRef.current !== null) return;
-    if (previews[id]) {
-      window.open(previews[id], "_blank", "noopener,noreferrer");
-      return;
-    }
     pendingRef.current = id;
     setPendingId(id);
     try {
-      let activeToken = token;
-      try {
-        const { data } = await supabase.auth.getSession();
-        if (data?.session?.access_token) activeToken = data.session.access_token;
-      } catch {}
-
-      let r = await fetch(`/api/media?id=${id}`, {
-        headers: { Authorization: `Bearer ${activeToken}`, "Idempotency-Key": crypto.randomUUID() },
+      const r = await fetch(`/api/media?id=${id}`, {
+        headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": crypto.randomUUID() },
       });
-      if (r.status === 401) {
-        try {
-          const { data, error: refreshError } = await supabase.auth.refreshSession();
-          if (!refreshError && data?.session?.access_token) {
-            activeToken = data.session.access_token;
-            r = await fetch(`/api/media?id=${id}`, {
-              headers: { Authorization: `Bearer ${activeToken}`, "Idempotency-Key": crypto.randomUUID() },
-            });
-          }
-        } catch {}
-      }
       if (r.ok) {
         const url = URL.createObjectURL(await r.blob());
         window.open(url, "_blank", "noopener,noreferrer");
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       }
-    } catch (error) {
-      setMediaError(error instanceof Error ? error.message : "Could not open or delete file");
-    } finally {
+    } catch(error) { setMediaError(error instanceof Error?error.message:"Could not open or delete file"); } finally {
       pendingRef.current = null;
       setPendingId(null);
     }
   };
-
   const deleteItem = async (id: number) => {
     if (!window.confirm(t.deleteConfirm)) return;
     if (pendingRef.current !== null) return;
     pendingRef.current = id;
     setPendingId(id);
     try {
-      let activeToken = token;
-      try {
-        const { data } = await supabase.auth.getSession();
-        if (data?.session?.access_token) activeToken = data.session.access_token;
-      } catch {}
-
-      let response = await fetch(`/api/media?id=${id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${activeToken}`, "Idempotency-Key": crypto.randomUUID() },
-      });
-      if (response.status === 401) {
-        try {
-          const { data, error: refreshError } = await supabase.auth.refreshSession();
-          if (!refreshError && data?.session?.access_token) {
-            activeToken = data.session.access_token;
-            response = await fetch(`/api/media?id=${id}`, {
-              method: "DELETE",
-              headers: { Authorization: `Bearer ${activeToken}`, "Idempotency-Key": crypto.randomUUID() },
-            });
-          }
-        } catch {}
-      }
+      const response = await fetch(`/api/media?id=${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": crypto.randomUUID() } });
       if (!response.ok) throw new Error(t.couldNotSave);
-      if (reload) {
-        await reload(activeToken);
-      } else {
-        window.location.reload();
-      }
-    } catch (error) {
-      setMediaError(error instanceof Error ? error.message : "Could not open or delete file");
-    } finally {
+      window.location.reload();
+    } catch(error) { setMediaError(error instanceof Error?error.message:"Could not open or delete file"); } finally {
       pendingRef.current = null;
       setPendingId(null);
     }
   };
-
   return (
     <div className="memory-list">
-      {mediaError && <p role="alert" className="form-alert error">{mediaError}</p>}
+      {mediaError&&<p role="alert">{mediaError}</p>}
       {items.length ? (
-        items.map((m) => {
-          const previewUrl = previews[m.id];
-          return (
-            <div className="memory-card" key={m.id}>
-              <button
-                type="button"
-                className="memory-card-main"
-                disabled={pendingId !== null}
-                aria-busy={pendingId === m.id}
-                onClick={() => void openItem(m.id)}
-                title={t.tapOpen || "Tap to open"}
-              >
-                <div className="memory-thumb-box">
-                  {m.kind === "photo" ? (
-                    previewUrl ? (
-                      <img
-                        src={previewUrl}
-                        alt={m.title || "Memory photo"}
-                        className="memory-thumb-img"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="memory-thumb-placeholder">
-                        <Images />
-                      </div>
-                    )
-                  ) : (
-                    <div className="memory-thumb-placeholder voice">
-                      <Mic />
-                    </div>
-                  )}
-                </div>
-
-                <div className="memory-info-pane">
-                  <h4 className="memory-card-title">{m.title}</h4>
-
-                  <div className="memory-meta-tags">
-                    {m.family_member && (
-                      <span className="memory-member-tag">
-                        <Users className="meta-icon" />
-                        {m.family_member}
-                      </span>
-                    )}
-                    {(m.happened_on || m.created_at) && (
-                      <span className="memory-date-tag">
-                        <CalendarDays className="meta-icon" />
-                        {m.happened_on || new Date(m.created_at).toLocaleDateString()}
-                      </span>
-                    )}
-                  </div>
-
-                  {m.description && (
-                    <p className="memory-story-text">{m.description}</p>
-                  )}
-
-                  <span className="memory-view-link">{t.tapOpen || "Tap to open"} →</span>
-                </div>
-              </button>
-
-              <div className="memory-card-footer">
-                <label className="replace-memory-btn">
-                  <span>{m.kind === "photo" ? "Replace photo" : "Replace file"}</span>
-                  <input
-                    type="file"
-                    disabled={pendingId !== null}
-                    accept={
-                      m.kind === "photo"
-                        ? "image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
-                        : "audio/*,.mp3,.wav,.ogg,.webm,.m4a"
-                    }
-                    aria-label={`Replace ${m.title}`}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void replaceItem(m.id, file, m.kind);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="delete-memory-btn"
-                  disabled={pendingId !== null}
-                  aria-busy={pendingId === m.id}
-                  onClick={() => void deleteItem(m.id)}
-                  aria-label={`${t.deleteMemory} ${m.title}`}
-                >
-                  {pendingId === m.id ? "Working…" : t.deleteMemory}
-                </button>
-              </div>
+        items.map((m) => (
+          <div className="memory-row" key={m.id}><button disabled={pendingId !== null} aria-busy={pendingId === m.id} onClick={() => void openItem(m.id)}>
+            <span>{m.kind === "photo" ? <Images /> : <Mic />}</span>
+            <div>
+              <b>{m.title}</b>
+              <small>
+                {m.happened_on || new Date(m.created_at).toLocaleDateString()}
+                {m.family_member ? ` · ${m.family_member}` : ""}
+              </small>
+              <p>{m.description || t.tapOpen}</p>
             </div>
-          );
-        })
+          </button><label className="replace-memory">Replace file (up to 4 MB)<input type="file" disabled={pendingId!==null} accept={m.kind==="photo"?"image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif":"audio/*,.mp3,.wav,.ogg,.webm,.m4a"} aria-label={`Replace ${m.title}`} onChange={e=>{const file=e.target.files?.[0];if(file)void replaceItem(m.id,file,m.kind);e.target.value="";}} /></label><button className="delete-memory" disabled={pendingId !== null} aria-busy={pendingId === m.id} onClick={() => void deleteItem(m.id)} aria-label={`${t.deleteMemory} ${m.title}`}>{pendingId === m.id ? "Working…" : t.deleteMemory}</button></div>
+        ))
       ) : (
         <div className="empty">
           <Images />
