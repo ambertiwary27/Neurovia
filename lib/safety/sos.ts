@@ -132,7 +132,7 @@ export async function sendFast2Sms({
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 7000);
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
 
     const res = await fetch("https://www.fast2sms.com/dev/bulkV2", {
       method: "POST",
@@ -250,7 +250,7 @@ export async function dispatchSosAlert(input: SosPayloadInput): Promise<SosDispa
     try {
       const url = buildCallmebotUrl(targetPhone, message, apiKey);
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
 
       const res = await fetch(url, {
         method: "GET",

@@ -2341,6 +2341,8 @@ export default function NeuroviaApp({
         open={sosModalOpen}
         setOpen={setSosModalOpen}
         patientName={state.profile.display_name}
+        fallbackPhone={state.patientDetails?.emergency_contact_phone || state.patientDetails?.caregiver_phone || ""}
+        fallbackName={state.patientDetails?.caregiver_name || "Caretaker"}
         onSosDispatched={() => {
           void load();
         }}
@@ -4357,12 +4359,16 @@ function SosEmergencyModal({
   patientName,
   onSosDispatched,
   post,
+  fallbackPhone,
+  fallbackName,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
   patientName: string;
   onSosDispatched?: () => void;
   post: (data: Record<string, unknown>) => Promise<any>;
+  fallbackPhone?: string;
+  fallbackName?: string;
 }) {
   const [countdown, setCountdown] = useState<number>(3);
   const [status, setStatus] = useState<"countdown" | "sending" | "sent" | "error">("countdown");
@@ -4598,31 +4604,71 @@ function SosEmergencyModal({
           );
         })()}
 
-        {status === "error" && (
-          <div className="sos-error-view">
-            <div className="sos-warning-card">
-              <div className="sos-warning-icon">⚠️</div>
-              <h3>Emergency Alert Note</h3>
-              <p>{errorMsg}</p>
+        {status === "error" && (() => {
+          const isNetworkError =
+            errorMsg.toLowerCase().includes("load failed") ||
+            errorMsg.toLowerCase().includes("failed to fetch") ||
+            errorMsg.toLowerCase().includes("network");
+          const phone = (fallbackPhone || "").replace(/[^0-9]/g, "");
+          const waUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`EMERGENCY: ${patientName} needs immediate assistance!`)}` : "";
+          const telUrl = phone ? `tel:+${phone}` : "";
+
+          return (
+            <div className="sos-error-view">
+              <div className="sos-warning-card">
+                <div className="sos-warning-icon">⚠️</div>
+                <h3>Emergency Alert Note</h3>
+                <p>
+                  {isNetworkError
+                    ? "Network connection was interrupted during dispatch. Your automated SMS alert may have already been dispatched. You can tap Call or WhatsApp below to reach your caretaker immediately."
+                    : errorMsg}
+                </p>
+                {isNetworkError && (
+                  <small style={{ display: "block", marginTop: "6px", color: "var(--color-fg-muted, #64748b)" }}>
+                    Diagnostic: {errorMsg}
+                  </small>
+                )}
+              </div>
+
+              {phone && (
+                <div className="sos-action-buttons" style={{ marginTop: "12px", marginBottom: "12px" }}>
+                  {waUrl && (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="sos-action-btn wa-primary-btn"
+                    >
+                      <MessageCircle className="sos-mini-icon" /> 🟢 Send WhatsApp Message (1-Click)
+                    </a>
+                  )}
+                  {telUrl && (
+                    <a href={telUrl} className="sos-action-btn phone-btn">
+                      <Phone className="sos-mini-icon" /> Call Caretaker ({fallbackName ? `${fallbackName}: ` : ""}{phone})
+                    </a>
+                  )}
+                </div>
+              )}
+
+              <div className="sos-action-buttons">
+                <button
+                  type="button"
+                  className="sos-send-now-btn"
+                  onClick={() => void triggerDispatch()}
+                >
+                  Try Again
+                </button>
+                <button
+                  type="button"
+                  className="sos-close-btn"
+                  onClick={() => setOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
             </div>
-            <div className="sos-action-buttons">
-              <button
-                type="button"
-                className="sos-send-now-btn"
-                onClick={() => void triggerDispatch()}
-              >
-                Try Again
-              </button>
-              <button
-                type="button"
-                className="sos-close-btn"
-                onClick={() => setOpen(false)}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        )}
+          );
+        })()}
       </DialogContent>
     </Dialog>
   );
