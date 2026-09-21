@@ -137,19 +137,19 @@ export default function AuthPage() {
         );
         if (resetErr) throw resetErr;
 
-        // Transition to 6-digit code verification mode
+        // Transition to code verification mode
         setEmail(submittedEmail);
         setMode("verify");
         setMessage(
-          `A 6-digit recovery code has been sent to ${submittedEmail}. Check your inbox (or spam) and enter the code below.`
+          `A recovery code has been sent to ${submittedEmail}. Check your inbox (or spam) and enter the code below.`
         );
       }
 
-      // 4. VERIFY 6-DIGIT RECOVERY CODE
+      // 4. VERIFY RECOVERY CODE (Supports 6 to 8 digits)
       if (mode === "verify") {
         if (!submittedEmail) throw new Error("Please enter your email address.");
-        if (!submittedOtp || submittedOtp.length !== 6) {
-          throw new Error("Please enter the complete 6-digit recovery code.");
+        if (!submittedOtp || submittedOtp.length < 6 || submittedOtp.length > 8) {
+          throw new Error("Please enter the complete recovery code from your email (6 to 8 digits).");
         }
 
         // Verify OTP with type: 'recovery'
@@ -217,7 +217,7 @@ export default function AuthPage() {
     login: "Welcome back",
     signup: "Create your care space",
     forgot: "Recover your account",
-    verify: "Enter 6-digit code",
+    verify: "Enter recovery code",
     "new-password": "Choose a new password",
   };
 
@@ -297,9 +297,9 @@ export default function AuthPage() {
                   ? "Create a doctor account. Professional verification is required."
                   : "One secure account for patients and caregivers."
                 : mode === "forgot"
-                ? "We’ll send a 6-digit recovery code and secure reset link to your email."
+                ? "We’ll send a recovery code and secure reset link to your email."
                 : mode === "verify"
-                ? "Enter the 6-digit code from your email to verify your identity."
+                ? "Enter the recovery code from your email to verify your identity."
                 : "Enter your new password to finish recovering your account."}
             </p>
           </div>
@@ -342,7 +342,7 @@ export default function AuthPage() {
               </label>
             )}
 
-            {/* 6-digit code field for verify mode */}
+            {/* Code field for verify mode (supports 6 to 8 digits) */}
             {mode === "verify" && (
               <>
                 <div
@@ -359,28 +359,28 @@ export default function AuthPage() {
                 >
                   <b>📩 Two ways to reset your password:</b>
                   <p style={{ margin: "6px 0" }}>
-                    <b>Option A (Fastest):</b> Tap the blue <b>"Reset password"</b> link in your Gmail email. It will bring you directly to the new password screen!
+                    <b>Option A:</b> Enter the recovery code from your email (e.g. <b>13744803</b>) in the box below.
                   </p>
                   <p style={{ margin: "6px 0 0" }}>
-                    <b>Option B:</b> If your email displays a 6-digit recovery code, enter it below:
+                    <b>Option B:</b> Or tap the blue <b>"Reset password"</b> link in your Gmail to jump straight to creating your new password.
                   </p>
                 </div>
 
                 <label className="auth-field">
-                  <span>6-digit recovery code</span>
+                  <span>Recovery code (from email)</span>
                   <div>
                     <KeyRound />
                     <input
                       name="otp"
                       required
                       inputMode="numeric"
-                      pattern="[0-9]{6}"
-                      maxLength={6}
+                      pattern="[0-9]{6,8}"
+                      maxLength={8}
                       value={otp}
                       onChange={(e) =>
                         setOtp(e.target.value.replace(/\D/g, ""))
                       }
-                      placeholder="000000"
+                      placeholder="e.g. 13744803"
                       autoComplete="one-time-code"
                       autoFocus
                     />
@@ -476,7 +476,7 @@ export default function AuthPage() {
                 : mode === "signup"
                 ? "Create account"
                 : mode === "forgot"
-                ? "Send 6-digit recovery code"
+                ? "Send recovery code"
                 : mode === "verify"
                 ? "Verify code"
                 : "Save new password"}
@@ -567,7 +567,7 @@ export default function AuthPage() {
                   setMessage("");
                 }}
               >
-                Already have a 6-digit code? Enter code
+                Already have a recovery code? Enter code
               </button>
               <p className="auth-switch">
                 Remember your password?{" "}
@@ -612,14 +612,14 @@ export default function AuthPage() {
                         redirectTo: `${window.location.origin}/auth/callback?recovery=1`,
                       });
                     if (resetErr) setError(resetErr.message);
-                    else setMessage(`A new 6-digit code was sent to ${email}.`);
+                    else setMessage(`A new recovery code was sent to ${email}.`);
                   } finally {
                     busyRef.current = false;
                     setBusy(false);
                   }
                 }}
               >
-                {busy ? "Sending…" : "Resend 6-digit code"}
+                {busy ? "Sending…" : "Resend recovery code"}
               </button>
               <p className="auth-switch">
                 Want to try another email?{" "}
