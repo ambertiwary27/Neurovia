@@ -1,32 +1,43 @@
-const CACHE_NAME = "neurovia-pwa-v1";
-const STATIC_ASSETS = [
+const CACHE_VERSION = "neurovia-pwa-v2";
+const SHELL_CACHE = `${CACHE_VERSION}-shell`;
+const MEDIA_CACHE = `${CACHE_VERSION}-media`;
+const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
+
+const PRECACHE_ASSETS = [
   "/",
+  "/dashboard",
+  "/auth",
   "/favicon.svg",
   "/neurovia-icon-192.svg",
   "/neurovia-icon-512.svg",
   "/manifest.webmanifest",
 ];
 
-// Install: pre-cache shell assets
+// Install: Pre-cache essential app shell assets
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS).catch((err) => {
-        console.warn("Failed to pre-cache some assets during SW install:", err);
-      });
+    caches.open(SHELL_CACHE).then(async (cache) => {
+      // Use Promise.allSettled so an individual asset failure doesn't abort the entire install
+      await Promise.allSettled(
+        PRECACHE_ASSETS.map((url) =>
+          cache.add(url).catch((err) => {
+            console.warn(`[SW] Pre-cache skipped for ${url}:`, err);
+          })
+        )
+      );
     })
   );
   self.skipWaiting();
 });
 
-// Activate: prune outdated caches
+// Activate: Prune legacy caches
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
+    caches.keys().then((keys) => {
       return Promise.all(
-        cacheNames.map((name) => {
-          if (name !== CACHE_NAME) {
-            return caches.delete(name);
+        keys.map((key) => {
+          if (!key.startsWith(CACHE_VERSION)) {
+            return caches.delete(key);
           }
         })
       );
@@ -35,47 +46,114 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Fetch: stale-while-revalidate for static files, network-first for APIs
+// Fetch: Optimized offline-first routing
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
+  const req = event.request;
+  const url = new URL(req.url);
 
-  // Skip non-GET requests and browser-extension URLs
-  if (event.request.method !== "GET" || !url.protocol.startsWith("http")) {
+  // Skip non-GET requests and non-HTTP protocols
+  if (req.method !== "GET" || !url.protocol.startsWith("http")) {
     return;
   }
 
-  // API calls: Network-first with fallback to cache
-  if (url.pathname.startsWith("/api/")) {
+  // 1. Navigation requests (HTML pages: /dashboard, /, /auth)
+  if (req.mode === "navigate") {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response.ok && url.pathname.startsWith("/api/state")) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+      fetch(req)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(SHELL_CACHE).then((cache) => cache.put(req, clone));
           }
-          return response;
+          return networkResponse;
         })
-        .catch(() => {
-          return caches.match(event.request);
+        .catch(async () => {
+          // Offline fallback: Match request url, or /dashboard, or /
+          const cachedPage =
+            (await caches.match(req)) ||
+            (await caches.match("/dashboard")) ||
+            (await caches.match("/"));
+          return (
+            cachedPage ||
+            new Response(
+              "<!DOCTYPE html><html><head><title>Neurovia Offline</title></head><body><h1>Neurovia is offline</h1><p>Please check your connection or reload your saved care space.</p></body></html>",
+              { headers: { "Content-Type": "text/html" } }
+            )
+          );
         })
     );
     return;
   }
 
-  // Static files and pages: Stale-while-revalidate
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request)
+  // 2. Next.js static scripts and chunks (/_next/static/...)
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.includes("/static/")) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              const clone = networkResponse.clone();
+              caches.open(RUNTIME_CACHE).then((cache) => cache.put(req, clone));
+            }
+            return networkResponse;
+          })
+          .catch(() => caches.match(req));
+      })
+    );
+    return;
+  }
+
+  // 3. Media assets & family photos (/api/media?id=...)
+  if (url.pathname.startsWith("/api/media")) {
+    event.respondWith(
+      caches.match(req).then((cachedMedia) => {
+        const fetchPromise = fetch(req)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              const clone = networkResponse.clone();
+              caches.open(MEDIA_CACHE).then((cache) => cache.put(req, clone));
+            }
+            return networkResponse;
+          })
+          .catch(() => cachedMedia);
+
+        return cachedMedia || fetchPromise;
+      })
+    );
+    return;
+  }
+
+  // 4. State API requests (/api/state)
+  if (url.pathname.startsWith("/api/state")) {
+    event.respondWith(
+      fetch(req)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            caches.open(RUNTIME_CACHE).then((cache) => cache.put(req, clone));
           }
           return networkResponse;
         })
-        .catch(() => cachedResponse);
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
 
-      return cachedResponse || fetchPromise;
+  // 5. Default stale-while-revalidate for static files (icons, fonts, manifest)
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      const fetchPromise = fetch(req)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(SHELL_CACHE).then((cache) => cache.put(req, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => cached);
+
+      return cached || fetchPromise;
     })
   );
 });
