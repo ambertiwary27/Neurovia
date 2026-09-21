@@ -2,51 +2,628 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Brain, Eye, EyeOff, KeyRound, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  Brain,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LockKeyhole,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 type Mode = "login" | "signup" | "forgot" | "verify" | "new-password";
 
 export default function AuthPage() {
-  const [mode,setMode]=useState<Mode>("login"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[name,setName]=useState(""),[otp,setOtp]=useState(""),[show,setShow]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
-  const busyRef=useRef(false);
-  const [portal,setPortal]=useState<"care"|"doctor">("care");
-  useEffect(()=>{
-    const params=new URLSearchParams(window.location.search);
-    const doctor=params.get("portal")==="doctor";
-    const recovery=params.get("recovery")==="1";
-    // URL-dependent onboarding is synchronized once after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPortal(doctor?"doctor":"care");
-    if(params.has("error")) setError("Confirmation failed or Supabase is not configured. Request a fresh email link.");
-    if(recovery) setMode("new-password");
+  const [mode, setMode] = useState<Mode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [name, setName] = useState("");
+  const [otp, setOtp] = useState("");
+  const [show, setShow] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [portal, setPortal] = useState<"care" | "doctor">("care");
+  const busyRef = useRef(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const doctor = params.get("portal") === "doctor";
+    const recovery =
+      params.get("recovery") === "1" || params.get("type") === "recovery";
+
+    setPortal(doctor ? "doctor" : "care");
+
+    if (params.has("error")) {
+      setError("Confirmation failed or link expired. Request a fresh recovery code.");
+    }
+
+    if (recovery) {
+      setMode("new-password");
+      setMessage("Verification successful. Please enter your new password below.");
+    }
+
     try {
-      supabase.auth.getSession().then(({data})=>{if(data.session&&!recovery)window.location.replace(doctor?"/dashboard?portal=doctor":"/dashboard")});
-      const {data:{subscription}}=supabase.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")setMode("new-password")});
-      return ()=>subscription.unsubscribe();
-    } catch(error) { setError(error instanceof Error?error.message:"Authentication is not configured"); }
-  },[]);
-  const submit=async(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();if(busyRef.current)return;busyRef.current=true;setBusy(true);setError("");setMessage("");try{
-    // Read the live form values as well as React state. iOS Password AutoFill
-    // can populate inputs without firing React's onChange handler.
-    const values = new FormData(e.currentTarget);
-    const submittedEmail = String(values.get("email") || email).trim();
-    const submittedPassword = String(values.get("password") || password);
-    const submittedName = String(values.get("name") || name).trim();
-    const submittedOtp = String(values.get("otp") || otp).trim();
-    if(mode==="login"){const {error}=await supabase.auth.signInWithPassword({email:submittedEmail,password:submittedPassword});if(error)throw error;window.location.replace(portal==="doctor"?"/dashboard?portal=doctor":"/dashboard");}
-    if(mode==="signup"){const {data,error}=await supabase.auth.signUp({email:submittedEmail,password:submittedPassword,options:{data:{full_name:submittedName},emailRedirectTo:`${window.location.origin}/auth/callback${portal==="doctor"?"?portal=doctor":""}`}});if(error)throw error;if(data.session)window.location.replace(portal==="doctor"?"/dashboard?portal=doctor":"/dashboard");else setMessage("Check your email to confirm your Neurovia account.");}
-    if(mode==="forgot"){const {error}=await supabase.auth.resetPasswordForEmail(submittedEmail,{redirectTo:`${window.location.origin}/auth/callback?recovery=1`});if(error)throw error;setMessage("If that account exists, a password recovery link has been sent. Open it in this browser.");}
-    if(mode==="verify"){const {error}=await supabase.auth.verifyOtp({email:submittedEmail,token:submittedOtp,type:"email"});if(error)throw error;setMode("new-password");setMessage("Code verified. Choose a new password.");}
-    if(mode==="new-password"){const {error}=await supabase.auth.updateUser({password:submittedPassword});if(error)throw error;window.location.replace("/dashboard");}
-  }catch(err){setError(err instanceof Error?err.message:"We could not complete that request.")}finally{busyRef.current=false;setBusy(false)}};
-  const title={login:"Welcome back",signup:"Create your care space",forgot:"Recover your account",verify:"Enter your code","new-password":"Choose a new password"}[mode];
-  return <main className="auth-page"><section className="auth-story"><Link href="/" className="auth-brand"><span><Brain/></span><b>Neurovia</b></Link><div><span className="privacy-pill"><ShieldCheck/> Private by design</span><h1>Care that remembers what matters.</h1><p>Your activities, reminders and care circle stay protected behind your personal account.</p></div><small>Supportive information only — not a substitute for medical care.</small></section><section className="auth-panel"><div className="auth-box"><Link href="/" className="back-link"><ArrowLeft/> Back to home</Link><div className="portal-switch" role="tablist" aria-label="Choose sign-in portal"><button type="button" className={portal==="care"?"active":""} onClick={()=>setPortal("care")}>Patient / caregiver</button><button type="button" className={portal==="doctor"?"active":""} onClick={()=>setPortal("doctor")}>Doctor portal</button></div><div className="auth-heading"><span>{portal==="doctor"?<Brain/>:<LockKeyhole/>}</span><h2>{portal==="doctor"&&mode==="login"?"Doctor sign in":title}</h2><p>{mode==="login"?(portal==="doctor"?"Open your clinical workspace.":"Sign in with your Neurovia ID."):mode==="signup"?(portal==="doctor"?"Create a doctor account. Professional verification is required.":"One secure account for patients and caregivers."):"We’ll help you safely return to your care space."}</p></div><form onSubmit={submit}>
-    {mode==="signup"&&<label className="auth-field"><span>Your name</span><div><KeyRound/><input name="name" required value={name} onChange={e=>setName(e.target.value)} placeholder="Full name" autoComplete="name"/></div></label>}
-    {mode!=="new-password"&&<label className="auth-field"><span>Email address</span><div><Mail/><input name="email" required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></div></label>}
-    {(mode==="login"||mode==="signup"||mode==="new-password")&&<label className="auth-field"><span>{mode==="new-password"?"New password":"Password"}</span><div><LockKeyhole/><input name="password" required minLength={8} type={show?"text":"password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete={mode==="login"?"current-password":"new-password"}/><button type="button" onClick={()=>setShow(!show)} aria-label={show?"Hide password":"Show password"}>{show?<EyeOff/>:<Eye/>}</button></div></label>}
-    {mode==="verify"&&<label className="auth-field"><span>Six-digit code</span><div><KeyRound/><input name="otp" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,""))} placeholder="000000" autoComplete="one-time-code"/></div></label>}
-    {error&&<p className="auth-error" role="alert">{error}</p>}{message&&<p className="auth-message" role="status">{message}</p>}
-    <button className="primary auth-submit" disabled={busy} aria-busy={busy}>{busy?"Please wait…":mode==="login"?"Sign in":mode==="signup"?"Create account":mode==="forgot"?"Send recovery link":mode==="verify"?"Verify code":"Save new password"}</button>
-  </form>{mode==="login"&&<><button className="text-link" onClick={()=>{setMode("forgot");setError("")}}>Forgot password?</button><p className="auth-switch">New to Neurovia? <button onClick={()=>{setMode("signup");setError("")}}>Create an account</button></p></>}{mode==="signup"&&<><button className="text-link" disabled={busy||!email} aria-busy={busy} onClick={async()=>{if(busyRef.current)return;busyRef.current=true;setBusy(true);setError("");try{const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:`${window.location.origin}/auth/callback${portal==="doctor"?"?portal=doctor":""}`}});if(error)setError(error.message);else setMessage("A new confirmation email was sent.")}finally{busyRef.current=false;setBusy(false)}}}>{busy?"Sending…":"Resend confirmation email"}</button><p className="auth-switch">Already registered? <button onClick={()=>{setMode("login");setError("")}}>Sign in</button></p></>}{(mode==="forgot"||mode==="verify")&&<button className="text-link" onClick={()=>{setMode("login");setError("")}}>Return to sign in</button>}<div className="auth-trust"><ShieldCheck/><span>Your password is handled by Supabase Auth and is never stored by Neurovia.</span></div></div></section></main>
+      supabase.auth.getSession().then(({ data }) => {
+        // Only redirect to dashboard if this is NOT a password recovery flow
+        if (data.session && !recovery && mode !== "new-password") {
+          window.location.replace(
+            doctor ? "/dashboard?portal=doctor" : "/dashboard"
+          );
+        }
+      });
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event) => {
+        if (event === "PASSWORD_RECOVERY") {
+          setMode("new-password");
+          setMessage("Choose a new password for your account.");
+        }
+      });
+
+      return () => subscription.unsubscribe();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Authentication is not configured"
+      );
+    }
+  }, [mode]);
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const values = new FormData(e.currentTarget);
+      const submittedEmail = String(values.get("email") || email).trim();
+      const submittedPassword = String(values.get("password") || password);
+      const submittedConfirm = String(values.get("confirmPassword") || confirmPassword);
+      const submittedName = String(values.get("name") || name).trim();
+      const submittedOtp = String(values.get("otp") || otp).trim();
+
+      // 1. LOGIN
+      if (mode === "login") {
+        const { error: loginErr } = await supabase.auth.signInWithPassword({
+          email: submittedEmail,
+          password: submittedPassword,
+        });
+        if (loginErr) throw loginErr;
+        window.location.replace(
+          portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard"
+        );
+      }
+
+      // 2. SIGNUP
+      if (mode === "signup") {
+        const { data, error: signupErr } = await supabase.auth.signUp({
+          email: submittedEmail,
+          password: submittedPassword,
+          options: {
+            data: { full_name: submittedName },
+            emailRedirectTo: `${window.location.origin}/auth/callback${
+              portal === "doctor" ? "?portal=doctor" : ""
+            }`,
+          },
+        });
+        if (signupErr) throw signupErr;
+        if (data.session) {
+          window.location.replace(
+            portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard"
+          );
+        } else {
+          setMessage("Check your email to confirm your Neurovia account.");
+        }
+      }
+
+      // 3. FORGOT PASSWORD (Send 6-digit recovery code & link)
+      if (mode === "forgot") {
+        if (!submittedEmail) throw new Error("Please enter your email address.");
+        const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
+          submittedEmail,
+          {
+            redirectTo: `${window.location.origin}/auth/callback?recovery=1`,
+          }
+        );
+        if (resetErr) throw resetErr;
+
+        // Transition to 6-digit code verification mode
+        setEmail(submittedEmail);
+        setMode("verify");
+        setMessage(
+          `A 6-digit recovery code has been sent to ${submittedEmail}. Check your inbox (or spam) and enter the code below.`
+        );
+      }
+
+      // 4. VERIFY 6-DIGIT RECOVERY CODE
+      if (mode === "verify") {
+        if (!submittedEmail) throw new Error("Please enter your email address.");
+        if (!submittedOtp || submittedOtp.length !== 6) {
+          throw new Error("Please enter the complete 6-digit recovery code.");
+        }
+
+        // Verify OTP with type: 'recovery'
+        const { data: verifyData, error: verifyErr } =
+          await supabase.auth.verifyOtp({
+            email: submittedEmail,
+            token: submittedOtp,
+            type: "recovery",
+          });
+
+        if (verifyErr) {
+          // If type recovery failed, try fallback to signup email confirmation type
+          const { error: emailOtpErr } = await supabase.auth.verifyOtp({
+            email: submittedEmail,
+            token: submittedOtp,
+            type: "email",
+          });
+          if (emailOtpErr) throw verifyErr;
+        }
+
+        // Code verified! Move to create new password
+        setMode("new-password");
+        setOtp("");
+        setMessage(
+          "Code verified successfully! Please enter your new password below."
+        );
+      }
+
+      // 5. SET NEW PASSWORD & LOGOUT TO DESIRED DEVICE
+      if (mode === "new-password") {
+        if (submittedPassword.length < 8) {
+          throw new Error("Password must be at least 8 characters long.");
+        }
+        if (submittedConfirm && submittedPassword !== submittedConfirm) {
+          throw new Error("Passwords do not match. Please re-enter.");
+        }
+
+        const { error: updateErr } = await supabase.auth.updateUser({
+          password: submittedPassword,
+        });
+        if (updateErr) throw updateErr;
+
+        // Sign out of recovery session so the user can explicitly log in
+        // on their desired device with the new password
+        await supabase.auth.signOut().catch(() => {});
+
+        setMode("login");
+        setPassword("");
+        setConfirmPassword("");
+        setMessage(
+          "Password updated successfully! You can now sign in with your new password on any device."
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "We could not complete that request."
+      );
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const titles: Record<Mode, string> = {
+    login: "Welcome back",
+    signup: "Create your care space",
+    forgot: "Recover your account",
+    verify: "Enter 6-digit code",
+    "new-password": "Choose a new password",
+  };
+
+  return (
+    <main className="auth-page">
+      <section className="auth-story">
+        <Link href="/" className="auth-brand">
+          <span>
+            <Brain />
+          </span>
+          <b>Neurovia</b>
+        </Link>
+        <div>
+          <span className="privacy-pill">
+            <ShieldCheck /> Private by design
+          </span>
+          <h1>Care that remembers what matters.</h1>
+          <p>
+            Your activities, reminders and care circle stay protected behind
+            your personal account.
+          </p>
+        </div>
+        <small>
+          Supportive information only — not a substitute for medical care.
+        </small>
+      </section>
+
+      <section className="auth-panel">
+        <div className="auth-box">
+          <Link href="/" className="back-link">
+            <ArrowLeft /> Back to home
+          </Link>
+
+          <div
+            className="portal-switch"
+            role="tablist"
+            aria-label="Choose sign-in portal"
+          >
+            <button
+              type="button"
+              className={portal === "care" ? "active" : ""}
+              onClick={() => setPortal("care")}
+            >
+              Patient / caregiver
+            </button>
+            <button
+              type="button"
+              className={portal === "doctor" ? "active" : ""}
+              onClick={() => setPortal("doctor")}
+            >
+              Doctor portal
+            </button>
+          </div>
+
+          <div className="auth-heading">
+            <span>
+              {portal === "doctor" ? (
+                <Brain />
+              ) : mode === "new-password" ? (
+                <CheckCircle2 />
+              ) : (
+                <LockKeyhole />
+              )}
+            </span>
+            <h2>
+              {portal === "doctor" && mode === "login"
+                ? "Doctor sign in"
+                : titles[mode]}
+            </h2>
+            <p>
+              {mode === "login"
+                ? portal === "doctor"
+                  ? "Open your clinical workspace."
+                  : "Sign in with your Neurovia ID."
+                : mode === "signup"
+                ? portal === "doctor"
+                  ? "Create a doctor account. Professional verification is required."
+                  : "One secure account for patients and caregivers."
+                : mode === "forgot"
+                ? "We’ll send a 6-digit recovery code and secure reset link to your email."
+                : mode === "verify"
+                ? "Enter the 6-digit code from your email to verify your identity."
+                : "Enter your new password to finish recovering your account."}
+            </p>
+          </div>
+
+          <form onSubmit={submit}>
+            {/* Name field for signup */}
+            {mode === "signup" && (
+              <label className="auth-field">
+                <span>Your name</span>
+                <div>
+                  <KeyRound />
+                  <input
+                    name="name"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Full name"
+                    autoComplete="name"
+                  />
+                </div>
+              </label>
+            )}
+
+            {/* Email field (for login, signup, forgot, verify) */}
+            {mode !== "new-password" && (
+              <label className="auth-field">
+                <span>Email address</span>
+                <div>
+                  <Mail />
+                  <input
+                    name="email"
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                  />
+                </div>
+              </label>
+            )}
+
+            {/* 6-digit code field for verify mode */}
+            {mode === "verify" && (
+              <label className="auth-field">
+                <span>6-digit recovery code</span>
+                <div>
+                  <KeyRound />
+                  <input
+                    name="otp"
+                    required
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) =>
+                      setOtp(e.target.value.replace(/\D/g, ""))
+                    }
+                    placeholder="000000"
+                    autoComplete="one-time-code"
+                    autoFocus
+                  />
+                </div>
+              </label>
+            )}
+
+            {/* Password field (login, signup, new-password) */}
+            {(mode === "login" ||
+              mode === "signup" ||
+              mode === "new-password") && (
+              <label className="auth-field">
+                <span>
+                  {mode === "new-password" ? "New password" : "Password"}
+                </span>
+                <div>
+                  <LockKeyhole />
+                  <input
+                    name="password"
+                    required
+                    minLength={8}
+                    type={show ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 8 characters"
+                    autoComplete={
+                      mode === "login"
+                        ? "current-password"
+                        : "new-password"
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShow(!show)}
+                    aria-label={show ? "Hide password" : "Show password"}
+                  >
+                    {show ? <EyeOff /> : <Eye />}
+                  </button>
+                </div>
+              </label>
+            )}
+
+            {/* Confirm password field (new-password mode) */}
+            {mode === "new-password" && (
+              <label className="auth-field">
+                <span>Confirm new password</span>
+                <div>
+                  <LockKeyhole />
+                  <input
+                    name="confirmPassword"
+                    required
+                    minLength={8}
+                    type={showConfirm ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Repeat your new password"
+                    autoComplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirm(!showConfirm)}
+                    aria-label={
+                      showConfirm ? "Hide password" : "Show password"
+                    }
+                  >
+                    {showConfirm ? <EyeOff /> : <Eye />}
+                  </button>
+                </div>
+              </label>
+            )}
+
+            {error && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
+            {message && (
+              <p className="auth-message" role="status">
+                {message}
+              </p>
+            )}
+
+            <button
+              className="primary auth-submit"
+              disabled={busy}
+              aria-busy={busy}
+            >
+              {busy
+                ? "Please wait…"
+                : mode === "login"
+                ? "Sign in"
+                : mode === "signup"
+                ? "Create account"
+                : mode === "forgot"
+                ? "Send 6-digit recovery code"
+                : mode === "verify"
+                ? "Verify code"
+                : "Save new password"}
+            </button>
+          </form>
+
+          {/* Action Links */}
+          {mode === "login" && (
+            <>
+              <button
+                className="text-link"
+                onClick={() => {
+                  setMode("forgot");
+                  setError("");
+                  setMessage("");
+                }}
+              >
+                Forgot password?
+              </button>
+              <p className="auth-switch">
+                New to Neurovia?{" "}
+                <button
+                  onClick={() => {
+                    setMode("signup");
+                    setError("");
+                    setMessage("");
+                  }}
+                >
+                  Create an account
+                </button>
+              </p>
+            </>
+          )}
+
+          {mode === "signup" && (
+            <>
+              <button
+                className="text-link"
+                disabled={busy || !email}
+                aria-busy={busy}
+                onClick={async () => {
+                  if (busyRef.current) return;
+                  busyRef.current = true;
+                  setBusy(true);
+                  setError("");
+                  try {
+                    const { error: resendErr } = await supabase.auth.resend({
+                      type: "signup",
+                      email,
+                      options: {
+                        emailRedirectTo: `${window.location.origin}/auth/callback${
+                          portal === "doctor" ? "?portal=doctor" : ""
+                        }`,
+                      },
+                    });
+                    if (resendErr) setError(resendErr.message);
+                    else setMessage("A new confirmation email was sent.");
+                  } finally {
+                    busyRef.current = false;
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? "Sending…" : "Resend confirmation email"}
+              </button>
+              <p className="auth-switch">
+                Already registered?{" "}
+                <button
+                  onClick={() => {
+                    setMode("login");
+                    setError("");
+                    setMessage("");
+                  }}
+                >
+                  Sign in
+                </button>
+              </p>
+            </>
+          )}
+
+          {mode === "forgot" && (
+            <>
+              <button
+                className="text-link"
+                onClick={() => {
+                  setMode("verify");
+                  setError("");
+                  setMessage("");
+                }}
+              >
+                Already have a 6-digit code? Enter code
+              </button>
+              <p className="auth-switch">
+                Remember your password?{" "}
+                <button
+                  onClick={() => {
+                    setMode("login");
+                    setError("");
+                    setMessage("");
+                  }}
+                >
+                  Sign in
+                </button>
+              </p>
+            </>
+          )}
+
+          {mode === "verify" && (
+            <>
+              <button
+                className="text-link"
+                disabled={busy || !email}
+                aria-busy={busy}
+                onClick={async () => {
+                  if (busyRef.current || !email) return;
+                  busyRef.current = true;
+                  setBusy(true);
+                  setError("");
+                  try {
+                    const { error: resetErr } =
+                      await supabase.auth.resetPasswordForEmail(email, {
+                        redirectTo: `${window.location.origin}/auth/callback?recovery=1`,
+                      });
+                    if (resetErr) setError(resetErr.message);
+                    else setMessage(`A new 6-digit code was sent to ${email}.`);
+                  } finally {
+                    busyRef.current = false;
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? "Sending…" : "Resend 6-digit code"}
+              </button>
+              <p className="auth-switch">
+                Want to try another email?{" "}
+                <button
+                  onClick={() => {
+                    setMode("forgot");
+                    setError("");
+                    setMessage("");
+                  }}
+                >
+                  Back
+                </button>
+              </p>
+            </>
+          )}
+
+          {mode === "new-password" && (
+            <button
+              className="text-link"
+              onClick={() => {
+                setMode("login");
+                setError("");
+                setMessage("");
+              }}
+            >
+              Cancel & return to sign in
+            </button>
+          )}
+
+          <div className="auth-trust">
+            <ShieldCheck />
+            <span>
+              Your password is handled by Supabase Auth and is never stored by
+              Neurovia.
+            </span>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }
