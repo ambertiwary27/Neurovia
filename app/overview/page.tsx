@@ -76,6 +76,12 @@ export default function OverviewPage() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
+              href="/pricing"
+              className="text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl text-indigo-700 hover:bg-indigo-50 border border-indigo-200 transition"
+            >
+              Pricing & Plans
+            </Link>
+            <Link
               href="/auth"
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/25 transition active:scale-95"
             >
@@ -114,6 +120,13 @@ export default function OverviewPage() {
             >
               Explore Live System
               <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/pricing"
+              className="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition flex items-center gap-2 active:scale-95"
+            >
+              <Sparkles className="w-4 h-4" />
+              Care Tiers (From ₹1)
             </Link>
             <Link
               href="/auth?portal=doctor"
@@ -432,11 +445,17 @@ export default function OverviewPage() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <Link
+              href="/pricing"
+              className="px-6 py-3.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-bold shadow-md transition active:scale-95 flex items-center gap-2"
+            >
+              View Pricing (From ₹1)
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
               href="/auth"
               className="px-6 py-3.5 rounded-2xl bg-white text-slate-900 hover:bg-stone-100 text-sm font-bold shadow-md transition active:scale-95 flex items-center gap-2"
             >
               Get Started Now
-              <ArrowRight className="w-4 h-4 text-indigo-600" />
             </Link>
             <Link
               href="/"
