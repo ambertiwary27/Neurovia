@@ -57,7 +57,7 @@ function databaseCertificate() {
 }
 function database() {
   if(!process.env.DATABASE_URL) throw new Error("Database is not configured");
-  pool ??= postgres(process.env.DATABASE_URL,{prepare:false,max:3,idle_timeout:20,connect_timeout:10,ssl: {
+  pool ??= postgres(process.env.DATABASE_URL,{prepare:false,max:5,idle_timeout:300,connect_timeout:10,ssl: {
   rejectUnauthorized: true,
   ca: databaseCertificate(),
 }});
@@ -111,7 +111,12 @@ export function withRuntime(handler: (request:Request)=>Promise<Response>) {
         });
       });
       // Storage checks use the user's JWT and Storage RLS, never a service-role key.
-      await drainCleanup(user.id,client,deletions);
+      if (deletions.length > 0) {
+        await drainCleanup(user.id,client,deletions);
+      } else {
+        // Fire-and-forget background cleanup so GET responses return immediately
+        drainCleanup(user.id,client,deletions).catch(()=>{});
+      }
       response.headers.set("Cache-Control","private, no-store");
       return response;
     } catch(error) {
@@ -143,7 +148,7 @@ console.error("[Neurovia API failure]", {
 
 async function userTransaction<T>(id:string,run:(sql:postgres.TransactionSql)=>Promise<T>) {
  if(!process.env.DATABASE_URL)throw new Error("Database is not configured");
- maintenancePool ??= postgres(process.env.DATABASE_URL,{prepare:false,max:1,idle_timeout:20,connect_timeout:10,ssl: {
+ maintenancePool ??= postgres(process.env.DATABASE_URL,{prepare:false,max:5,idle_timeout:300,connect_timeout:10,ssl: {
   rejectUnauthorized: true,
   ca: databaseCertificate(),
 }});

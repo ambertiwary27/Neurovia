@@ -1788,12 +1788,26 @@ function translateClinicalRisk(text: string | null | undefined, language: string
 
 export default function NeuroviaApp({
   protectedMode = false,
+  initialToken = "",
+  initialAuthReady = false,
 }: {
   protectedMode?: boolean;
+  initialToken?: string;
+  initialAuthReady?: boolean;
 }) {
-  const [accessToken, setAccessToken] = useState(""),
-    [authReady, setAuthReady] = useState(false);
-  const [state, setState] = useState<State | null>(null),
+  const [accessToken, setAccessToken] = useState(initialToken),
+    [authReady, setAuthReady] = useState(initialAuthReady || !protectedMode);
+  const [state, setState] = useState<State | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const cached =
+        localStorage.getItem("neurovia_cached_state") ||
+        sessionStorage.getItem("neurovia_cached_state");
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  }),
     [loading, setLoading] = useState(protectedMode),
     [error, setError] = useState("");
   const loadingRef = useRef(false);
@@ -1874,6 +1888,12 @@ export default function NeuroviaApp({
         );
       const data = await r.json();
       setState(data);
+      try {
+        sessionStorage.setItem("neurovia_cached_state", JSON.stringify(data));
+        localStorage.setItem("neurovia_cached_state", JSON.stringify(data));
+      } catch {
+        // ignore
+      }
       setLanguage(data.profile.preferred_language || "en");
       const doctorPortal = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("portal") === "doctor";
       setRole(!data.profile.consent_accepted && doctorPortal ? "doctor" : data.profile.role);
@@ -1888,17 +1908,36 @@ export default function NeuroviaApp({
   useEffect(() => {
     if (!protectedMode) return;
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      const session = data.session;
-      if (session) {
-        setAccessToken(session.access_token);
-        if (protectedMode) load(session.access_token);
-      } else if (protectedMode) {
-        window.location.replace("/auth");
-      }
-      setAuthReady(true);
-    });
+
+    // If initial token was passed from server, start loading state immediately
+    if (initialToken) {
+      load(initialToken);
+    }
+
+    const authTimer = setTimeout(() => {
+      if (active) setAuthReady(true);
+    }, 1000);
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        clearTimeout(authTimer);
+        const session = data?.session;
+        if (session) {
+          setAccessToken(session.access_token);
+          if (protectedMode && !initialToken) load(session.access_token);
+        } else if (protectedMode && !initialToken) {
+          window.location.replace("/auth");
+        }
+        setAuthReady(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        clearTimeout(authTimer);
+        setAuthReady(true);
+      });
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -1908,6 +1947,7 @@ export default function NeuroviaApp({
     });
     return () => {
       active = false;
+      clearTimeout(authTimer);
       subscription.unsubscribe();
     };
   }, [protectedMode]);
@@ -1970,7 +2010,7 @@ export default function NeuroviaApp({
 
   if (!protectedMode)
     return <Landing t={t} language={language} setLanguage={setLanguage} />;
-  if (!authReady)
+  if (!authReady && !state)
     return (
       <div className="loading">
         <div className="pulse-logo">
@@ -2144,6 +2184,15 @@ export default function NeuroviaApp({
           <Brand />
         </div>
         <div className="top-actions">
+          <a
+            href="/pricing"
+            className="icon-text"
+            style={{ textDecoration: "none", color: "inherit", fontWeight: 700 }}
+            title="View care subscription plans (Normal ₹1, Lite ₹199, Pro ₹599)"
+          >
+            <Sparkles style={{ width: 15, height: 15, color: "#6366f1" }} />
+            <span>Plans</span>
+          </a>
           <span className="secure">
             <ShieldCheck /> {t.privacy}
           </span>
@@ -2517,20 +2566,35 @@ function Landing({
     <main className="landing">
       <nav>
         <Brand />
-        <label className="language">
-          <Languages />
-          <select
-            aria-label="Language"
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
+        <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+          <a
+            href="/overview"
+            style={{ fontSize: "14px", fontWeight: 600, color: "#475569", textDecoration: "none" }}
           >
-            {languages.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            Overview
+          </a>
+          <a
+            href="/pricing"
+            style={{ fontSize: "14px", fontWeight: 700, color: "#4f46e5", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "4px" }}
+          >
+            <Sparkles style={{ width: 14, height: 14 }} />
+            Plans (From ₹1)
+          </a>
+          <label className="language">
+            <Languages />
+            <select
+              aria-label="Language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+            >
+              {languages.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </nav>
       <section className="landing-grid">
         <div className="hero-copy">
@@ -2539,11 +2603,33 @@ function Landing({
           </span>
           <h1>{t.landingTitle}</h1>
           <p>{t.landingSubtitle}</p>
-          <a className="primary sign-in" href="/auth">
-            {t.signin}
-            <ChevronRight />
-          </a>
-          <a className="doctor-entry" href="/auth?portal=doctor"><Stethoscope /> Doctor portal</a>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px" }}>
+            <a className="primary sign-in" href="/auth">
+              {t.signin}
+              <ChevronRight />
+            </a>
+            <a
+              href="/pricing"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "12px 18px",
+                borderRadius: "14px",
+                background: "linear-gradient(135deg, #eff6ff, #e0e7ff)",
+                border: "1px solid #c7d2fe",
+                color: "#3730a3",
+                fontWeight: 700,
+                fontSize: "14px",
+                textDecoration: "none",
+                boxShadow: "0 2px 8px rgba(99, 102, 241, 0.08)",
+              }}
+            >
+              <Sparkles style={{ width: 16, height: 16, color: "#6366f1" }} />
+              Care Plans (From ₹1)
+            </a>
+            <a className="doctor-entry" href="/auth?portal=doctor"><Stethoscope /> Doctor portal</a>
+          </div>
           <div className="trust">
             <span>
               <Check />
@@ -4417,6 +4503,31 @@ function PatientProfileSheet({
                         setTimeout(() => URL.revokeObjectURL(url), 1000);
                       }}
                     >Download my data</button>
+                  </div>
+                  <div className="profile-privacy-card" style={{ marginTop: "14px" }}>
+                    <Sparkles />
+                    <div>
+                      <h3>Care plan & subscription</h3>
+                      <p>Active tier: <strong>Normal (₹1)</strong> · Upgrade to Lite (₹199/mo) or Pro (₹599/mo) for full AI analytics & automated GPS safety.</p>
+                    </div>
+                    <a
+                      href="/pricing"
+                      style={{
+                        padding: "8px 14px",
+                        background: "#4f46e5",
+                        color: "#fff",
+                        borderRadius: "12px",
+                        fontSize: "12px",
+                        fontWeight: "700",
+                        textDecoration: "none",
+                        whiteSpace: "nowrap",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px"
+                      }}
+                    >
+                      Manage Plan
+                    </a>
                   </div>
                 </TabsContent>
               </Tabs>

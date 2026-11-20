@@ -49,26 +49,32 @@ export default function AuthPage() {
       setMessage("Verification successful. Please enter your new password below.");
     }
 
+    let active = true;
     try {
       supabase.auth.getSession().then(({ data }) => {
+        if (!active) return;
         // Only redirect to dashboard if this is NOT a password recovery flow
-        if (data.session && !recovery && mode !== "new-password") {
-          window.location.replace(
-            doctor ? "/dashboard?portal=doctor" : "/dashboard"
-          );
+        if (data?.session && !recovery && mode !== "new-password") {
+          window.location.href = doctor ? "/dashboard?portal=doctor" : "/dashboard";
         }
+      }).catch(() => {
+        // Safe catch for storage/network restrictions
       });
 
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((event) => {
+        if (!active) return;
         if (event === "PASSWORD_RECOVERY") {
           setMode("new-password");
           setMessage("Choose a new password for your account.");
         }
       });
 
-      return () => subscription.unsubscribe();
+      return () => {
+        active = false;
+        subscription.unsubscribe();
+      };
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Authentication is not configured"
@@ -94,18 +100,50 @@ export default function AuthPage() {
 
       // 1. LOGIN
       if (mode === "login") {
-        const { error: loginErr } = await supabase.auth.signInWithPassword({
+        if (!submittedEmail) {
+          throw new Error("Please enter your email address.");
+        }
+        if (!submittedPassword) {
+          throw new Error("Please enter your password.");
+        }
+
+        setMessage("Signing you in…");
+        const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({
           email: submittedEmail,
           password: submittedPassword,
         });
-        if (loginErr) throw loginErr;
-        window.location.replace(
-          portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard"
-        );
+
+        if (loginErr) {
+          const errLower = loginErr.message.toLowerCase();
+          if (
+            errLower.includes("invalid login credentials") ||
+            errLower.includes("invalid_grant") ||
+            errLower.includes("wrong password")
+          ) {
+            throw new Error("Invalid email or password. Please check your credentials and try again.");
+          }
+          if (errLower.includes("email not confirmed")) {
+            throw new Error("Please confirm your email address. Check your inbox for the confirmation link.");
+          }
+          if (errLower.includes("failed to fetch") || errLower.includes("network")) {
+            throw new Error("Unable to connect to authentication server. Please check your internet connection.");
+          }
+          throw loginErr;
+        }
+
+        if (loginData?.session) {
+          setMessage("Signed in! Opening your care space…");
+          const destination = portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
+          window.location.href = destination;
+          return;
+        }
       }
 
       // 2. SIGNUP
       if (mode === "signup") {
+        if (!submittedEmail) throw new Error("Please enter an email address.");
+        if (submittedPassword.length < 8) throw new Error("Password must be at least 8 characters long.");
+
         const { data, error: signupErr } = await supabase.auth.signUp({
           email: submittedEmail,
           password: submittedPassword,
@@ -118,9 +156,9 @@ export default function AuthPage() {
         });
         if (signupErr) throw signupErr;
         if (data.session) {
-          window.location.replace(
-            portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard"
-          );
+          window.location.href =
+            portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
+          return;
         } else {
           setMessage("Check your email to confirm your Neurovia account.");
         }
@@ -153,7 +191,7 @@ export default function AuthPage() {
         }
 
         // Verify OTP with type: 'recovery'
-        const { data: verifyData, error: verifyErr } =
+        const { error: verifyErr } =
           await supabase.auth.verifyOtp({
             email: submittedEmail,
             token: submittedOtp,
@@ -304,14 +342,17 @@ export default function AuthPage() {
             </p>
           </div>
 
-          <form onSubmit={submit}>
+          <form onSubmit={submit} noValidate={false}>
             {/* Name field for signup */}
             {mode === "signup" && (
-              <label className="auth-field">
-                <span>Your name</span>
-                <div>
-                  <KeyRound />
+              <div className="auth-field">
+                <label htmlFor="auth-name">
+                  <span>Your name</span>
+                </label>
+                <div className="auth-input-wrapper">
+                  <KeyRound aria-hidden="true" />
                   <input
+                    id="auth-name"
                     name="name"
                     required
                     value={name}
@@ -320,16 +361,19 @@ export default function AuthPage() {
                     autoComplete="name"
                   />
                 </div>
-              </label>
+              </div>
             )}
 
             {/* Email field (for login, signup, forgot, verify) */}
             {mode !== "new-password" && (
-              <label className="auth-field">
-                <span>Email address</span>
-                <div>
-                  <Mail />
+              <div className="auth-field">
+                <label htmlFor="auth-email">
+                  <span>Email address</span>
+                </label>
+                <div className="auth-input-wrapper">
+                  <Mail aria-hidden="true" />
                   <input
+                    id="auth-email"
                     name="email"
                     required
                     type="email"
@@ -337,9 +381,12 @@ export default function AuthPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck="false"
                   />
                 </div>
-              </label>
+              </div>
             )}
 
             {/* Code field for verify mode (supports 6 to 8 digits) */}
@@ -362,15 +409,18 @@ export default function AuthPage() {
                     <b>Option A:</b> Enter the recovery code from your email (e.g. <b>13744803</b>) in the box below.
                   </p>
                   <p style={{ margin: "6px 0 0" }}>
-                    <b>Option B:</b> Or tap the blue <b>"Reset password"</b> link in your Gmail to jump straight to creating your new password.
+                    <b>Option B:</b> Or tap the blue <b>&quot;Reset password&quot;</b> link in your Gmail to jump straight to creating your new password.
                   </p>
                 </div>
 
-                <label className="auth-field">
-                  <span>Recovery code (from email)</span>
-                  <div>
-                    <KeyRound />
+                <div className="auth-field">
+                  <label htmlFor="auth-otp">
+                    <span>Recovery code (from email)</span>
+                  </label>
+                  <div className="auth-input-wrapper">
+                    <KeyRound aria-hidden="true" />
                     <input
+                      id="auth-otp"
                       name="otp"
                       required
                       inputMode="numeric"
@@ -385,7 +435,7 @@ export default function AuthPage() {
                       autoFocus
                     />
                   </div>
-                </label>
+                </div>
               </>
             )}
 
@@ -393,44 +443,68 @@ export default function AuthPage() {
             {(mode === "login" ||
               mode === "signup" ||
               mode === "new-password") && (
-              <label className="auth-field">
-                <span>
-                  {mode === "new-password" ? "New password" : "Password"}
-                </span>
-                <div>
-                  <LockKeyhole />
+              <div className="auth-field">
+                <label htmlFor="auth-password">
+                  <span>
+                    {mode === "new-password" ? "New password" : "Password"}
+                  </span>
+                </label>
+                <div className="auth-input-wrapper">
+                  <LockKeyhole aria-hidden="true" />
                   <input
+                    id="auth-password"
                     name="password"
                     required
-                    minLength={8}
+                    minLength={mode === "login" ? 1 : 8}
                     type={show ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 8 characters"
+                    placeholder={mode === "login" ? "Enter your password" : "At least 8 characters"}
                     autoComplete={
                       mode === "login"
                         ? "current-password"
                         : "new-password"
                     }
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck="false"
                   />
                   <button
                     type="button"
-                    onClick={() => setShow(!show)}
+                    className="password-toggle-btn"
+                    tabIndex={0}
+                    onMouseDown={(e) => {
+                      // Prevent stealing focus so keyboard on mobile Safari doesn't close!
+                      e.preventDefault();
+                    }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setShow((prev) => !prev);
+                    }}
                     aria-label={show ? "Hide password" : "Show password"}
+                    title={show ? "Hide password" : "Show password"}
                   >
-                    {show ? <EyeOff /> : <Eye />}
+                    {show ? (
+                      <EyeOff aria-hidden="true" className="w-5 h-5 pointer-events-none" />
+                    ) : (
+                      <Eye aria-hidden="true" className="w-5 h-5 pointer-events-none" />
+                    )}
                   </button>
                 </div>
-              </label>
+              </div>
             )}
 
             {/* Confirm password field (new-password mode) */}
             {mode === "new-password" && (
-              <label className="auth-field">
-                <span>Confirm new password</span>
-                <div>
-                  <LockKeyhole />
+              <div className="auth-field">
+                <label htmlFor="auth-confirm-password">
+                  <span>Confirm new password</span>
+                </label>
+                <div className="auth-input-wrapper">
+                  <LockKeyhole aria-hidden="true" />
                   <input
+                    id="auth-confirm-password"
                     name="confirmPassword"
                     required
                     minLength={8}
@@ -439,38 +513,91 @@ export default function AuthPage() {
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Repeat your new password"
                     autoComplete="new-password"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck="false"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowConfirm(!showConfirm)}
-                    aria-label={
-                      showConfirm ? "Hide password" : "Show password"
-                    }
+                    className="password-toggle-btn"
+                    tabIndex={0}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                    }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setShowConfirm((prev) => !prev);
+                    }}
+                    aria-label={showConfirm ? "Hide password" : "Show password"}
+                    title={showConfirm ? "Hide password" : "Show password"}
                   >
-                    {showConfirm ? <EyeOff /> : <Eye />}
+                    {showConfirm ? (
+                      <EyeOff aria-hidden="true" className="w-5 h-5 pointer-events-none" />
+                    ) : (
+                      <Eye aria-hidden="true" className="w-5 h-5 pointer-events-none" />
+                    )}
                   </button>
                 </div>
-              </label>
+              </div>
             )}
 
             {error && (
-              <p className="auth-error" role="alert">
-                {error}
-              </p>
+              <div
+                className="auth-error-box"
+                role="alert"
+                style={{
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  color: "#991b1b",
+                  borderRadius: "12px",
+                  padding: "12px 14px",
+                  margin: "12px 0",
+                  fontSize: "13px",
+                  lineHeight: "1.4",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+              >
+                <span style={{ fontSize: "16px" }}>⚠️</span>
+                <span>{error}</span>
+              </div>
             )}
+
             {message && (
-              <p className="auth-message" role="status">
-                {message}
-              </p>
+              <div
+                className="auth-message-box"
+                role="status"
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  color: "#166534",
+                  borderRadius: "12px",
+                  padding: "12px 14px",
+                  margin: "12px 0",
+                  fontSize: "13px",
+                  lineHeight: "1.4",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+              >
+                <span style={{ fontSize: "16px" }}>✓</span>
+                <span>{message}</span>
+              </div>
             )}
 
             <button
+              type="submit"
               className="primary auth-submit"
               disabled={busy}
               aria-busy={busy}
             >
               {busy
-                ? "Please wait…"
+                ? mode === "login"
+                  ? "Signing in…"
+                  : "Please wait…"
                 : mode === "login"
                 ? "Sign in"
                 : mode === "signup"
@@ -487,6 +614,7 @@ export default function AuthPage() {
           {mode === "login" && (
             <>
               <button
+                type="button"
                 className="text-link"
                 onClick={() => {
                   setMode("forgot");
@@ -499,6 +627,7 @@ export default function AuthPage() {
               <p className="auth-switch">
                 New to Neurovia?{" "}
                 <button
+                  type="button"
                   onClick={() => {
                     setMode("signup");
                     setError("");
@@ -514,6 +643,7 @@ export default function AuthPage() {
           {mode === "signup" && (
             <>
               <button
+                type="button"
                 className="text-link"
                 disabled={busy || !email}
                 aria-busy={busy}
@@ -545,6 +675,7 @@ export default function AuthPage() {
               <p className="auth-switch">
                 Already registered?{" "}
                 <button
+                  type="button"
                   onClick={() => {
                     setMode("login");
                     setError("");
@@ -560,6 +691,7 @@ export default function AuthPage() {
           {mode === "forgot" && (
             <>
               <button
+                type="button"
                 className="text-link"
                 onClick={() => {
                   setMode("verify");
@@ -572,6 +704,7 @@ export default function AuthPage() {
               <p className="auth-switch">
                 Remember your password?{" "}
                 <button
+                  type="button"
                   onClick={() => {
                     setMode("login");
                     setError("");
@@ -587,6 +720,7 @@ export default function AuthPage() {
           {mode === "verify" && (
             <>
               <button
+                type="button"
                 className="text-link"
                 style={{ fontWeight: 600, color: "#0e4547" }}
                 onClick={() => {
@@ -598,6 +732,7 @@ export default function AuthPage() {
                 🔗 Tapped the link in email? Click here to set password
               </button>
               <button
+                type="button"
                 className="text-link"
                 disabled={busy || !email}
                 aria-busy={busy}
@@ -624,6 +759,7 @@ export default function AuthPage() {
               <p className="auth-switch">
                 Want to try another email?{" "}
                 <button
+                  type="button"
                   onClick={() => {
                     setMode("forgot");
                     setError("");
@@ -638,6 +774,7 @@ export default function AuthPage() {
 
           {mode === "new-password" && (
             <button
+              type="button"
               className="text-link"
               onClick={() => {
                 setMode("login");

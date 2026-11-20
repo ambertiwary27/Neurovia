@@ -4,7 +4,17 @@ import NeuroviaApp from "../neurovia-app";
 export const dynamic = "force-dynamic";
 export default async function Dashboard() {
   const client = await serverSupabase();
-  const result = client ? await client.auth.getUser() : null;
-  if (!result?.data.user) redirect("/auth");
-  return <NeuroviaApp protectedMode />;
+  const sessionResult = client ? await client.auth.getSession() : null;
+  const session = sessionResult?.data.session;
+  if (!session) {
+    const userResult = client ? await client.auth.getUser() : null;
+    if (!userResult?.data.user) redirect("/auth");
+  }
+  return (
+    <NeuroviaApp
+      protectedMode
+      initialToken={session?.access_token || ""}
+      initialAuthReady={true}
+    />
+  );
 }

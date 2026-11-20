@@ -72,29 +72,30 @@ body {
   font-size: 16px;
   line-height: 1.5;
 }
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-button,
-a {
-  transition:
-    transform 0.08s ease,
-    background-color 0.12s ease,
-    border-color 0.12s ease,
-    box-shadow 0.12s ease;
-}
-button {
-  color: inherit;
-  touch-action: manipulation;
-}
-button:active {
-  transform: scale(0.98);
-}
-button:disabled {
-  pointer-events: none;
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  button,
+  a {
+    transition:
+      transform 0.08s ease,
+      background-color 0.12s ease,
+      border-color 0.12s ease,
+      box-shadow 0.12s ease;
+  }
+  button {
+    touch-action: manipulation;
+  }
+  button:active {
+    transform: scale(0.98);
+  }
+  button:disabled {
+    pointer-events: none;
+  }
 }
 button[aria-busy="true"] {
   position: relative;
@@ -2871,12 +2872,17 @@ html[data-mobile-device="true"] .detailed-result .big-action {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  margin: 14px 0;
 }
+.auth-field label,
 .auth-field > span {
   font-weight: 700;
   font-size: 14px;
+  cursor: pointer;
+  color: #173b3b;
 }
-.auth-field > div {
+.auth-field > div,
+.auth-input-wrapper {
   min-height: 52px;
   border: 1px solid var(--input);
   border-radius: 14px;
@@ -2885,13 +2891,17 @@ html[data-mobile-device="true"] .detailed-result .big-action {
   padding: 0 14px;
   gap: 10px;
   background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
 }
-.auth-field > div:focus-within {
+.auth-field > div:focus-within,
+.auth-input-wrapper:focus-within {
   border-color: var(--teal);
   box-shadow: 0 0 0 3px rgba(35, 135, 123, 0.11);
 }
 .auth-field svg {
   width: 19px;
+  height: 19px;
   color: #79918d;
   flex: 0 0 auto;
 }
@@ -2901,15 +2911,38 @@ html[data-mobile-device="true"] .detailed-result .big-action {
   flex: 1;
   min-width: 0;
   background: transparent;
-  font-size: 16px;
+  font-size: 16px; /* 16px prevents iOS Safari from automatically zooming in */
+  color: inherit;
+  -webkit-appearance: none;
 }
+.auth-field .password-toggle-btn,
 .auth-field div > button {
   border: 0;
   background: transparent;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  padding: 5px;
+  padding: 8px;
+  margin-right: -4px;
+  border-radius: 8px;
+  color: #79918d;
+  flex-shrink: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.auth-field .password-toggle-btn:hover,
+.auth-field div > button:hover {
+  color: #173b3b;
+  background-color: rgba(0, 0, 0, 0.05);
+}
+.auth-field .password-toggle-btn svg,
+.auth-field div > button svg {
+  pointer-events: none;
 }
 .auth-submit {
   width: 100%;

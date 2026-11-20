@@ -105,15 +105,20 @@ function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number)
 async function requireProfile() {
   const verified = context().user;
   const user = { email: verified.id, displayName: String(verified.user_metadata?.full_name || verified.email?.split("@")[0] || "Neurovia user") };
-  const now = new Date().toISOString();
-  await env.DB.prepare(
-    `INSERT INTO profiles (email,display_name,role,preferred_language,patient_code,consent_accepted,created_at,updated_at) VALUES (?,?,'patient','en',?,0,?,?) ON CONFLICT(email) DO UPDATE SET updated_at=excluded.updated_at`,
-  )
-    .bind(user.email, user.displayName, `NV-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`, now, now)
-    .run();
-  const profile = await env.DB.prepare("SELECT * FROM profiles WHERE email=?")
+  let profile = await env.DB.prepare("SELECT * FROM profiles WHERE email=?")
     .bind(user.email)
     .first<Profile>();
+  if (!profile) {
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO profiles (email,display_name,role,preferred_language,patient_code,consent_accepted,created_at,updated_at) VALUES (?,?,'patient','en',?,0,?,?) ON CONFLICT(email) DO UPDATE SET updated_at=excluded.updated_at`,
+    )
+      .bind(user.email, user.displayName, `NV-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`, now, now)
+      .run();
+    profile = await env.DB.prepare("SELECT * FROM profiles WHERE email=?")
+      .bind(user.email)
+      .first<Profile>();
+  }
   if (profile?.role === "caregiver") {
     const link = await env.DB.prepare("SELECT patient_id FROM caregiver_patient_links WHERE caregiver_id=? AND status='active' ORDER BY id DESC LIMIT 1").bind(user.email).first<{patient_id:string}>();
     profile.linked_patient_email = link?.patient_id || null;
@@ -140,55 +145,106 @@ async function handleGET(request: Request) {
       patientEmail = requestedPatient;
     }
   }
-  const doctorProfile = auth.profile.role === "doctor"
-    ? await env.DB.prepare("SELECT registration_number,hpr_id,specialty,clinic_name,city,state,phone,bio,verification_status,doctor_code,updated_at FROM doctor_profiles WHERE doctor_email=?").bind(auth.user.email).first()
-    : null;
-  const doctorPatients = auth.profile.role === "doctor"
-    ? await env.DB.prepare(`SELECT l.patient_email,l.caregiver_email,l.status,p.display_name,p.patient_code
-        FROM doctor_patient_links l JOIN profiles p ON p.email=l.patient_email
-        WHERE l.doctor_email=? AND l.status='active' ORDER BY p.display_name`).bind(auth.user.email).all()
-    : { results: [] };
-  const doctorDirectory = auth.profile.role === "caregiver"
-    ? await env.DB.prepare(`SELECT d.doctor_email,d.registration_number,d.hpr_id,d.specialty,d.clinic_name,d.city,d.state,d.bio,d.verification_status,d.doctor_code,p.display_name
-        FROM doctor_profiles d JOIN profiles p ON p.email=d.doctor_email
-        WHERE TRIM(d.registration_number)<>'' ORDER BY CASE d.verification_status WHEN 'verified' THEN 0 ELSE 1 END,p.display_name LIMIT 100`).all()
-    : { results: [] };
-  const reminderRows = patientEmail
-    ? await env.DB.prepare(
-        "SELECT * FROM reminders WHERE patient_email=? ORDER BY due_at ASC",
-      )
-        .bind(patientEmail)
-        .all()
-    : { results: [] };
-  const sessionRows = patientEmail
-    ? await env.DB.prepare(
-        "SELECT * FROM activity_sessions WHERE patient_email=? ORDER BY completed_at DESC LIMIT 500",
-      )
-        .bind(patientEmail)
-        .all()
-    : { results: [] };
-  const progressRows = patientEmail
-    ? await env.DB.prepare(
-        "SELECT activity,level,best_score,plays FROM game_progress WHERE patient_email=?",
-      )
-        .bind(patientEmail)
-        .all<{
-          activity: string;
-          level: number;
-          best_score: number;
-          plays: number;
-        }>()
-    : { results: [] };
-  const patient = patientEmail
-    ? await env.DB.prepare(
-        "SELECT display_name,patient_code,preferred_language,consent_accepted FROM profiles WHERE email=?",
-      )
-        .bind(patientEmail)
-        .first()
-    : null;
-  const rawDetails = patientEmail
-    ? await env.DB.prepare("SELECT * FROM patient_details WHERE patient_email=?").bind(patientEmail).first<Record<string, unknown>>()
-    : null;
+  const [
+    doctorProfile,
+    doctorPatients,
+    doctorDirectory,
+    notifications,
+    safetyAlerts,
+    patientData,
+  ] = await Promise.all([
+    auth.profile.role === "doctor"
+      ? env.DB.prepare("SELECT registration_number,hpr_id,specialty,clinic_name,city,state,phone,bio,verification_status,doctor_code,updated_at FROM doctor_profiles WHERE doctor_email=?").bind(auth.user.email).first()
+      : Promise.resolve(null),
+    auth.profile.role === "doctor"
+      ? env.DB.prepare(`SELECT l.patient_email,l.caregiver_email,l.status,p.display_name,p.patient_code
+          FROM doctor_patient_links l JOIN profiles p ON p.email=l.patient_email
+          WHERE l.doctor_email=? AND l.status='active' ORDER BY p.display_name`).bind(auth.user.email).all()
+      : Promise.resolve({ results: [] }),
+    auth.profile.role === "caregiver"
+      ? env.DB.prepare(`SELECT d.doctor_email,d.registration_number,d.hpr_id,d.specialty,d.clinic_name,d.city,d.state,d.bio,d.verification_status,d.doctor_code,p.display_name
+          FROM doctor_profiles d JOIN profiles p ON p.email=d.doctor_email
+          WHERE TRIM(d.registration_number)<>'' ORDER BY CASE d.verification_status WHEN 'verified' THEN 0 ELSE 1 END,p.display_name LIMIT 100`).all()
+      : Promise.resolve({ results: [] }),
+    auth.profile.role === "caregiver"
+      ? env.DB.prepare("SELECT id,kind,message,created_at,read_at FROM care_notifications WHERE caregiver_email=? ORDER BY created_at DESC LIMIT 50").bind(auth.user.email).all()
+      : Promise.resolve({ results: [] }),
+    auth.profile.role === "caregiver"
+      ? env.DB.prepare("SELECT id,kind,message,latitude,longitude,created_at,acknowledged_at FROM safety_alerts WHERE caregiver_email=? ORDER BY created_at DESC LIMIT 50").bind(auth.user.email).all()
+      : Promise.resolve({ results: [] }),
+    patientEmail
+      ? env.DB.prepare(`
+          SELECT
+            (SELECT COALESCE(json_agg(r), '[]') FROM (SELECT * FROM reminders WHERE patient_email=? ORDER BY due_at ASC) r) AS reminders,
+            (SELECT COALESCE(json_agg(s), '[]') FROM (SELECT * FROM activity_sessions WHERE patient_email=? ORDER BY completed_at DESC LIMIT 500) s) AS sessions,
+            (SELECT COALESCE(json_agg(g), '[]') FROM (SELECT activity,level,best_score,plays FROM game_progress WHERE patient_email=?) g) AS progress,
+            (SELECT row_to_json(p) FROM (SELECT display_name,patient_code,preferred_language,consent_accepted FROM profiles WHERE email=?) p) AS patient,
+            (SELECT row_to_json(d) FROM (SELECT * FROM patient_details WHERE patient_email=?) d) AS details,
+            (SELECT COALESCE(json_agg(f), '[]') FROM (SELECT id,name,relationship,notes FROM family_members WHERE patient_email=? ORDER BY id DESC) f) AS family,
+            (SELECT COALESCE(json_agg(m), '[]') FROM (SELECT id,kind,title,description,happened_on,family_member,content_type,created_at FROM memory_items WHERE patient_email=? AND kind='photo' ORDER BY COALESCE(happened_on,created_at) DESC LIMIT 24) m) AS memories,
+            (SELECT COALESCE(json_agg(a), '[]') FROM (SELECT * FROM daily_activity_logs WHERE patient_email=? ORDER BY activity_date DESC LIMIT 60) a) AS activities,
+            (SELECT row_to_json(b) FROM (SELECT * FROM patient_cognitive_baselines WHERE patient_email=?) b) AS baseline,
+            (SELECT COALESCE(json_agg(c), '[]') FROM (SELECT id,risk_score,risk_level,model_version,confidence,feature_snapshot,explanation,created_at FROM cognitive_analysis_history WHERE patient_email=? ORDER BY created_at DESC LIMIT 30) c) AS analysis,
+            (SELECT COALESCE(json_agg(cb), '[]') FROM (SELECT id,total_score,risk_level,responses,created_at FROM caregiver_burnout_assessments WHERE patient_email=? ORDER BY created_at DESC LIMIT 20) cb) AS burnout,
+            (SELECT COALESCE(json_agg(sp), '[]') FROM (SELECT id,transcript,duration_ms,words_per_minute,hesitation_count,repetition_count,filler_word_count,unique_word_ratio,avg_sentence_length,sentiment_score,created_at FROM speech_analysis_logs WHERE patient_email=? ORDER BY created_at DESC LIMIT 30) sp) AS speech,
+            (SELECT COALESCE(json_agg(ad), '[]') FROM (SELECT id,activity,decision,created_at FROM ai_decisions WHERE patient_email=? ORDER BY created_at DESC LIMIT 30) ad) AS ai_decisions,
+            (SELECT row_to_json(sz) FROM (SELECT label,center_lat,center_lng,radius_meters,enabled,patient_consent_at,updated_at FROM safety_zones WHERE patient_email=?) sz) AS safety_zone,
+            (SELECT row_to_json(pl) FROM (SELECT latitude,longitude,accuracy_meters,inside_zone,outside_streak,outside_since,recorded_at FROM patient_locations WHERE patient_email=?) pl) AS last_location,
+            (SELECT row_to_json(dl) FROM (SELECT l.doctor_email,l.status,d.registration_number,d.hpr_id,d.specialty,d.clinic_name,d.city,d.state,d.phone,d.bio,d.verification_status,d.doctor_code,p.display_name FROM doctor_patient_links l JOIN doctor_profiles d ON d.doctor_email=l.doctor_email JOIN profiles p ON p.email=l.doctor_email WHERE l.patient_email=? AND l.status='active' ORDER BY l.created_at DESC LIMIT 1) dl) AS doctor_link,
+            (SELECT COALESCE(json_agg(ap), '[]') FROM (SELECT a.*,d.display_name AS doctor_name FROM appointments a JOIN profiles d ON d.email=a.doctor_email WHERE a.patient_email=? ORDER BY a.starts_at ASC LIMIT 100) ap) AS appointments,
+            (SELECT COALESCE(json_agg(cl), '[]') FROM (SELECT l.id,l.status,l.caregiver_id,p.display_name FROM caregiver_patient_links l JOIN profiles p ON p.email=l.caregiver_id WHERE l.patient_id=? ORDER BY l.id DESC) cl) AS care_links
+        `)
+          .bind(
+            patientEmail, patientEmail, patientEmail, patientEmail, patientEmail,
+            patientEmail, patientEmail, patientEmail, patientEmail, patientEmail,
+            patientEmail, patientEmail, patientEmail, patientEmail, patientEmail,
+            patientEmail, patientEmail, auth.user.email
+          )
+          .first<{
+            reminders: Record<string, unknown>[];
+            sessions: Array<{ id: number; activity: string; score: number; level: number; duration_seconds: number; completed_at: string }>;
+            progress: Array<{ activity: string; level: number; best_score: number; plays: number }>;
+            patient: Record<string, unknown> | null;
+            details: Record<string, unknown> | null;
+            family: Record<string, unknown>[];
+            memories: Record<string, unknown>[];
+            activities: DailyActivityLog[];
+            baseline: PatientBaseline | null;
+            analysis: Record<string, unknown>[];
+            burnout: Record<string, unknown>[];
+            speech: Record<string, unknown>[];
+            ai_decisions: Array<{ id: number; activity: string; decision: string | Record<string, unknown>; created_at: string }>;
+            safety_zone: Record<string, unknown> | null;
+            last_location: Record<string, unknown> | null;
+            doctor_link: Record<string, unknown> | null;
+            appointments: Record<string, unknown>[];
+            care_links: Record<string, unknown>[];
+          }>()
+      : Promise.resolve(null),
+  ]);
+
+  const pData = patientData || {
+    reminders: [],
+    sessions: [],
+    progress: [],
+    patient: null,
+    details: null,
+    family: [],
+    memories: [],
+    activities: [],
+    baseline: null,
+    analysis: [],
+    burnout: [],
+    speech: [],
+    ai_decisions: [],
+    safety_zone: null,
+    last_location: null,
+    doctor_link: null,
+    appointments: [],
+    care_links: [],
+  };
+
+  const rawDetails = pData.details;
   const rawNotes = String(rawDetails?.caregiver_notes || "");
   const extractedKey = rawNotes.match(/\[CALLMEBOT_KEY:(.*?)\]/)?.[1] ?? "";
   const cleanedNotes = rawNotes.replace(/\[CALLMEBOT_KEY:.*?\]/g, "").trim();
@@ -201,73 +257,7 @@ async function handleGET(request: Request) {
         callmebot_api_key: String(rawDetails.callmebot_api_key || extractedKey),
       }
     : null;
-  const familyRows = patientEmail ? await env.DB.prepare("SELECT id,name,relationship,notes FROM family_members WHERE patient_email=? ORDER BY id DESC").bind(patientEmail).all() : { results: [] };
-  const memoryRows = patientEmail ? await env.DB.prepare("SELECT id,kind,title,description,happened_on,family_member,content_type,created_at FROM memory_items WHERE patient_email=? AND kind='photo' ORDER BY COALESCE(happened_on,created_at) DESC LIMIT 24").bind(patientEmail).all() : { results: [] };
-  const notifications = auth.profile.role === "caregiver"
-    ? await env.DB.prepare("SELECT id,kind,message,created_at,read_at FROM care_notifications WHERE caregiver_email=? ORDER BY created_at DESC LIMIT 50").bind(auth.user.email).all()
-    : { results: [] };
-  const doctorLink = patientEmail
-    ? await env.DB.prepare(`SELECT l.doctor_email,l.status,d.registration_number,d.hpr_id,d.specialty,d.clinic_name,d.city,d.state,d.phone,d.bio,d.verification_status,d.doctor_code,p.display_name
-        FROM doctor_patient_links l JOIN doctor_profiles d ON d.doctor_email=l.doctor_email JOIN profiles p ON p.email=l.doctor_email
-        WHERE l.patient_email=? AND l.status='active' ORDER BY l.created_at DESC LIMIT 1`).bind(patientEmail).first()
-    : null;
-  const appointments = auth.profile.role === "doctor"
-    ? await env.DB.prepare(`SELECT a.*,p.display_name AS patient_name FROM appointments a JOIN profiles p ON p.email=a.patient_email WHERE a.doctor_email=? ORDER BY a.starts_at ASC LIMIT 100`).bind(auth.user.email).all()
-    : patientEmail
-      ? await env.DB.prepare(`SELECT a.*,d.display_name AS doctor_name FROM appointments a JOIN profiles d ON d.email=a.doctor_email WHERE a.patient_email=? ORDER BY a.starts_at ASC LIMIT 100`).bind(patientEmail).all()
-      : { results: [] };
-  const safetyZone = patientEmail
-    ? await env.DB.prepare("SELECT label,center_lat,center_lng,radius_meters,enabled,patient_consent_at,updated_at FROM safety_zones WHERE patient_email=?").bind(patientEmail).first()
-    : null;
-  const lastLocation = patientEmail
-    ? await env.DB.prepare("SELECT latitude,longitude,accuracy_meters,inside_zone,outside_streak,outside_since,recorded_at FROM patient_locations WHERE patient_email=?").bind(patientEmail).first()
-    : null;
-  const safetyAlerts = auth.profile.role === "caregiver"
-    ? await env.DB.prepare("SELECT id,kind,message,latitude,longitude,created_at,acknowledged_at FROM safety_alerts WHERE caregiver_email=? ORDER BY created_at DESC LIMIT 50").bind(auth.user.email).all()
-    : { results: [] };
-  const activityLogs = patientEmail
-    ? await env.DB.prepare(
-        "SELECT * FROM daily_activity_logs WHERE patient_email=? ORDER BY activity_date DESC LIMIT 60",
-      )
-        .bind(patientEmail)
-        .all<DailyActivityLog>()
-    : { results: [] };
-  const baselineRow = patientEmail
-    ? await env.DB.prepare(
-        "SELECT * FROM patient_cognitive_baselines WHERE patient_email=?",
-      )
-        .bind(patientEmail)
-        .first<PatientBaseline>()
-    : null;
-  const analysisHistoryRows = patientEmail
-    ? await env.DB.prepare(
-        "SELECT id,risk_score,risk_level,model_version,confidence,feature_snapshot,explanation,created_at FROM cognitive_analysis_history WHERE patient_email=? ORDER BY created_at DESC LIMIT 30",
-      )
-        .bind(patientEmail)
-        .all()
-    : { results: [] };
-  const burnoutRows = patientEmail
-    ? await env.DB.prepare(
-        "SELECT id,total_score,risk_level,responses,created_at FROM caregiver_burnout_assessments WHERE patient_email=? ORDER BY created_at DESC LIMIT 20",
-      )
-        .bind(patientEmail)
-        .all()
-    : { results: [] };
-  const speechRows = patientEmail
-    ? await env.DB.prepare(
-        "SELECT id,transcript,duration_ms,words_per_minute,hesitation_count,repetition_count,filler_word_count,unique_word_ratio,avg_sentence_length,sentiment_score,created_at FROM speech_analysis_logs WHERE patient_email=? ORDER BY created_at DESC LIMIT 30",
-      )
-        .bind(patientEmail)
-        .all()
-    : { results: [] };
-  const typedSessions = sessionRows.results as Array<{
-    id: number;
-    activity: string;
-    score: number;
-    level: number;
-    duration_seconds: number;
-    completed_at: string;
-  }>;
+  const typedSessions = pData.sessions;
   const recentSessions = typedSessions.slice(0, 30);
   const scores = recentSessions.map((s) =>
     Number(s.score),
@@ -290,7 +280,7 @@ async function handleGET(request: Request) {
             ? "Developing"
             : "Building baseline";
   const gameLevels = Object.fromEntries(
-    progressRows.results.map((p: { activity: string; level: number; best_score: number; plays: number }) => [
+    pData.progress.map((p) => [
       p.activity,
       { level: p.level, bestScore: p.best_score, plays: p.plays },
     ]),
@@ -338,11 +328,40 @@ async function handleGET(request: Request) {
       completedAt: session.completed_at,
     })),
   );
+  const parsedAiDecisions = pData.ai_decisions.length
+    ? pData.ai_decisions.map((row) => {
+        let parsed: Record<string, unknown> = {};
+        if (typeof row.decision === "string") {
+          try {
+            parsed = JSON.parse(row.decision) as Record<string, unknown>;
+          } catch {
+            parsed = {};
+          }
+        } else if (row.decision && typeof row.decision === "object") {
+          parsed = row.decision as Record<string, unknown>;
+        }
+        return {
+          id: Number(row.id),
+          activity: (parsed.activity as string) || row.activity || "Activity",
+          score: typeof parsed.score === "number" ? parsed.score : Number(parsed.score) || 0,
+          playedLevel: typeof parsed.playedLevel === "number" ? parsed.playedLevel : Number(parsed.playedLevel) || 1,
+          nextLevel: typeof parsed.nextLevel === "number" ? parsed.nextLevel : Number(parsed.nextLevel) || 1,
+          delta: typeof parsed.delta === "number" ? (parsed.delta as -1 | 0 | 1 | 2) : 0,
+          confidence: typeof parsed.confidence === "number" ? parsed.confidence : Number(parsed.confidence) || 70,
+          label: ((parsed.label as string) || "steady") as "lighter" | "steady" | "harder" | "challenge",
+          title: (parsed.title as string) || "Level kept steady",
+          reason: (parsed.reason as string) || "The current level is the best fit for consistent practice.",
+          completedAt: (parsed.completedAt as string) || row.created_at || new Date().toISOString(),
+          model: (parsed.model as string) || "Neurovia-RF-v1",
+        };
+      })
+    : aiDecisions;
+
   return Response.json({
     profile: auth.profile,
-    patient,
+    patient: pData.patient,
     patientDetails: patientDetails || EMPTY_PATIENT_DETAILS,
-    reminders: reminderRows.results,
+    reminders: pData.reminders,
     sessions: recentSessions,
     gameLevels,
     cognitive: {
@@ -364,71 +383,33 @@ async function handleGET(request: Request) {
     cognitiveHistory,
     clinicalRisk,
     clinicalRiskWeekly,
-    aiDecisions: patientEmail
-      ? (
-          await env.DB.prepare(
-            "SELECT id,activity,decision,created_at FROM ai_decisions WHERE patient_email=? ORDER BY created_at DESC LIMIT 30",
-          )
-            .bind(patientEmail)
-            .all<{
-              id: number;
-              activity: string;
-              decision: string | Record<string, unknown>;
-              created_at: string;
-            }>()
-        ).results.map((row) => {
-          let parsed: Record<string, unknown> = {};
-          if (typeof row.decision === "string") {
-            try {
-              parsed = JSON.parse(row.decision) as Record<string, unknown>;
-            } catch {
-              parsed = {};
-            }
-          } else if (row.decision && typeof row.decision === "object") {
-            parsed = row.decision as Record<string, unknown>;
-          }
-          return {
-            id: Number(row.id),
-            activity: (parsed.activity as string) || row.activity || "Activity",
-            score: typeof parsed.score === "number" ? parsed.score : Number(parsed.score) || 0,
-            playedLevel: typeof parsed.playedLevel === "number" ? parsed.playedLevel : Number(parsed.playedLevel) || 1,
-            nextLevel: typeof parsed.nextLevel === "number" ? parsed.nextLevel : Number(parsed.nextLevel) || 1,
-            delta: typeof parsed.delta === "number" ? (parsed.delta as -1 | 0 | 1 | 2) : 0,
-            confidence: typeof parsed.confidence === "number" ? parsed.confidence : Number(parsed.confidence) || 70,
-            label: ((parsed.label as string) || "steady") as "lighter" | "steady" | "harder" | "challenge",
-            title: (parsed.title as string) || "Level kept steady",
-            reason: (parsed.reason as string) || "The current level is the best fit for consistent practice.",
-            completedAt: (parsed.completedAt as string) || row.created_at || new Date().toISOString(),
-            model: (parsed.model as string) || "Neurovia-RF-v1",
-          };
-        })
-      : aiDecisions,
-    careLinks: (await env.DB.prepare("SELECT l.id,l.status,l.caregiver_id,p.display_name FROM caregiver_patient_links l JOIN profiles p ON p.email=l.caregiver_id WHERE l.patient_id=? ORDER BY l.id DESC").bind(auth.user.email).all()).results,
+    aiDecisions: parsedAiDecisions,
+    careLinks: pData.care_links,
     notifications: notifications.results,
-    family: familyRows.results,
-    memories: memoryRows.results,
+    family: pData.family,
+    memories: pData.memories,
     doctorProfile,
     doctorPatients: doctorPatients.results,
     doctorDirectory: doctorDirectory.results,
-    doctorLink,
-    appointments: appointments.results,
-    safetyZone,
-    lastLocation,
+    doctorLink: pData.doctor_link,
+    appointments: pData.appointments,
+    safetyZone: pData.safety_zone,
+    lastLocation: pData.last_location,
     safetyAlerts: safetyAlerts.results,
-    dailyActivities: activityLogs.results,
-    activityTrends: calculateActivityTrends(activityLogs.results),
+    dailyActivities: pData.activities,
+    activityTrends: calculateActivityTrends(pData.activities),
     cognitiveAnalysis: patientEmail
       ? generateCognitiveAnalysis({
           patientId: patientEmail,
           gameSessions: typedSessions,
-          activityLogs: activityLogs.results,
-          baseline: baselineRow,
+          activityLogs: pData.activities,
+          baseline: pData.baseline,
         })
       : null,
-    analysisHistory: analysisHistoryRows.results,
-    baseline: baselineRow,
-    burnoutAssessments: burnoutRows.results,
-    speechAnalyses: speechRows.results,
+    analysisHistory: pData.analysis,
+    baseline: pData.baseline,
+    burnoutAssessments: pData.burnout,
+    speechAnalyses: pData.speech,
   });
 }
 
