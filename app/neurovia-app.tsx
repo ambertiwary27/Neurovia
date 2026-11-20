@@ -42,6 +42,7 @@ import {
 } from "@/lib/ml/clinical-risk";
 import {
   Activity,
+  ArrowRight,
   BarChart3,
   Bell,
   Brain,
@@ -79,6 +80,7 @@ import {
   Stethoscope,
   Volume2,
   Wifi,
+  Zap,
 } from "lucide-react";
 import {
   Dialog,
@@ -2566,19 +2568,32 @@ function Landing({
     <main className="landing">
       <nav>
         <Brand />
-        <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           <a
             href="/overview"
-            style={{ fontSize: "14px", fontWeight: 600, color: "#475569", textDecoration: "none" }}
+            style={{ fontSize: "14px", fontWeight: 600, color: "#615443", textDecoration: "none" }}
           >
             Overview
           </a>
           <a
             href="/pricing"
-            style={{ fontSize: "14px", fontWeight: 700, color: "#4f46e5", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "4px" }}
+            style={{
+              fontSize: "13px",
+              fontWeight: 700,
+              color: "#29231d",
+              background: "#efe8de",
+              padding: "7px 15px",
+              borderRadius: "100px",
+              border: "1px solid #ded5c6",
+              textDecoration: "none",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              boxShadow: "0 1px 4px rgba(41, 35, 29, 0.05)",
+            }}
           >
-            <Sparkles style={{ width: 14, height: 14 }} />
-            Plans (From ₹1)
+            <Sparkles style={{ width: 14, height: 14, color: "#857159" }} />
+            <span>Subscription (From ₹1)</span>
           </a>
           <label className="language">
             <Languages />
@@ -2613,20 +2628,19 @@ function Landing({
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "6px",
-                padding: "12px 18px",
+                gap: "8px",
+                padding: "12px 20px",
                 borderRadius: "14px",
-                background: "linear-gradient(135deg, #eff6ff, #e0e7ff)",
-                border: "1px solid #c7d2fe",
-                color: "#3730a3",
+                background: "#29231d",
+                color: "#faf8f5",
                 fontWeight: 700,
                 fontSize: "14px",
                 textDecoration: "none",
-                boxShadow: "0 2px 8px rgba(99, 102, 241, 0.08)",
+                boxShadow: "0 4px 14px rgba(41, 35, 29, 0.15)",
               }}
             >
-              <Sparkles style={{ width: 16, height: 16, color: "#6366f1" }} />
-              Care Plans (From ₹1)
+              <Sparkles style={{ width: 16, height: 16, color: "#d8c3a5" }} />
+              View Care Plans (From ₹1)
             </a>
             <a className="doctor-entry" href="/auth?portal=doctor"><Stethoscope /> Doctor portal</a>
           </div>
@@ -2657,7 +2671,361 @@ function Landing({
           </div>
         </div>
       </section>
-      <footer>
+
+      {/* Embedded Subscription & Care Plans Section Directly on Homepage */}
+      <section
+        id="subscription-plans"
+        style={{
+          maxWidth: "1140px",
+          margin: "40px auto 60px",
+          padding: "0 20px",
+          textAlign: "center",
+        }}
+      >
+        <div style={{ maxWidth: "680px", margin: "0 auto 36px" }}>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "6px 14px",
+              borderRadius: "100px",
+              background: "#efe8de",
+              border: "1px solid #ded5c6",
+              color: "#524433",
+              fontSize: "12px",
+              fontWeight: 700,
+              marginBottom: "12px",
+            }}
+          >
+            <Sparkles style={{ width: 14, height: 14, color: "#857159" }} />
+            <span>Accessible Care Subscription Tiers</span>
+          </div>
+          <h2
+            style={{
+              fontFamily: "var(--font-display, Georgia, serif)",
+              fontSize: "clamp(28px, 4vw, 42px)",
+              fontWeight: 800,
+              color: "#29231d",
+              letterSpacing: "-0.02em",
+              margin: "0 0 10px",
+              lineHeight: 1.2,
+            }}
+          >
+            Subscription Plans for Every Care Journey
+          </h2>
+          <p style={{ color: "#665846", fontSize: "15px", margin: 0, lineHeight: 1.6 }}>
+            Start with nominal ₹1 verification access or upgrade to full automated safety and clinical AI telemetry.
+          </p>
+        </div>
+
+        {/* 3 Pricing Cards Grid */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
+            gap: "24px",
+            alignItems: "stretch",
+            textAlign: "left",
+          }}
+        >
+          {/* Card 1: Normal */}
+          <div
+            style={{
+              background: "#fffdfa",
+              border: "1px solid #ded5c6",
+              borderRadius: "24px",
+              padding: "28px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              boxShadow: "0 4px 20px rgba(41, 35, 29, 0.04)",
+            }}
+          >
+            <div>
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.06em",
+                  padding: "4px 10px",
+                  borderRadius: "100px",
+                  background: "#f0ebe2",
+                  color: "#524433",
+                  border: "1px solid #ddd3c2",
+                  display: "inline-block",
+                  marginBottom: "12px",
+                }}
+              >
+                Token Access
+              </span>
+              <h3 style={{ fontFamily: "Georgia, serif", fontSize: "24px", fontWeight: 700, color: "#29231d", margin: "0 0 6px" }}>
+                Normal
+              </h3>
+              <p style={{ fontSize: "13px", color: "#665846", margin: "0 0 18px", lineHeight: 1.5 }}>
+                Essential cognitive wellness & verified basic safety.
+              </p>
+              <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
+                  <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹1</span>
+                  <span style={{ fontSize: "13px", color: "#786b59" }}>/ month</span>
+                </div>
+                <div style={{ fontSize: "11px", color: "#786b59", marginTop: "2px" }}>Token verification fee</div>
+              </div>
+              <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
+                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 3 Core Cognitive Games
+                </li>
+                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 5 Photo Memories & Cards
+                </li>
+                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 1-Tap Emergency SOS
+                </li>
+                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 1 Caregiver Contact
+                </li>
+                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> English & Hindi Languages
+                </li>
+              </ul>
+            </div>
+            <div style={{ marginTop: "28px" }}>
+              <a
+                href="/pricing"
+                style={{
+                  display: "block",
+                  textAlign: "center",
+                  padding: "12px",
+                  borderRadius: "14px",
+                  background: "#efe8de",
+                  border: "1px solid #d6cbba",
+                  color: "#29231d",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  textDecoration: "none",
+                }}
+              >
+                Get Started for ₹1
+              </a>
+            </div>
+          </div>
+
+          {/* Card 2: Lite (Featured) */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "2px solid #806c57",
+              borderRadius: "24px",
+              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              boxShadow: "0 8px 30px rgba(41, 35, 29, 0.08)",
+            }}
+          >
+            <div
+              style={{
+                background: "#332a21",
+                color: "#faf8f5",
+                padding: "8px 16px",
+                textAlign: "center",
+                fontSize: "11px",
+                fontWeight: 800,
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px",
+              }}
+            >
+              <Zap style={{ width: 14, height: 14, color: "#d8c3a5" }} />
+              Most Popular Caregiver Choice
+            </div>
+            <div style={{ padding: "24px 28px 28px", display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
+              <div>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                    padding: "4px 10px",
+                    borderRadius: "100px",
+                    background: "#ede5d8",
+                    color: "#42372a",
+                    border: "1px solid #ded4c5",
+                    display: "inline-block",
+                    marginBottom: "12px",
+                  }}
+                >
+                  Family Peace of Mind
+                </span>
+                <h3 style={{ fontFamily: "Georgia, serif", fontSize: "24px", fontWeight: 700, color: "#29231d", margin: "0 0 6px" }}>
+                  Lite
+                </h3>
+                <p style={{ fontSize: "13px", color: "#665846", margin: "0 0 18px", lineHeight: 1.5 }}>
+                  Full adaptive cognitive exercises and automated safety alerts.
+                </p>
+                <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
+                    <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹199</span>
+                    <span style={{ fontSize: "13px", color: "#786b59" }}>/ month</span>
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹1,999/yr (Save ~17%)</div>
+                </div>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> All 10+ Adaptive Cognitive Games
+                  </li>
+                  <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Unlimited Photo & Voice Vault
+                  </li>
+                  <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Live GPS + Automated SMS Boundary
+                  </li>
+                  <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Instant WhatsApp Location Sharing
+                  </li>
+                  <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 7 Regional Indian Languages
+                  </li>
+                </ul>
+              </div>
+              <div style={{ marginTop: "28px" }}>
+                <a
+                  href="/pricing"
+                  style={{
+                    display: "block",
+                    textAlign: "center",
+                    padding: "12px",
+                    borderRadius: "14px",
+                    background: "#332a21",
+                    color: "#faf8f5",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    textDecoration: "none",
+                    boxShadow: "0 2px 8px rgba(51, 42, 33, 0.2)",
+                  }}
+                >
+                  Upgrade to Lite (₹199) →
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 3: Pro */}
+          <div
+            style={{
+              background: "#faf6ee",
+              border: "2px solid #806c57",
+              borderRadius: "24px",
+              padding: "28px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              boxShadow: "0 4px 20px rgba(41, 35, 29, 0.05)",
+            }}
+          >
+            <div>
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.06em",
+                  padding: "4px 10px",
+                  borderRadius: "100px",
+                  background: "#ebdcc8",
+                  color: "#382c1e",
+                  border: "1px solid #dac7b0",
+                  display: "inline-block",
+                  marginBottom: "12px",
+                }}
+              >
+                Clinical & Telehealth
+              </span>
+              <h3 style={{ fontFamily: "Georgia, serif", fontSize: "24px", fontWeight: 700, color: "#29231d", margin: "0 0 6px" }}>
+                Pro
+              </h3>
+              <p style={{ fontSize: "13px", color: "#665846", margin: "0 0 18px", lineHeight: 1.5 }}>
+                Complete neurocognitive telemetry, doctor collaboration, and ML insights.
+              </p>
+              <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
+                  <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹599</span>
+                  <span style={{ fontSize: "13px", color: "#786b59" }}>/ month</span>
+                </div>
+                <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹5,999/yr (Save ~17%)</div>
+              </div>
+              <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
+                <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Everything in Lite plan
+                </li>
+                <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Clinical CDR Regression Engine
+                </li>
+                <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> TreeSHAP Explainable Diagnostics
+                </li>
+                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 1-Click Neurologist PDF Reports
+                </li>
+                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Doctor Portal & Video Rooms
+                </li>
+              </ul>
+            </div>
+            <div style={{ marginTop: "28px" }}>
+              <a
+                href="/pricing"
+                style={{
+                  display: "block",
+                  textAlign: "center",
+                  padding: "12px",
+                  borderRadius: "14px",
+                  background: "#1c1611",
+                  color: "#faf8f5",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  textDecoration: "none",
+                  boxShadow: "0 2px 8px rgba(28, 22, 17, 0.2)",
+                }}
+              >
+                Upgrade to Pro (₹599) →
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Callout link to full pricing */}
+        <div style={{ marginTop: "32px", textAlign: "center" }}>
+          <a
+            href="/pricing"
+            style={{
+              fontSize: "14px",
+              fontWeight: 700,
+              color: "#5c4e3f",
+              textDecoration: "underline",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <span>Compare full feature breakdown table & FAQs on the Dedicated Pricing Page</span>
+            <ArrowRight style={{ width: 16, height: 16 }} />
+          </a>
+        </div>
+      </section>
+      <footer style={{ borderTop: "1px solid #e5dfd4", padding: "24px 20px", textAlign: "center", fontSize: "13px", color: "#786b59" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "20px", marginBottom: "12px", fontWeight: 600 }}>
+          <a href="/pricing" style={{ color: "#29231d", textDecoration: "none" }}>Subscription Plans</a>
+          <a href="/overview" style={{ color: "#615443", textDecoration: "none" }}>Project Overview</a>
+          <a href="/auth" style={{ color: "#615443", textDecoration: "none" }}>Sign In</a>
+          <a href="/auth?portal=doctor" style={{ color: "#615443", textDecoration: "none" }}>Doctor Portal</a>
+        </div>
         <span>Neurovia</span>
         <p>{t.footerDisclaimer}</p>
         <span>{t.northeast}</span>
