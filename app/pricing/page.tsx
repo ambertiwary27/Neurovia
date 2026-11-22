@@ -32,6 +32,7 @@ export default function PricingPage() {
   const [interval, setInterval] = useState<BillingInterval>("monthly");
   const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
   const [razorpayLoaded, setRazorpayLoaded] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [activeSubscription, setActiveSubscription] = useState<{
     tier: PlanTier;
     interval: BillingInterval;
@@ -47,15 +48,47 @@ export default function PricingPage() {
 
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  // Load active subscription from localStorage if present
+  // Fetch verified active subscription status from the server
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("neurovia_subscription");
-      if (saved) {
-        setActiveSubscription(JSON.parse(saved));
+    async function loadServerSubscription() {
+      try {
+        const res = await fetch("/api/subscription/status");
+        if (res.ok) {
+          const data = await res.json();
+          setIsAuthenticated(true);
+          if (data.subscription) {
+            setActiveSubscription({
+              tier: data.subscription.tier,
+              interval: data.subscription.interval,
+              expiresAt: data.subscription.expiresAt,
+            });
+          }
+        } else if (res.status === 401) {
+          setIsAuthenticated(false);
+        }
+      } catch {
+        // network error
       }
-    } catch {
-      // ignore
+    }
+
+    loadServerSubscription();
+
+    // Proactively clean up any stale service workers or caches on pricing page
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          for (const reg of registrations) {
+            reg.unregister();
+          }
+        });
+        if ("caches" in window) {
+          caches.keys().then((keys) => {
+            for (const key of keys) {
+              caches.delete(key);
+            }
+          });
+        }
+      }
     }
   }, []);
 
@@ -78,12 +111,23 @@ export default function PricingPage() {
     setLoadingPlan(planId);
     setSuccessNotice(null);
 
+    // If user is explicitly known to be unauthenticated, redirect to auth
+    if (isAuthenticated === false) {
+      window.location.href = "/auth?next=/pricing";
+      return;
+    }
+
     try {
       const res = await fetch("/api/subscription/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ planId, interval }),
       });
+
+      if (res.status === 401) {
+        window.location.href = "/auth?next=/pricing";
+        return;
+      }
 
       if (!res.ok) {
         const err = await res.json();
@@ -94,7 +138,7 @@ export default function PricingPage() {
 
       const orderData = await res.json();
 
-      // If simulated sandbox mode (no live Razorpay keys set in .env)
+      // If simulated sandbox mode in development
       if (orderData.isSimulated || !window.Razorpay) {
         setSimulatedModal({
           orderId: orderData.orderId,
@@ -170,6 +214,11 @@ export default function PricingPage() {
         body: JSON.stringify(payload),
       });
 
+      if (res.status === 401) {
+        window.location.href = "/auth?next=/pricing";
+        return;
+      }
+
       const data = await res.json();
       if (data.verified) {
         const subData = {
@@ -178,7 +227,6 @@ export default function PricingPage() {
           expiresAt: data.expiresAt,
         };
         setActiveSubscription(subData);
-        localStorage.setItem("neurovia_subscription", JSON.stringify(subData));
         setSuccessNotice(
           `🎉 Successfully activated ${PRICING_PLANS[payload.planId as PlanTier].name} plan!`
         );
@@ -404,7 +452,7 @@ export default function PricingPage() {
                   </div>
                   <div className="text-[11px] text-[#5c4e3f] font-medium mt-1">
                     {interval === "yearly"
-                      ? "Effective ₹166/month (2 Months Free)"
+                      ? "₹4 billed yearly (Save ~83%)"
                       : "Billed monthly"}
                   </div>
                 </div>
@@ -477,7 +525,7 @@ export default function PricingPage() {
                 </div>
                 <div className="text-[11px] text-[#5c4e3f] font-medium mt-1">
                   {interval === "yearly"
-                    ? "Effective ₹499/month (2 Months Free)"
+                    ? "₹6 billed yearly (Save ~83%)"
                     : "Billed monthly"}
                 </div>
               </div>

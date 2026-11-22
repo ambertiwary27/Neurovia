@@ -1,4 +1,19 @@
 import { env, context, withRuntime } from "@/lib/server/runtime";
+import {
+  validateStrict,
+  profileUpdateSchema,
+  linkRequestSchema,
+  careLinkResponseSchema,
+  doctorProfileUpdateSchema,
+  doctorConnectSchema,
+  appointmentAddSchema,
+  appointmentStatusSchema,
+  safetyZoneUpdateSchema,
+  locationUpdateSchema,
+  sosTriggerSchema,
+  reminderAddSchema,
+  sessionAddSchema,
+} from "@/lib/validation";
 import { predictDifficulty } from "../../../lib/ml/adaptive-difficulty";
 import { recommendGame } from "../../../lib/ml/recommendation";
 import { buildCognitiveSeries } from "../../../lib/ml/time-series";
@@ -417,17 +432,32 @@ async function handlePOST(request: Request) {
   const auth = await requireProfile();
   if (!auth)
     return Response.json({ error: "Sign in required" }, { status: 401 });
-  const body = (await request.json()) as Record<string, unknown>;
-  const action = String(body.action || "");
+  const rawBody = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    return Response.json({ error: "Invalid JSON object payload" }, { status: 400 });
+  }
+  const body = rawBody;
+  const action = String(body.action || "").trim();
+  if (!action) {
+    return Response.json({ error: "Action field is required" }, { status: 400 });
+  }
+
   const now = new Date().toISOString();
   if (action === "profile") {
-    const role = body.role === "caregiver" ? "caregiver" : body.role === "doctor" ? "doctor" : "patient";
-    if(auth.profile.consent_accepted && role !== auth.profile.role) return Response.json({error:"Role cannot be changed after onboarding"},{status:403});
-    const language = ["en", "hi", "as", "bn", "kha", "mni", "nag"].includes(
-      String(body.language),
-    )
-      ? String(body.language)
-      : "en";
+    const role = String(body.role || "");
+    if (!["caregiver", "doctor", "patient"].includes(role)) {
+      return Response.json({ error: "Role must be 'patient', 'caregiver', or 'doctor'" }, { status: 400 });
+    }
+    if (auth.profile.consent_accepted && role !== auth.profile.role) {
+      return Response.json({ error: "Role cannot be changed after onboarding" }, { status: 403 });
+    }
+    const language = String(body.language || "en");
+    if (!["en", "hi", "as", "bn", "kha", "mni", "nag"].includes(language)) {
+      return Response.json({ error: "Unsupported language: must be en, hi, as, bn, kha, mni, or nag" }, { status: 400 });
+    }
+    if (body.consent !== undefined && typeof body.consent !== "boolean") {
+      return Response.json({ error: "Consent must be a boolean" }, { status: 400 });
+    }
     await env.DB.prepare(
       "UPDATE profiles SET role=?,preferred_language=?,consent_accepted=?,updated_at=? WHERE email=?",
     )
@@ -445,36 +475,56 @@ async function handlePOST(request: Request) {
         { error: "Caregiver role required" },
         { status: 403 },
       );
-    await env.DB.prepare("SELECT neurovia_private.request_care_link(?)").bind(String(body.code || "").trim().toUpperCase()).first();
+    const code = String(body.code || "").trim().toUpperCase();
+    if (!code || !/^[A-Z0-9-]{4,20}$/.test(code)) {
+      return Response.json({ error: "Invalid patient code format (must be 4-20 alphanumeric characters or hyphens)" }, { status: 400 });
+    }
+    await env.DB.prepare("SELECT neurovia_private.request_care_link(?)").bind(code).first();
     return Response.json({ ok: true, message: "Request sent. The patient must approve it before records are shared." });
   }
   if (action === "care-link:respond") {
-    await env.DB.prepare("SELECT neurovia_private.respond_care_link(?,?)").bind(Number(body.id), body.approve === true).first();
+    const id = Number(body.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return Response.json({ error: "Link ID must be a positive integer" }, { status: 400 });
+    }
+    if (typeof body.approve !== "boolean") {
+      return Response.json({ error: "Approve flag must be a boolean" }, { status: 400 });
+    }
+    await env.DB.prepare("SELECT neurovia_private.respond_care_link(?,?)").bind(id, body.approve === true).first();
     return Response.json({ok:true});
   }
   if (action === "care-link:revoke") {
-    await env.DB.prepare("SELECT neurovia_private.revoke_care_link(?)").bind(Number(body.id)).first();
+    const id = Number(body.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return Response.json({ error: "Link ID must be a positive integer" }, { status: 400 });
+    }
+    await env.DB.prepare("SELECT neurovia_private.revoke_care_link(?)").bind(id).first();
     return Response.json({ok:true});
   }
   if (action === "doctor-profile:update") {
     if (auth.profile.role !== "doctor") return Response.json({ error: "Doctor role required" }, { status: 403 });
+    const regNum = typeof body.registrationNumber === "string" ? body.registrationNumber.trim() : "";
+    if (!regNum || regNum.length < 2 || regNum.length > 60) {
+      return Response.json({ error: "Medical registration number is required (2-60 characters)" }, { status: 400 });
+    }
     const value = (key: string, limit = 160) => String(body[key] || "").trim().slice(0, limit);
-    const registrationNumber = value("registrationNumber", 60);
     const hprId = value("hprId", 80);
-    if (!registrationNumber) return Response.json({ error: "Medical registration number is required" }, { status: 400 });
     await env.DB.prepare(`INSERT INTO doctor_profiles
       (doctor_email,registration_number,hpr_id,specialty,clinic_name,city,state,phone,bio,verification_status,doctor_code,updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,'pending',?,?)
       ON CONFLICT(doctor_email) DO UPDATE SET registration_number=excluded.registration_number,hpr_id=excluded.hpr_id,
       specialty=excluded.specialty,clinic_name=excluded.clinic_name,city=excluded.city,state=excluded.state,
       phone=excluded.phone,bio=excluded.bio,verification_status='pending',updated_at=excluded.updated_at`)
-      .bind(auth.user.email, registrationNumber, hprId, value("specialty") || "General medicine", value("clinicName"), value("city", 80), value("state", 80), value("phone", 30), value("bio", 600), doctorCodeFor(auth.user.email), now).run();
+      .bind(auth.user.email, regNum, hprId, value("specialty") || "General medicine", value("clinicName"), value("city", 80), value("state", 80), value("phone", 30), value("bio", 600), doctorCodeFor(auth.user.email), now).run();
     return Response.json({ ok: true });
   }
   if (action === "doctor:connect") {
     if (auth.profile.role !== "caregiver" || !auth.profile.linked_patient_email)
       return Response.json({ error: "Connect a patient before selecting a doctor" }, { status: 403 });
     const doctorCode = String(body.code || "").trim().toUpperCase();
+    if (!doctorCode || !/^[A-Z0-9-]{4,20}$/.test(doctorCode)) {
+      return Response.json({ error: "Invalid doctor code format" }, { status: 400 });
+    }
     const doctor = await env.DB.prepare(`SELECT d.doctor_email,d.verification_status,p.display_name
       FROM doctor_profiles d JOIN profiles p ON p.email=d.doctor_email WHERE d.doctor_code=?`).bind(doctorCode).first<{doctor_email:string;verification_status:string;display_name:string}>();
     if (!doctor) return Response.json({ error: "Doctor code not found" }, { status: 404 });
@@ -494,8 +544,14 @@ async function handlePOST(request: Request) {
       return Response.json({ error: "This doctor is not connected to the patient" }, { status: 403 });
     const startsAt = String(body.startsAt || "");
     if (!startsAt || Number.isNaN(new Date(startsAt).getTime())) return Response.json({ error: "Choose a valid appointment date and time" }, { status: 400 });
-    const duration = Math.max(10, Math.min(120, Math.round(Number(body.durationMinutes) || 30)));
-    const mode = ["video", "voice", "in-person"].includes(String(body.mode)) ? String(body.mode) : "video";
+    const duration = Number(body.durationMinutes ?? 30);
+    if (!Number.isFinite(duration) || duration < 10 || duration > 180) {
+      return Response.json({ error: "Duration must be between 10 and 180 minutes" }, { status: 400 });
+    }
+    const mode = String(body.mode || "video");
+    if (!["video", "voice", "in-person"].includes(mode)) {
+      return Response.json({ error: "Mode must be 'video', 'voice', or 'in-person'" }, { status: 400 });
+    }
     const room = `neurovia-${crypto.randomUUID().replaceAll("-", "")}`;
     await env.DB.prepare(`INSERT INTO appointments (doctor_email,patient_email,caregiver_email,starts_at,duration_minutes,mode,status,reason,meeting_room,created_by,created_at,updated_at)
       VALUES (?,?,?,?,?,?,'scheduled',?,?,?,?,?)`).bind(doctorEmail, appointmentPatient, link.caregiver_email, startsAt, duration, mode, String(body.reason || "").trim().slice(0, 300), room, auth.user.email, now, now).run();
@@ -503,7 +559,13 @@ async function handlePOST(request: Request) {
   }
   if (action === "appointment:status") {
     const id = Number(body.id);
-    const status = ["scheduled", "completed", "cancelled"].includes(String(body.status)) ? String(body.status) : "scheduled";
+    if (!Number.isInteger(id) || id <= 0) {
+      return Response.json({ error: "Invalid appointment id" }, { status: 400 });
+    }
+    const status = String(body.status || "");
+    if (!["scheduled", "completed", "cancelled"].includes(status)) {
+      return Response.json({ error: "Status must be 'scheduled', 'completed', or 'cancelled'" }, { status: 400 });
+    }
     const row = await env.DB.prepare("SELECT doctor_email,caregiver_email,patient_email FROM appointments WHERE id=?").bind(id).first<{doctor_email:string;caregiver_email:string;patient_email:string}>();
     if (!row || ![row.doctor_email,row.caregiver_email,row.patient_email].includes(auth.user.email)) return Response.json({ error: "Appointment not found" }, { status: 404 });
     await env.DB.prepare("UPDATE appointments SET status=?,updated_at=? WHERE id=?").bind(status, now, id).run();
@@ -620,7 +682,7 @@ async function handlePOST(request: Request) {
       caregiverName: details.caregiver_name,
       caregiverPhone: details.caregiver_phone,
       emergencyPhone: details.emergency_contact_phone,
-      fast2smsApiKey: process.env.FAST2SMS_API_KEY || "4XFAWLNuqo9nVGyRZOQd2w1KUiz0EDjMScrPbgYvJeB6px3IHT9wFSfXxWhLkbR1K4qeZdVJI3CzcDBE",
+      fast2smsApiKey: process.env.FAST2SMS_API_KEY,
       callmebotApiKey: details.callmebot_api_key,
       emergencyInstructions: details.emergency_instructions,
       latitude: lat,
@@ -896,8 +958,15 @@ async function handlePOST(request: Request) {
         { error: "Only patients can complete activities" },
         { status: 403 },
       );
-    const activity = String(body.activity || "Memory Match").slice(0, 80),
-      score = Math.max(0, Math.min(100, Math.round(Number(body.score) || 0)));
+    const scoreVal = Number(body.score);
+    if (!Number.isFinite(scoreVal) || scoreVal < 0 || scoreVal > 100) {
+      return Response.json({ error: "Score must be a valid number between 0 and 100" }, { status: 400 });
+    }
+    const score = Math.round(scoreVal);
+    const activity = String(body.activity || "").trim();
+    if (!activity || activity.length > 80) {
+      return Response.json({ error: "Activity name is required (1-80 characters)" }, { status: 400 });
+    }
     const current = await env.DB.prepare(
       "SELECT level,best_score,plays FROM game_progress WHERE patient_email=? AND activity=?",
     )

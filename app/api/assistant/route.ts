@@ -1,4 +1,5 @@
 import { env, context, withRuntime } from "@/lib/server/runtime";
+import { assistantInputSchema, validateStrict } from "@/lib/validation";
 import {
   directMemoryAnswer,
   retrieveMemories,
@@ -62,10 +63,21 @@ function privateAnswer(question: string, language: string, context: string) {
 async function handlePOST(request: Request) {
   const auth = await identity();
   if (!auth?.patientEmail) return Response.json({ error: "Sign in or connect a patient" }, { status: 401 });
-  const body = (await request.json()) as { question?: unknown; language?: unknown };
-  const question = String(body.question || "").trim().slice(0, 800);
-  const language = ["en", "hi", "as", "bn", "mni"].includes(String(body.language)) ? String(body.language) : "en";
-  if (!question) return Response.json({ error: "Ask a question first" }, { status: 400 });
+
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON payload" }, { status: 400 });
+  }
+
+  const validation = validateStrict(assistantInputSchema, rawBody);
+  if (!validation.success) {
+    return Response.json({ error: validation.error, validationErrors: validation.errors }, { status: 400 });
+  }
+
+  const question = validation.data.question;
+  const language = validation.data.language || "en";
 
   const [familyRows, memoryRows, patientDetails] = await Promise.all([
     auth.runtime.DB.prepare(

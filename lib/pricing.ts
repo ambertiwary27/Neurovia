@@ -1,4 +1,5 @@
 export type PlanTier = "normal" | "lite" | "pro";
+export type ActiveTier = "none" | PlanTier;
 export type BillingInterval = "monthly" | "yearly";
 
 export interface PlanFeature {
@@ -65,8 +66,8 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
     name: "Lite",
     badge: "Family Peace of Mind",
     tagline: "Full adaptive cognitive exercises and automated safety alerts.",
-    monthlyPrice: 199,   // ₹199 / month
-    yearlyPrice: 1999,   // ₹1,999 / year (Save 17%)
+    monthlyPrice: 2,     // ₹2 / month
+    yearlyPrice: 4,      // ₹4 / year (Save 33%)
     popular: true,
     features: [
       { text: "All 10+ Adaptive Cognitive Games with AI Difficulty Progression", included: true, highlight: true },
@@ -96,8 +97,8 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
     name: "Pro",
     badge: "Clinical & Telehealth",
     tagline: "Complete neurocognitive telemetry, doctor collaboration, and ML insights.",
-    monthlyPrice: 599,   // ₹599 / month
-    yearlyPrice: 5999,   // ₹5,999 / year (Save 17%)
+    monthlyPrice: 3,     // ₹3 / month
+    yearlyPrice: 6,      // ₹6 / year (Save 33%)
     features: [
       { text: "Everything included in the Lite plan", included: true, highlight: true },
       { text: "Clinical CDR Risk Engine with Longitudinal Regression Slopes", included: true, highlight: true },
@@ -123,9 +124,182 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
   },
 };
 
+export const CORE_GAMES: readonly string[] = [
+  "Color Recall",
+  "Word Scramble",
+  "Pattern Recall",
+];
+
+export type FeatureKey =
+  | "game_core"          // 3 core games: Color Recall, Word Scramble, Pattern Recall
+  | "game_advanced"      // 10+ advanced adaptive games
+  | "reminders_basic"    // Daily routine & baseline reminders
+  | "memories_basic"     // up to 5 biographical memories
+  | "memories_unlimited" // unlimited audio stories & memory vault
+  | "sos_manual"         // 1-tap manual emergency SOS
+  | "geofence_sms"       // live GPS boundary & auto Fast2SMS
+  | "ai_voice_assistant" // voice navigation & spoken prompts
+  | "languages_regional" // regional Indian languages
+  | "caregiver_multi"    // multi-caregiver link
+  | "clinical_cdr"       // Clinical CDR Risk Engine & Longitudinal Regression
+  | "treeshap"           // TreeSHAP Explainable AI diagnostic attribution
+  | "clinical_pdf"       // 1-Click Clinical PDF export for neurologists
+  | "doctor_portal"      // Doctor Telehealth integration & rooms
+  | "burnout_checkin";   // Zarit Caregiver Burnout Scale assessment
+
+export interface FeatureAccessResult {
+  allowed: boolean;
+  requiredTier: PlanTier;
+  featureTitle: string;
+  planName: string;
+  price: number;
+}
+
+export function canAccessFeature(feature: FeatureKey, currentTier: ActiveTier): FeatureAccessResult {
+  const meta: Record<FeatureKey, { requiredTier: PlanTier; title: string }> = {
+    game_core: { requiredTier: "normal", title: "Core Cognitive Games" },
+    game_advanced: { requiredTier: "lite", title: "Full Adaptive Cognitive Games Library" },
+    reminders_basic: { requiredTier: "normal", title: "Care Plan Reminders & Routines" },
+    memories_basic: { requiredTier: "normal", title: "Life Story Memory Vault (Up to 5 Moments)" },
+    memories_unlimited: { requiredTier: "lite", title: "Unlimited Autobiographical Memory Vault & Audio Stories" },
+    sos_manual: { requiredTier: "normal", title: "1-Tap Emergency SOS Alert" },
+    geofence_sms: { requiredTier: "lite", title: "Continuous GPS Geofencing & Automated SMS" },
+    ai_voice_assistant: { requiredTier: "lite", title: "Voice-First AI Assistant Navigation" },
+    languages_regional: { requiredTier: "lite", title: "7 Regional Indian Languages" },
+    caregiver_multi: { requiredTier: "lite", title: "Multi-Caregiver Family Sync" },
+    clinical_cdr: { requiredTier: "pro", title: "Clinical CDR Risk Engine & Longitudinal Analytics" },
+    treeshap: { requiredTier: "pro", title: "TreeSHAP Explainable AI Diagnostics" },
+    clinical_pdf: { requiredTier: "pro", title: "1-Click Downloadable Clinical PDF Reports" },
+    doctor_portal: { requiredTier: "pro", title: "Doctor Telehealth Portal & Consultations" },
+    burnout_checkin: { requiredTier: "pro", title: "Zarit Caregiver Burnout Scale Tracking" },
+  };
+
+  const item = meta[feature];
+  const requiredTier = item.requiredTier;
+  const plan = PRICING_PLANS[requiredTier];
+
+  if (currentTier === "none") {
+    return {
+      allowed: false,
+      requiredTier,
+      featureTitle: item.title,
+      planName: plan.name,
+      price: plan.monthlyPrice,
+    };
+  }
+
+  if (currentTier === "pro") {
+    return {
+      allowed: true,
+      requiredTier,
+      featureTitle: item.title,
+      planName: plan.name,
+      price: plan.monthlyPrice,
+    };
+  }
+
+  if (currentTier === "lite") {
+    const isProOnly = requiredTier === "pro";
+    return {
+      allowed: !isProOnly,
+      requiredTier,
+      featureTitle: item.title,
+      planName: plan.name,
+      price: plan.monthlyPrice,
+    };
+  }
+
+  if (currentTier === "normal") {
+    const isNormal = requiredTier === "normal";
+    return {
+      allowed: isNormal,
+      requiredTier,
+      featureTitle: item.title,
+      planName: plan.name,
+      price: plan.monthlyPrice,
+    };
+  }
+
+  return {
+    allowed: false,
+    requiredTier,
+    featureTitle: item.title,
+    planName: plan.name,
+    price: plan.monthlyPrice,
+  };
+}
+
+export function isGameAllowed(gameName: string, tier: ActiveTier): FeatureAccessResult {
+  const isCore = CORE_GAMES.some((c) => c.toLowerCase() === gameName.trim().toLowerCase());
+  const feature: FeatureKey = isCore ? "game_core" : "game_advanced";
+  return canAccessFeature(feature, tier);
+}
+
+export interface UserSubscription {
+  tier: PlanTier;
+  interval: BillingInterval;
+  expiresAt: string;
+}
+
+export const SUBSCRIPTION_STORAGE_KEY = "neurovia_subscription";
+
+export function getStoredSubscription(): UserSubscription | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(SUBSCRIPTION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as UserSubscription;
+    if (!parsed || !parsed.tier || !PRICING_PLANS[parsed.tier]) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function getStoredActiveTier(): ActiveTier {
+  const sub = getStoredSubscription();
+  return sub ? sub.tier : "none";
+}
+
+export function saveStoredSubscription(sub: UserSubscription): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(SUBSCRIPTION_STORAGE_KEY, JSON.stringify(sub));
+}
+
+export function clearStoredSubscription(): void {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(SUBSCRIPTION_STORAGE_KEY);
+}
+
 export function getPrice(planId: PlanTier, interval: BillingInterval): number {
   const plan = PRICING_PLANS[planId];
   return interval === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
+}
+
+export function getPlanFeatures(tier: ActiveTier) {
+  if (tier === "none") {
+    return {
+      maxMemories: 0,
+      maxCaregiverAccounts: 0,
+      geofenceAlerts: false,
+      smsAlerts: false,
+      doctorPortal: false,
+      clinicalRiskEngine: false,
+      clinicalPdfReports: false,
+      explainableAI: false,
+    };
+  }
+  const plan = PRICING_PLANS[tier];
+  return {
+    maxMemories: plan.limits.memoryLimit === "unlimited" ? Infinity : plan.limits.memoryLimit,
+    maxCaregiverAccounts: plan.limits.caregiversAllowed === 999 || plan.limits.caregiversAllowed > 10 ? Infinity : plan.limits.caregiversAllowed,
+    geofenceAlerts: plan.limits.geofenceAlerts,
+    smsAlerts: plan.limits.smsAlerts,
+    doctorPortal: plan.limits.doctorPortal,
+    clinicalRiskEngine: tier === "pro",
+    clinicalPdfReports: plan.limits.clinicalPdfReports,
+    explainableAI: plan.limits.treeShapExplainability,
+  };
 }
 
 export function formatINR(amount: number): string {

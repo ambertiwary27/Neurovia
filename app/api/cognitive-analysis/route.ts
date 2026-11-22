@@ -8,6 +8,17 @@ async function handleGET(request: Request) {
   const url = new URL(request.url);
   const requestedPatient = url.searchParams.get("patientEmail");
 
+  if (requestedPatient !== null) {
+    if (
+      typeof requestedPatient !== "string" ||
+      requestedPatient.length < 3 ||
+      requestedPatient.length > 255 ||
+      !/^[a-zA-Z0-9@._+-]{3,255}$/.test(requestedPatient)
+    ) {
+      return Response.json({ error: "Invalid patientEmail parameter format" }, { status: 400 });
+    }
+  }
+
   // Check user role
   const profile = await env.DB.prepare("SELECT email, role FROM profiles WHERE email=?")
     .bind(verified.id)

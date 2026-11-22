@@ -1,4 +1,4 @@
-const CACHE_NAME = "neurovia-pwa-v2";
+const CACHE_NAME = "neurovia-pwa-v5";
 const STATIC_ASSETS = [
   "/favicon.svg",
   "/neurovia-icon-192.svg",
@@ -6,7 +6,7 @@ const STATIC_ASSETS = [
   "/manifest.webmanifest",
 ];
 
-// Install: pre-cache static branding assets only
+// Install: pre-cache static branding assets only and skip waiting
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -18,13 +18,14 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
-// Activate: prune outdated caches
+// Activate: prune all outdated caches immediately and claim clients
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((name) => {
           if (name !== CACHE_NAME) {
+            console.log("Deleting outdated service worker cache:", name);
             return caches.delete(name);
           }
         })
@@ -34,7 +35,7 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Fetch: Never intercept navigations or auth routes (Safari compatibility guarantee)
+// Fetch: Never intercept navigations, Next.js chunks, or dynamic routes
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
@@ -43,12 +44,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 1. NEVER intercept HTML page navigations (critical for Safari SSR, cookies & auth redirects)
+  // 1. NEVER intercept HTML page navigations (critical for SSR & fresh hydration)
   if (event.request.mode === "navigate") {
     return;
   }
 
-  // 2. NEVER intercept API, auth, or dashboard routes
+  // 2. NEVER intercept Next.js chunks, RSC payloads, or HMR dev websockets
+  if (
+    url.pathname.startsWith("/_next/") ||
+    url.searchParams.has("_rsc") ||
+    event.request.headers.get("RSC")
+  ) {
+    return;
+  }
+
+  // 3. NEVER intercept API, auth, or dashboard routes
   if (
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/auth") ||
@@ -57,14 +67,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3. NEVER intercept Next.js RSC payload requests (_rsc, RSC header)
-  if (url.searchParams.has("_rsc") || event.request.headers.get("RSC")) {
-    return;
-  }
-
-  // 4. Only cache truly static assets: compiled Next.js chunks, fonts, icons, webmanifest
+  // 4. Only cache branding assets (icons, manifest)
   const isStatic =
-    url.pathname.startsWith("/_next/static/") ||
     url.pathname.endsWith(".svg") ||
     url.pathname.endsWith(".png") ||
     url.pathname.endsWith(".ico") ||
@@ -75,13 +79,15 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
         if (cachedResponse) return cachedResponse;
-        return fetch(event.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return networkResponse;
-        }).catch(() => cachedResponse);
+        return fetch(event.request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              const clone = networkResponse.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            }
+            return networkResponse;
+          })
+          .catch(() => cachedResponse);
       })
     );
   }

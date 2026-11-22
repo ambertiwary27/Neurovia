@@ -30,20 +30,34 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/neurovia-icon-192.svg" />
         <Script
           id="pwa-sw"
-          strategy="afterInteractive"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
-              if (
-                typeof window !== 'undefined' &&
-                'serviceWorker' in navigator &&
-                window.location.hostname !== 'localhost' &&
-                window.location.hostname !== '127.0.0.1'
-              ) {
-                window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js').catch(function(e) {
-                    console.debug('SW reg error:', e);
+              if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+                var isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+                if (isLocal) {
+                  // Completely unregister any existing service worker on localhost to prevent stale webpack chunk caching
+                  navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                    for (var i = 0; i < registrations.length; i++) {
+                      registrations[i].unregister();
+                    }
                   });
-                });
+                  if ('caches' in window) {
+                    caches.keys().then(function(names) {
+                      for (var i = 0; i < names.length; i++) {
+                        caches.delete(names[i]);
+                      }
+                    });
+                  }
+                } else {
+                  window.addEventListener('load', function() {
+                    navigator.serviceWorker.register('/sw.js').then(function(reg) {
+                      reg.update();
+                    }).catch(function(e) {
+                      console.debug('SW reg error:', e);
+                    });
+                  });
+                }
               }
             `,
           }}

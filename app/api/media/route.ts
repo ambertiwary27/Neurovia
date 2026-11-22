@@ -1,4 +1,5 @@
 import { env, context, withRuntime } from "@/lib/server/runtime";
+import { familyMemberAddSchema, validateStrict } from "@/lib/validation";
 
 type Profile={email:string;role:"patient"|"caregiver"|"doctor";linked_patient_email:string|null};
 async function identity(){
@@ -63,12 +64,30 @@ async function handlePOST(request: Request){
     await env.DB.prepare("INSERT INTO memory_items (patient_email,kind,title,description,happened_on,family_member,object_key,content_type,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(auth.patientEmail,kind,String(form.get("title")||file.name).slice(0,100),String(form.get("description")||"").slice(0,500),String(form.get("happenedOn")||"")||null,String(form.get("familyMember")||"").slice(0,100),key,contentType,now).run();
     return Response.json({ok:true});
   }
-  const body=await request.json() as Record<string,unknown>;
-  if(body.action==="family:add"){
-    const name=String(body.name||"").trim(),relationship=String(body.relationship||"").trim(); if(!name||!relationship)return Response.json({error:"Name and relationship are required"},{status:400});
-    await env.DB.prepare("INSERT INTO family_members (patient_email,name,relationship,notes,created_at) VALUES (?,?,?,?,?)").bind(auth.patientEmail,name.slice(0,100),relationship.slice(0,80),String(body.notes||"").slice(0,300),now).run(); return Response.json({ok:true});
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return Response.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
-  return Response.json({error:"Unknown action"},{status:400});
+
+  if (body.action === "family:add") {
+    const validation = validateStrict(familyMemberAddSchema, body);
+    if (!validation.success) {
+      return Response.json(
+        { error: validation.error, validationErrors: validation.errors },
+        { status: 400 }
+      );
+    }
+    const { name, relationship, notes } = validation.data;
+    await env.DB.prepare(
+      "INSERT INTO family_members (patient_email,name,relationship,notes,created_at) VALUES (?,?,?,?,?)"
+    )
+      .bind(auth.patientEmail, name, relationship, notes, now)
+      .run();
+    return Response.json({ ok: true });
+  }
+  return Response.json({ error: "Unknown action" }, { status: 400 });
 }
 
 async function handleDELETE(request: Request) {

@@ -1,38 +1,52 @@
 import { NextResponse } from "next/server";
-import { getPrice, PlanTier, BillingInterval, PRICING_PLANS } from "@/lib/pricing";
+import { getPrice, BillingInterval } from "@/lib/pricing";
+import { createOrderInputSchema, validateStrict } from "@/lib/validation";
+import { getAuthenticatedUser } from "@/lib/server/auth";
+import { systemTransaction } from "@/lib/server/runtime";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
+    // 1. Authenticate user
+    const { user } = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json({ error: "Sign in required to initiate subscription." }, { status: 401 });
+    }
+
+    // 2. Validate input schema
     const body = await request.json();
-    const { planId, interval = "monthly" } = body as {
-      planId: PlanTier;
-      interval: BillingInterval;
-    };
-
-    if (!planId || !PRICING_PLANS[planId]) {
-      return NextResponse.json({ error: "Invalid plan specified." }, { status: 400 });
+    const validation = validateStrict(createOrderInputSchema, body);
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: validation.error, validationErrors: validation.errors },
+        { status: 400 }
+      );
     }
 
-    if (interval !== "monthly" && interval !== "yearly") {
-      return NextResponse.json({ error: "Invalid billing interval." }, { status: 400 });
-    }
+    const planId = validation.data.planId;
+    const interval: BillingInterval = validation.data.interval || "monthly";
 
+    // 3. Server-side price calculation (Never trust client amount)
     const priceInINR = getPrice(planId, interval);
-    const amountInPaise = priceInINR * 100; // Razorpay expects amount in smallest currency unit (paise)
+    const amountInPaise = priceInINR * 100;
 
     const keyId = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
-    // If live/test Razorpay keys are provided, invoke Razorpay Orders API
+    const isProduction = process.env.NODE_ENV === "production";
+    const allowSimulation = process.env.ALLOW_PAYMENT_SIMULATION === "true";
+
+    // 4. Real Razorpay Orders API
     if (keyId && keySecret) {
       const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+      const receipt = `rcpt_${planId}_${Date.now().toString().slice(-8)}`;
       const orderPayload = {
         amount: amountInPaise,
         currency: "INR",
-        receipt: `rcpt_${planId}_${Date.now().toString().slice(-8)}`,
+        receipt,
         notes: {
+          userId: user.id,
           plan: planId,
           interval,
           platform: "Neurovia",
@@ -49,8 +63,8 @@ export async function POST(request: Request) {
       });
 
       if (!razorpayRes.ok) {
-        const errorData = await razorpayRes.json();
-        console.error("Razorpay order error:", errorData);
+        const errorData = await razorpayRes.json().catch(() => ({}));
+        console.error("Razorpay order creation failed:", errorData);
         return NextResponse.json(
           { error: errorData.error?.description || "Failed to create order with Razorpay." },
           { status: 502 }
@@ -58,6 +72,21 @@ export async function POST(request: Request) {
       }
 
       const orderData = await razorpayRes.json();
+
+      // Persist order in database
+      try {
+        await systemTransaction(async (sql) => {
+          await sql`
+            INSERT INTO payments (
+              user_id, order_id, amount, currency, plan_id, interval, status, receipt, raw_response
+            ) VALUES (
+              ${user.id}::uuid, ${orderData.id}, ${amountInPaise}, 'INR', ${planId}, ${interval}, 'created', ${receipt}, ${sql.json(orderData)}
+            )
+          `;
+        });
+      } catch (dbErr) {
+        console.warn("Could not persist payment record to DB (continuing for order checkout):", dbErr);
+      }
 
       return NextResponse.json({
         orderId: orderData.id,
@@ -70,19 +99,41 @@ export async function POST(request: Request) {
       });
     }
 
-    // Graceful fallback for sandbox / instant testing when keys are not yet configured in environment
-    const simulatedOrderId = `order_sim_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    // 5. Simulation Guard: Only permitted when NOT in production AND simulation explicitly allowed
+    if (!isProduction && allowSimulation) {
+      const simulatedOrderId = `order_sim_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      
+      try {
+        await systemTransaction(async (sql) => {
+          await sql`
+            INSERT INTO payments (
+              user_id, order_id, amount, currency, plan_id, interval, status, receipt
+            ) VALUES (
+              ${user.id}::uuid, ${simulatedOrderId}, ${amountInPaise}, 'INR', ${planId}, ${interval}, 'created', ${`rcpt_sim_${Date.now()}`}
+            )
+          `;
+        });
+      } catch (dbErr) {
+        console.warn("Could not persist simulated payment record:", dbErr);
+      }
 
-    return NextResponse.json({
-      orderId: simulatedOrderId,
-      amount: amountInPaise,
-      currency: "INR",
-      keyId: "rzp_test_simulated_key",
-      planId,
-      interval,
-      isSimulated: true,
-      message: "Running in sandbox simulation mode. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET for live gateway checkout.",
-    });
+      return NextResponse.json({
+        orderId: simulatedOrderId,
+        amount: amountInPaise,
+        currency: "INR",
+        keyId: "rzp_test_simulated_key",
+        planId,
+        interval,
+        isSimulated: true,
+        message: "Sandbox payment simulation active (development only).",
+      });
+    }
+
+    // Production without configured credentials
+    return NextResponse.json(
+      { error: "Payment gateway credentials are not configured on the server." },
+      { status: 503 }
+    );
   } catch (error) {
     console.error("Subscription create-order error:", error);
     return NextResponse.json({ error: "Internal server error while initializing payment." }, { status: 500 });

@@ -21,6 +21,20 @@ import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
 import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
 import { NotificationPreferences } from "@/components/dashboard/NotificationPreferences";
 import { initializeNativeMobileUI, triggerHaptic } from "@/lib/mobile/nativeBridge";
+import {
+  type ActiveTier,
+  type PlanTier,
+  PRICING_PLANS,
+  type FeatureKey,
+  canAccessFeature,
+  isGameAllowed,
+  getStoredActiveTier,
+  getStoredSubscription,
+  saveStoredSubscription,
+  clearStoredSubscription,
+  formatINR,
+} from "@/lib/pricing";
+import { SubscriptionGateDialog } from "@/components/subscription-gate-dialog";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -57,6 +71,7 @@ import {
   Images,
   Languages,
   Link2,
+  Lock,
   LockKeyhole,
   LogOut,
   Menu,
@@ -1828,6 +1843,46 @@ export default function NeuroviaApp({
   const [pendingReminderIds, setPendingReminderIds] = useState<Set<number>>(() => new Set());
   const [emergencySending, setEmergencySending] = useState(false);
   const [sosModalOpen, setSosModalOpen] = useState(false);
+  const [activeTier, setActiveTier] = useState<ActiveTier>("none");
+  const [gateModal, setGateModal] = useState<{
+    open: boolean;
+    featureTitle: string;
+    requiredTier: PlanTier;
+  }>({
+    open: false,
+    featureTitle: "",
+    requiredTier: "normal",
+  });
+
+  useEffect(() => {
+    setActiveTier(getStoredActiveTier());
+    const onStorage = () => setActiveTier(getStoredActiveTier());
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const triggerGate = useCallback((featureTitle: string, requiredTier: PlanTier = "normal") => {
+    setGateModal({
+      open: true,
+      featureTitle,
+      requiredTier,
+    });
+  }, []);
+
+  const handleTestActivateTier = useCallback((tier: PlanTier) => {
+    const sub = {
+      tier,
+      interval: "monthly" as const,
+      expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+    };
+    saveStoredSubscription(sub);
+    setActiveTier(tier);
+  }, []);
+
+  const handleResetUnsubscribed = useCallback(() => {
+    clearStoredSubscription();
+    setActiveTier("none");
+  }, []);
   const t = copy[language] || copy.en;
   useEffect(() => {
     const root = document.documentElement;
@@ -2186,15 +2241,27 @@ export default function NeuroviaApp({
           <Brand />
         </div>
         <div className="top-actions">
-          <a
-            href="/pricing"
-            className="icon-text"
-            style={{ textDecoration: "none", color: "inherit", fontWeight: 700 }}
-            title="View care subscription plans (Normal ₹1, Lite ₹199, Pro ₹599)"
-          >
-            <Sparkles style={{ width: 15, height: 15, color: "#6366f1" }} />
-            <span>Plans</span>
-          </a>
+          {activeTier === "none" ? (
+            <a
+              href="/pricing"
+              className="topbar-plan-pill none"
+              title="No active subscription. All features are locked. Click to view plans starting from ₹1."
+            >
+              <Lock style={{ width: 14, height: 14 }} />
+              <span>No Plan · Locked (From ₹1)</span>
+            </a>
+          ) : (
+            <a
+              href="/pricing"
+              className={`topbar-plan-pill ${activeTier}`}
+              title={`Active Plan: ${PRICING_PLANS[activeTier].name} (${formatINR(PRICING_PLANS[activeTier].monthlyPrice)}/mo). Click to manage.`}
+            >
+              {activeTier === "normal" && <Sparkles style={{ width: 14, height: 14 }} />}
+              {activeTier === "lite" && <Zap style={{ width: 14, height: 14 }} />}
+              {activeTier === "pro" && <ShieldCheck style={{ width: 14, height: 14 }} />}
+              <span>{PRICING_PLANS[activeTier].name} ({formatINR(PRICING_PLANS[activeTier].monthlyPrice)})</span>
+            </a>
+          )}
           <span className="secure">
             <ShieldCheck /> {t.privacy}
           </span>
@@ -2317,6 +2384,8 @@ export default function NeuroviaApp({
             setView={setDashboardView}
             save={post}
             reload={() => load()}
+            activeTier={activeTier}
+            triggerGate={triggerGate}
           />
         ) : (
           <Patient
@@ -2335,6 +2404,8 @@ export default function NeuroviaApp({
             language={language}
             save={post}
             reload={() => load()}
+            activeTier={activeTier}
+            triggerGate={triggerGate}
           />
         )}
       </main>
@@ -2375,6 +2446,9 @@ export default function NeuroviaApp({
           await load();
         }}
         reload={() => load()}
+        activeTier={activeTier}
+        onTestActivateTier={handleTestActivateTier}
+        onResetUnsubscribed={handleResetUnsubscribed}
       />}
       <SosEmergencyModal
         open={sosModalOpen}
@@ -2521,6 +2595,8 @@ export default function NeuroviaApp({
         language={language}
         requestedTab={toolkitTab}
         setRequestedTab={setToolkitTab}
+        activeTier={activeTier}
+        triggerGate={triggerGate}
       />
       <VoiceAssistant
         context={{
@@ -2537,6 +2613,14 @@ export default function NeuroviaApp({
             await post({ action: "profile", role: state.profile.role, language: next, consent: true });
           },
         }}
+      />
+      <SubscriptionGateDialog
+        open={gateModal.open}
+        onOpenChange={(open) => setGateModal((prev) => ({ ...prev, open }))}
+        featureTitle={gateModal.featureTitle}
+        requiredTier={gateModal.requiredTier}
+        currentTier={activeTier}
+        onInstantTestActivate={handleTestActivateTier}
       />
     </div>
   );
@@ -2871,10 +2955,10 @@ function Landing({
                 </p>
                 <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
                   <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
-                    <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹199</span>
+                    <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹2</span>
                     <span style={{ fontSize: "13px", color: "#786b59" }}>/ month</span>
                   </div>
-                  <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹1,999/yr (Save ~17%)</div>
+                  <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹4/yr (Save ~83%)</div>
                 </div>
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
                   <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
@@ -2910,7 +2994,7 @@ function Landing({
                     boxShadow: "0 2px 8px rgba(51, 42, 33, 0.2)",
                   }}
                 >
-                  Upgrade to Lite (₹199) →
+                  Upgrade to Lite (₹2) →
                 </a>
               </div>
             </div>
@@ -2955,10 +3039,10 @@ function Landing({
               </p>
               <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
-                  <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹599</span>
+                  <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹3</span>
                   <span style={{ fontSize: "13px", color: "#786b59" }}>/ month</span>
                 </div>
-                <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹5,999/yr (Save ~17%)</div>
+                <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹6/yr (Save ~83%)</div>
               </div>
               <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
                 <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
@@ -2994,7 +3078,7 @@ function Landing({
                   boxShadow: "0 2px 8px rgba(28, 22, 17, 0.2)",
                 }}
               >
-                Upgrade to Pro (₹599) →
+                Upgrade to Pro (₹3) →
               </a>
             </div>
           </div>
@@ -3049,6 +3133,8 @@ function Patient({
   language,
   save,
   reload,
+  activeTier = "none",
+  triggerGate,
 }: {
   state: State;
   t: Record<string, string>;
@@ -3065,6 +3151,8 @@ function Patient({
   language: string;
   save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   reload: () => Promise<void>;
+  activeTier?: ActiveTier;
+  triggerGate: (title: string, requiredTier: PlanTier) => void;
 }) {
   const [reminderView, setReminderView] = useState<"upcoming" | "completed">("upcoming");
   const [showAllCompleted, setShowAllCompleted] = useState(false);
@@ -3104,6 +3192,14 @@ function Patient({
         {canAdd && <button onClick={() => setReminderOpen(true)}>{t.add}</button>}
       </div>
     );
+  const progressAccess = canAccessFeature("clinical_cdr", activeTier);
+  const remindersAccess = canAccessFeature("reminders_basic", activeTier);
+  const gamesAccess = canAccessFeature("game_core", activeTier);
+  const careTeamAccess = canAccessFeature("doctor_portal", activeTier);
+  const safetyAccess = canAccessFeature("geofence_sms", activeTier);
+  const sosAccess = canAccessFeature("sos_manual", activeTier);
+  const memoriesAccess = canAccessFeature("memories_basic", activeTier);
+
   return (
     <>
       {view === "overview" && (
@@ -3125,22 +3221,33 @@ function Patient({
               : t.startBaseline}
           </p>
         </div>
-        <button className="primary big-action" onClick={openToolkit}>
-          <Images /> {t.memoriesFamily}
+        <button
+          className="primary big-action"
+          onClick={() => !memoriesAccess.allowed ? triggerGate("Life Story & Memories Vault", "normal") : openToolkit()}
+        >
+          {!memoriesAccess.allowed ? <Lock style={{ width: 14, height: 14 }} /> : <Images />}
+          <span>{t.memoriesFamily}{!memoriesAccess.allowed ? " (🔒 Locked · ₹1)" : ""}</span>
         </button>
-        <button className="emergency-button" disabled={emergencySending} aria-busy={emergencySending} onClick={sendEmergency}>🚨 {emergencySending ? "Sending alert…" : t.emergency}</button>
+        <button
+          className="emergency-button"
+          disabled={emergencySending}
+          aria-busy={emergencySending}
+          onClick={() => !sosAccess.allowed ? triggerGate("1-Tap Emergency SOS Alert", "normal") : sendEmergency()}
+        >
+          {!sosAccess.allowed ? "🔒 Emergency SOS (Locked · ₹1)" : `🚨 ${emergencySending ? "Sending alert…" : t.emergency}`}
+        </button>
       </section>
       <nav className="care-signal-strip" aria-label="Care space highlights">
-        <button onClick={() => setView("reminders")}>
-          <span>01 · {t.today}</span>
+        <button onClick={() => !remindersAccess.allowed ? triggerGate("Care Plan Reminders & Tasks", "normal") : setView("reminders")}>
+          <span>01 · {t.today} {!remindersAccess.allowed ? "🔒" : ""}</span>
           <strong>{upcomingReminders.length} {t.upcoming}</strong>
         </button>
-        <button onClick={() => setView("games")}>
-          <span>02 · {t.aiPick}</span>
+        <button onClick={() => !gamesAccess.allowed ? triggerGate("Cognitive Games Library", "normal") : setView("games")}>
+          <span>02 · {t.aiPick} {!gamesAccess.allowed ? "🔒" : ""}</span>
           <strong>{state.ai?.recommendation.activity ? activityText(state.ai.recommendation.activity, language).name : t.chooseActivities}</strong>
         </button>
-        <button onClick={() => setView("care-team")}>
-          <span>03 · {t.careTeam}</span>
+        <button onClick={() => !careTeamAccess.allowed ? triggerGate("Doctor Telehealth & Care Team", "pro") : setView("care-team")}>
+          <span>03 · {t.careTeam} {!careTeamAccess.allowed ? "🔒" : ""}</span>
           <strong>{state.doctorLink?.display_name || t.connectDoctor}</strong>
         </button>
       </nav>
@@ -3150,34 +3257,112 @@ function Patient({
           <p>{t.chooseArea}</p>
         </div>
         <div className="launch-grid">
-          <button className="launch-card progress" data-index="01" onClick={() => setView("progress")}>
+          <button
+            className={`launch-card progress ${!progressAccess.allowed ? "card-locked" : ""}`}
+            data-index="01"
+            onClick={() => !progressAccess.allowed ? triggerGate("Clinical Risk Progress & Radar Insights", "pro") : setView("progress")}
+          >
+            {!progressAccess.allowed && (
+              <span className="locked-corner-pill pro">
+                <Lock style={{ width: 10, height: 10 }} /> Pro (₹3)
+              </span>
+            )}
             <span className="launch-icon"><BarChart3 /></span>
-            <span><small>{t.insights}</small><b>{t.viewProgress}</b><em>{state.cognitive.score || "—"}/100 {t.recentAverage}</em></span>
+            <span>
+              <small>{!progressAccess.allowed ? "🔒 Requires Pro Plan" : t.insights}</small>
+              <b>{t.viewProgress}</b>
+              <em>{state.cognitive.score || "—"}/100 {t.recentAverage}</em>
+            </span>
             <ChevronRight />
           </button>
-          <button className="launch-card reminders" data-index="02" onClick={() => setView("reminders")}>
+          <button
+            className={`launch-card reminders ${!remindersAccess.allowed ? "card-locked" : ""}`}
+            data-index="02"
+            onClick={() => !remindersAccess.allowed ? triggerGate("Care Plan Reminders & Tasks", "normal") : setView("reminders")}
+          >
+            {!remindersAccess.allowed && (
+              <span className="locked-corner-pill normal">
+                <Lock style={{ width: 10, height: 10 }} /> Normal (₹1)
+              </span>
+            )}
             <span className="launch-icon"><ClipboardCheck /></span>
-            <span><small>{t.today}</small><b>{t.openReminders}</b><em>{upcomingReminders.length} {t.upcoming} · {completedReminders.length} {t.completedTab}</em></span>
+            <span>
+              <small>{!remindersAccess.allowed ? "🔒 Requires ₹1 Plan" : t.today}</small>
+              <b>{t.openReminders}</b>
+              <em>{upcomingReminders.length} {t.upcoming} · {completedReminders.length} {t.completedTab}</em>
+            </span>
             <ChevronRight />
           </button>
-          <button className="launch-card games" data-index="03" onClick={() => setView("games")}>
+          <button
+            className={`launch-card games ${!gamesAccess.allowed ? "card-locked" : ""}`}
+            data-index="03"
+            onClick={() => !gamesAccess.allowed ? triggerGate("Cognitive Games Library", "normal") : setView("games")}
+          >
+            {!gamesAccess.allowed && (
+              <span className="locked-corner-pill normal">
+                <Lock style={{ width: 10, height: 10 }} /> Normal (₹1)
+              </span>
+            )}
             <span className="launch-icon"><Gamepad2 /></span>
-            <span><small>{t.brainGarden}</small><b>{t.playGame}</b><em>{state.ai?.recommendation.activity ? activityText(state.ai.recommendation.activity, language).name : t.chooseActivities}</em></span>
+            <span>
+              <small>{!gamesAccess.allowed ? "🔒 Requires ₹1 Plan" : t.brainGarden}</small>
+              <b>{t.playGame}</b>
+              <em>{state.ai?.recommendation.activity ? activityText(state.ai.recommendation.activity, language).name : t.chooseActivities}</em>
+            </span>
             <ChevronRight />
           </button>
-          <button className="launch-card care-team" data-index="04" onClick={() => setView("care-team")}>
+          <button
+            className={`launch-card care-team ${!careTeamAccess.allowed ? "card-locked" : ""}`}
+            data-index="04"
+            onClick={() => !careTeamAccess.allowed ? triggerGate("Doctor Telehealth & Care Team", "pro") : setView("care-team")}
+          >
+            {!careTeamAccess.allowed && (
+              <span className="locked-corner-pill pro">
+                <Lock style={{ width: 10, height: 10 }} /> Pro (₹3)
+              </span>
+            )}
             <span className="launch-icon"><Stethoscope /></span>
-            <span><small>{t.careTeam}</small><b>{t.doctorAppointments}</b><em>{state.doctorLink?.display_name || t.connectDoctor}</em></span>
+            <span>
+              <small>{!careTeamAccess.allowed ? "🔒 Requires Pro Plan" : t.careTeam}</small>
+              <b>{t.doctorAppointments}</b>
+              <em>{state.doctorLink?.display_name || t.connectDoctor}</em>
+            </span>
             <ChevronRight />
           </button>
-          <button className="launch-card safety" data-index="05" onClick={() => setView("safety")}>
+          <button
+            className={`launch-card safety ${!safetyAccess.allowed ? "card-locked" : ""}`}
+            data-index="05"
+            onClick={() => !safetyAccess.allowed ? triggerGate("Live GPS Geofencing & SMS Alerts", "lite") : setView("safety")}
+          >
+            {!safetyAccess.allowed && (
+              <span className="locked-corner-pill lite">
+                <Lock style={{ width: 10, height: 10 }} /> Lite (₹2)
+              </span>
+            )}
             <span className="launch-icon"><MapPin /></span>
-            <span><small>{t.safety}</small><b>{t.mySafetyZone}</b><em>{state.safetyZone?.enabled ? (state.safetyZone.patient_consent_at ? t.sharingActive : t.consentNeeded) : t.notActive}</em></span>
+            <span>
+              <small>{!safetyAccess.allowed ? "🔒 Requires Lite Plan" : t.safety}</small>
+              <b>{t.mySafetyZone}</b>
+              <em>{state.safetyZone?.enabled ? (state.safetyZone.patient_consent_at ? t.sharingActive : t.consentNeeded) : t.notActive}</em>
+            </span>
             <ChevronRight />
           </button>
-          <button className="launch-card sos-card" data-index="06" onClick={sendEmergency}>
+          <button
+            className={`launch-card sos-card ${!sosAccess.allowed ? "card-locked" : ""}`}
+            data-index="06"
+            onClick={() => !sosAccess.allowed ? triggerGate("1-Tap Emergency SOS Alert", "normal") : sendEmergency()}
+          >
+            {!sosAccess.allowed && (
+              <span className="locked-corner-pill normal">
+                <Lock style={{ width: 10, height: 10 }} /> Normal (₹1)
+              </span>
+            )}
             <span className="launch-icon">🚨</span>
-            <span><small>1-Click SOS</small><b>{t.emergency}</b><em>Direct WhatsApp alert to caretaker with live GPS</em></span>
+            <span>
+              <small>{!sosAccess.allowed ? "🔒 Requires ₹1 Plan" : "1-Click SOS"}</small>
+              <b>{t.emergency}</b>
+              <em>Direct WhatsApp alert to caretaker with live GPS</em>
+            </span>
             <ChevronRight />
           </button>
         </div>
@@ -3282,28 +3467,64 @@ function Patient({
           const gameLevel = progress?.level || 1;
           const recommended = state.ai?.recommendation.activity === a.name;
           const translated = activityText(a.name, language);
-          return <article className={`activity-card ${a.tone} ${recommended ? "recommended-game" : ""}`} key={a.name}>
-            <span className="activity-icon">{a.icon}</span>
-            <div>
-              {recommended && <span className="ai-pick"><Sparkles /> {t.aiPick}</span>}
-              <h3>{translated.name}</h3>
-              <p>{translated.desc}</p>
-              <span className="level">
-                {t.level} {gameLevel}/50 · {t.best} {progress?.bestScore || 0}/100
-              </span>
-            </div>
-            <button
-              aria-label={`${t.play} ${a.name}`}
-              onClick={() => setGame(a.name)}
+          const access = isGameAllowed(a.name, activeTier);
+          return (
+            <article
+              className={`activity-card ${a.tone} ${recommended ? "recommended-game" : ""} ${!access.allowed ? "card-locked" : ""}`}
+              key={a.name}
+              onClick={!access.allowed ? () => triggerGate(translated.name || a.name, access.requiredTier) : undefined}
             >
-              {t.play}
-              <ChevronRight />
-            </button>
-            <Progress
-              value={progress?.bestScore || 0}
-              aria-label={`${a.name} best score`}
-            />
-          </article>;
+              {!access.allowed && (
+                <div className={`locked-corner-pill ${access.requiredTier}`}>
+                  <Lock style={{ width: 10, height: 10 }} />
+                  <span>{access.planName} ({formatINR(access.price)})</span>
+                </div>
+              )}
+              <span className="activity-icon">{a.icon}</span>
+              <div>
+                {!access.allowed ? (
+                  <span className={`plan-lock-badge ${access.requiredTier}`}>
+                    <Lock style={{ width: 11, height: 11 }} /> Requires {access.planName} Plan ({formatINR(access.price)})
+                  </span>
+                ) : (
+                  recommended && <span className="ai-pick"><Sparkles /> {t.aiPick}</span>
+                )}
+                <h3>{translated.name}</h3>
+                <p>{translated.desc}</p>
+                <span className="level">
+                  {t.level} {gameLevel}/50 · {t.best} {progress?.bestScore || 0}/100
+                </span>
+              </div>
+              <button
+                aria-label={`${t.play} ${a.name}`}
+                className={!access.allowed ? "locked-btn" : ""}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!access.allowed) {
+                    triggerGate(translated.name || a.name, access.requiredTier);
+                  } else {
+                    setGame(a.name);
+                  }
+                }}
+              >
+                {!access.allowed ? (
+                  <>
+                    <Lock style={{ width: 13, height: 13 }} />
+                    <span>Locked · Unlock</span>
+                  </>
+                ) : (
+                  <>
+                    {t.play}
+                    <ChevronRight />
+                  </>
+                )}
+              </button>
+              <Progress
+                value={progress?.bestScore || 0}
+                aria-label={`${a.name} best score`}
+              />
+            </article>
+          );
         })}
       </div>
       </>}
@@ -3325,6 +3546,8 @@ function Caregiver({
   save,
   reload,
   language = "en",
+  activeTier = "none",
+  triggerGate,
 }: {
   state: State;
   t: Record<string, string>;
@@ -3338,7 +3561,16 @@ function Caregiver({
   save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   reload: () => Promise<void>;
   language?: string;
+  activeTier?: ActiveTier;
+  triggerGate: (title: string, requiredTier: PlanTier) => void;
 }) {
+  const cgProgressAccess = canAccessFeature("clinical_cdr", activeTier);
+  const cgRemindersAccess = canAccessFeature("reminders_basic", activeTier);
+  const cgDailyAccess = canAccessFeature("reminders_basic", activeTier);
+  const cgCareTeamAccess = canAccessFeature("doctor_portal", activeTier);
+  const cgSafetyAccess = canAccessFeature("geofence_sms", activeTier);
+  const cgBurnoutAccess = canAccessFeature("burnout_checkin", activeTier);
+  const cgPdfAccess = canAccessFeature("clinical_pdf", activeTier);
   if (!state.patient)
     return (
       <div className="connect-empty">
@@ -3392,12 +3624,114 @@ function Caregiver({
       <section className="home-launches caregiver-launches" aria-labelledby="caregiver-launches-title">
         <div className="home-launches-head"><div><p className="eyebrow">{t.careOverview || "Care overview"}</p><h2 id="caregiver-launches-title">{t.caregiverChooseArea || t.chooseArea || "Choose an area to review"}</h2></div><p>{t.caregiverFocusView || "Open one focused view at a time."}</p></div>
         <div className="launch-grid">
-          <button className="launch-card progress" data-index="01" onClick={() => setView("progress")}><span className="launch-icon"><BarChart3 /></span><span><small>{t.patientInsights || "Patient insights"}</small><b>{t.reviewProgress || "Review progress"}</b><em>{avg || "—"}/100 {t.recentAverage}</em></span><ChevronRight /></button>
-          <button className="launch-card reminders" data-index="02" onClick={() => setView("reminders")}><span className="launch-icon"><ClipboardCheck /></span><span><small>{t.carePlan || "Care plan"}</small><b>{t.reviewReminders || "Review reminders"}</b><em>{state.reminders.filter((item) => !item.completed).length} {t.upcomingTasks || "upcoming tasks"}</em></span><ChevronRight /></button>
-          <button className="launch-card daily-activity" data-index="03" onClick={() => setView("daily-activity")}><span className="launch-icon"><CalendarDays /></span><span><small>{t.dailyTracking || "Daily Monitoring"}</small><b>{t.logDailyActivity || "Daily Activity Log"}</b><em>{state.dailyActivities?.length ? `${state.dailyActivities.length} logs recorded` : (t.noLogsYet || "Log today's routine")}</em></span><ChevronRight /></button>
-          <button className="launch-card care-team" data-index="04" onClick={() => setView("care-team")}><span className="launch-icon"><Stethoscope /></span><span><small>{t.careTeam}</small><b>{t.selectDoctor}</b><em>{state.doctorLink?.display_name || t.noDoctor}</em></span><ChevronRight /></button>
-          <button className="launch-card safety" data-index="05" onClick={() => setView("safety")}><span className="launch-icon"><MapPin /></span><span><small>{t.safety}</small><b>{t.setSafetyZone}</b><em>{state.safetyZone?.enabled ? t.boundaryActive : t.notConfigured}</em></span><ChevronRight /></button>
-          <button className="launch-card burnout" data-index="06" onClick={() => setView("burnout")}><span className="launch-icon">❤️</span><span><small>Wellbeing</small><b>Caregiver Check-in</b><em>{state.burnoutAssessments?.length ? `${state.burnoutAssessments[0].risk_level.toUpperCase()} strain` : "Evaluate burnout (2 mins)"}</em></span><ChevronRight /></button>
+          <button
+            className={`launch-card progress ${!cgProgressAccess.allowed ? "card-locked" : ""}`}
+            data-index="01"
+            onClick={() => !cgProgressAccess.allowed ? triggerGate("Patient Insights & Longitudinal Analytics", "pro") : setView("progress")}
+          >
+            {!cgProgressAccess.allowed && (
+              <span className="locked-corner-pill pro">
+                <Lock style={{ width: 10, height: 10 }} /> Pro (₹3)
+              </span>
+            )}
+            <span className="launch-icon"><BarChart3 /></span>
+            <span>
+              <small>{!cgProgressAccess.allowed ? "🔒 Requires Pro Plan" : t.patientInsights || "Patient insights"}</small>
+              <b>{t.reviewProgress || "Review progress"}</b>
+              <em>{avg || "—"}/100 {t.recentAverage}</em>
+            </span>
+            <ChevronRight />
+          </button>
+          <button
+            className={`launch-card reminders ${!cgRemindersAccess.allowed ? "card-locked" : ""}`}
+            data-index="02"
+            onClick={() => !cgRemindersAccess.allowed ? triggerGate("Care Plan Reminders & Tasks", "normal") : setView("reminders")}
+          >
+            {!cgRemindersAccess.allowed && (
+              <span className="locked-corner-pill normal">
+                <Lock style={{ width: 10, height: 10 }} /> Normal (₹1)
+              </span>
+            )}
+            <span className="launch-icon"><ClipboardCheck /></span>
+            <span>
+              <small>{!cgRemindersAccess.allowed ? "🔒 Requires ₹1 Plan" : t.carePlan || "Care plan"}</small>
+              <b>{t.reviewReminders || "Review reminders"}</b>
+              <em>{state.reminders.filter((item) => !item.completed).length} {t.upcomingTasks || "upcoming tasks"}</em>
+            </span>
+            <ChevronRight />
+          </button>
+          <button
+            className={`launch-card daily-activity ${!cgDailyAccess.allowed ? "card-locked" : ""}`}
+            data-index="03"
+            onClick={() => !cgDailyAccess.allowed ? triggerGate("Daily Activity Log & Routine", "normal") : setView("daily-activity")}
+          >
+            {!cgDailyAccess.allowed && (
+              <span className="locked-corner-pill normal">
+                <Lock style={{ width: 10, height: 10 }} /> Normal (₹1)
+              </span>
+            )}
+            <span className="launch-icon"><CalendarDays /></span>
+            <span>
+              <small>{!cgDailyAccess.allowed ? "🔒 Requires ₹1 Plan" : t.dailyTracking || "Daily Monitoring"}</small>
+              <b>{t.logDailyActivity || "Daily Activity Log"}</b>
+              <em>{state.dailyActivities?.length ? `${state.dailyActivities.length} logs recorded` : (t.noLogsYet || "Log today's routine")}</em>
+            </span>
+            <ChevronRight />
+          </button>
+          <button
+            className={`launch-card care-team ${!cgCareTeamAccess.allowed ? "card-locked" : ""}`}
+            data-index="04"
+            onClick={() => !cgCareTeamAccess.allowed ? triggerGate("Doctor Telehealth & Care Team", "pro") : setView("care-team")}
+          >
+            {!cgCareTeamAccess.allowed && (
+              <span className="locked-corner-pill pro">
+                <Lock style={{ width: 10, height: 10 }} /> Pro (₹3)
+              </span>
+            )}
+            <span className="launch-icon"><Stethoscope /></span>
+            <span>
+              <small>{!cgCareTeamAccess.allowed ? "🔒 Requires Pro Plan" : t.careTeam}</small>
+              <b>{t.selectDoctor}</b>
+              <em>{state.doctorLink?.display_name || t.noDoctor}</em>
+            </span>
+            <ChevronRight />
+          </button>
+          <button
+            className={`launch-card safety ${!cgSafetyAccess.allowed ? "card-locked" : ""}`}
+            data-index="05"
+            onClick={() => !cgSafetyAccess.allowed ? triggerGate("Live GPS Safety Zone & Boundary Alerts", "lite") : setView("safety")}
+          >
+            {!cgSafetyAccess.allowed && (
+              <span className="locked-corner-pill lite">
+                <Lock style={{ width: 10, height: 10 }} /> Lite (₹2)
+              </span>
+            )}
+            <span className="launch-icon"><MapPin /></span>
+            <span>
+              <small>{!cgSafetyAccess.allowed ? "🔒 Requires Lite Plan" : t.safety}</small>
+              <b>{t.setSafetyZone}</b>
+              <em>{state.safetyZone?.enabled ? t.boundaryActive : t.notConfigured}</em>
+            </span>
+            <ChevronRight />
+          </button>
+          <button
+            className={`launch-card burnout ${!cgBurnoutAccess.allowed ? "card-locked" : ""}`}
+            data-index="06"
+            onClick={() => !cgBurnoutAccess.allowed ? triggerGate("Zarit Caregiver Burnout Assessment", "pro") : setView("burnout")}
+          >
+            {!cgBurnoutAccess.allowed && (
+              <span className="locked-corner-pill pro">
+                <Lock style={{ width: 10, height: 10 }} /> Pro (₹3)
+              </span>
+            )}
+            <span className="launch-icon">❤️</span>
+            <span>
+              <small>{!cgBurnoutAccess.allowed ? "🔒 Requires Pro Plan" : "Wellbeing"}</small>
+              <b>Caregiver Check-in</b>
+              <em>{state.burnoutAssessments?.length ? `${state.burnoutAssessments[0].risk_level.toUpperCase()} strain` : "Evaluate burnout (2 mins)"}</em>
+            </span>
+            <ChevronRight />
+          </button>
         </div>
         <div className="mt-8">
           <NotificationPreferences
@@ -3415,21 +3749,33 @@ function Caregiver({
       </>}
       {view === "progress" && <>
       <div className="flex justify-between items-center my-3">
-        <WeeklyReportButton
-          reportParams={{
-            patientName: state.patient?.display_name || "Patient",
-            patientEmail: state.patient?.display_name,
-            caregiverName: state.profile.display_name,
-            doctorName: state.doctorLink?.display_name,
-            sessions: state.sessions,
-            dailyActivities: state.dailyActivities,
-            cognitiveAnalysis: state.cognitiveAnalysis,
-            baseline: state.baseline,
-            burnout: state.burnoutAssessments?.[0],
-          }}
-          label="Download Weekly Clinical PDF"
-          variant="primary"
-        />
+        {!cgPdfAccess.allowed ? (
+          <button
+            type="button"
+            onClick={() => triggerGate("1-Click Clinical PDF Report for Neurologists", "pro")}
+            className="primary"
+            style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
+          >
+            <Lock style={{ width: 14, height: 14 }} />
+            <span>Download Weekly Clinical PDF (🔒 Requires Pro ₹3)</span>
+          </button>
+        ) : (
+          <WeeklyReportButton
+            reportParams={{
+              patientName: state.patient?.display_name || "Patient",
+              patientEmail: state.patient?.display_name,
+              caregiverName: state.profile.display_name,
+              doctorName: state.doctorLink?.display_name,
+              sessions: state.sessions,
+              dailyActivities: state.dailyActivities,
+              cognitiveAnalysis: state.cognitiveAnalysis,
+              baseline: state.baseline,
+              burnout: state.burnoutAssessments?.[0],
+            }}
+            label="Download Weekly Clinical PDF"
+            variant="primary"
+          />
+        )}
       </div>
       <CognitiveAnalysisDashboard
         analysis={state.cognitiveAnalysis}
@@ -4593,6 +4939,9 @@ function PatientProfileSheet({
   connected,
   save,
   reload,
+  activeTier = "none",
+  onTestActivateTier,
+  onResetUnsubscribed,
 }: {
   open: boolean;
   setOpen: (value: boolean) => void;
@@ -4605,6 +4954,9 @@ function PatientProfileSheet({
   connected: boolean;
   save: (details: PatientDetailsForm) => Promise<void>;
   reload: () => Promise<void>;
+  activeTier?: ActiveTier;
+  onTestActivateTier?: (tier: PlanTier) => void;
+  onResetUnsubscribed?: () => void;
 }) {
   const [draft, setDraft] = useState<PatientDetailsForm>({
     ...details,
@@ -4872,30 +5224,114 @@ function PatientProfileSheet({
                       }}
                     >Download my data</button>
                   </div>
-                  <div className="profile-privacy-card" style={{ marginTop: "14px" }}>
-                    <Sparkles />
-                    <div>
-                      <h3>Care plan & subscription</h3>
-                      <p>Active tier: <strong>Normal (₹1)</strong> · Upgrade to Lite (₹199/mo) or Pro (₹599/mo) for full AI analytics & automated GPS safety.</p>
+                  <div className="profile-privacy-card" style={{ marginTop: "14px", flexDirection: "column", alignItems: "stretch", gap: "12px" }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        {activeTier === "none" ? <Lock style={{ color: "#b91c1c" }} /> : <Sparkles style={{ color: "#857159" }} />}
+                        <div>
+                          <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 700 }}>Care plan & subscription</h3>
+                          <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#665846" }}>
+                            Active tier:{" "}
+                            {activeTier === "none" ? (
+                              <strong style={{ color: "#b91c1c" }}>None (Features Locked · Subscribe from ₹1)</strong>
+                            ) : (
+                              <strong>{PRICING_PLANS[activeTier]?.name} ({formatINR(PRICING_PLANS[activeTier]?.monthlyPrice)}/mo)</strong>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      <a
+                        href="/pricing"
+                        style={{
+                          padding: "8px 14px",
+                          background: "#29231d",
+                          color: "#fff",
+                          borderRadius: "12px",
+                          fontSize: "12px",
+                          fontWeight: "700",
+                          textDecoration: "none",
+                          whiteSpace: "nowrap",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        Manage & Upgrade
+                      </a>
                     </div>
-                    <a
-                      href="/pricing"
-                      style={{
-                        padding: "8px 14px",
-                        background: "#4f46e5",
-                        color: "#fff",
-                        borderRadius: "12px",
-                        fontSize: "12px",
-                        fontWeight: "700",
-                        textDecoration: "none",
-                        whiteSpace: "nowrap",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "6px"
-                      }}
-                    >
-                      Manage Plan
-                    </a>
+
+                    {/* Instant testing switcher */}
+                    <div style={{ borderTop: "1px solid #ded5c6", paddingTop: "10px" }}>
+                      <span style={{ fontSize: "11px", fontWeight: 700, color: "#786b59", display: "block", marginBottom: "6px" }}>
+                        Quick Plan Switcher (Testing & Verification):
+                      </span>
+                      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          onClick={onResetUnsubscribed}
+                          style={{
+                            padding: "4px 8px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            borderRadius: "8px",
+                            border: "1px solid #fca5a5",
+                            background: activeTier === "none" ? "#fecaca" : "#fff",
+                            color: "#991b1b",
+                            cursor: "pointer",
+                          }}
+                        >
+                          🔒 No Plan (Locked)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onTestActivateTier?.("normal")}
+                          style={{
+                            padding: "4px 8px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            borderRadius: "8px",
+                            border: "1px solid #d6cbba",
+                            background: activeTier === "normal" ? "#efe8de" : "#fff",
+                            color: "#29231d",
+                            cursor: "pointer",
+                          }}
+                        >
+                          ⭐ Normal (₹1)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onTestActivateTier?.("lite")}
+                          style={{
+                            padding: "4px 8px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            borderRadius: "8px",
+                            border: "1px solid #c4b5fd",
+                            background: activeTier === "lite" ? "#ede9fe" : "#fff",
+                            color: "#5b21b6",
+                            cursor: "pointer",
+                          }}
+                        >
+                          ⚡ Lite (₹2)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onTestActivateTier?.("pro")}
+                          style={{
+                            padding: "4px 8px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            borderRadius: "8px",
+                            border: "1px solid #1c1611",
+                            background: activeTier === "pro" ? "#29231d" : "#fff",
+                            color: activeTier === "pro" ? "#faf8f5" : "#1c1611",
+                            cursor: "pointer",
+                          }}
+                        >
+                          👑 Pro (₹3)
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </TabsContent>
               </Tabs>
@@ -5586,6 +6022,8 @@ function CareToolkit({
   language,
   requestedTab,
   setRequestedTab,
+  activeTier = "none",
+  triggerGate,
 }: {
   open: boolean;
   setOpen: (v: boolean) => void;
@@ -5594,6 +6032,8 @@ function CareToolkit({
   language: string;
   requestedTab: CareToolkitTab;
   setRequestedTab: (tab: CareToolkitTab) => void;
+  activeTier?: ActiveTier;
+  triggerGate?: (title: string, requiredTier: PlanTier) => void;
 }) {
   const t = copy[language] || copy.en;
   const tab = requestedTab;
@@ -5853,20 +6293,40 @@ function CareToolkit({
               ["assistant", MessageCircle, t.myAI],
               ["privacy", LockKeyhole, t.privacyTab],
             ] as const
-          ).map(([id, Icon, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              aria-label={`${label} tab`}
-              className={tab === id ? "active" : ""}
-              onClick={() => setRequestedTab(id)}
-            >
-              <Icon />
-              {label}
-            </button>
-          ))}
+          ).map(([id, Icon, label]) => {
+            const isVoiceLocked = id === "voice" && (activeTier === "none" || activeTier === "normal");
+            const isAiLocked = id === "assistant" && (activeTier === "none" || activeTier === "normal");
+            const isMemoryLocked = (id === "memories" || id === "family") && activeTier === "none";
+            const isLocked = isVoiceLocked || isAiLocked || isMemoryLocked;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                aria-label={`${label} tab`}
+                className={`${tab === id ? "active" : ""} ${isLocked ? "tab-locked" : ""}`}
+                onClick={() => {
+                  if (isVoiceLocked) {
+                    triggerGate?.("Voice Stories & Audio Vault", "lite");
+                    return;
+                  }
+                  if (isAiLocked) {
+                    triggerGate?.("My AI Companion & Voice Assistant", "lite");
+                    return;
+                  }
+                  if (isMemoryLocked) {
+                    triggerGate?.("Life Story Memories & Family Vault", "normal");
+                    return;
+                  }
+                  setRequestedTab(id);
+                }}
+              >
+                {isLocked ? <Lock style={{ width: 14, height: 14 }} /> : <Icon />}
+                <span>{label}{isLocked ? " (🔒)" : ""}</span>
+              </button>
+            );
+          })}
         </div>
         {tab === "memories" && (
           <div className="tool-panel">

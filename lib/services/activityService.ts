@@ -74,37 +74,67 @@ export function validateDailyActivityInput(input: Partial<DailyActivityLog>): {
   const activity_date = String(input.activity_date || "").trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(activity_date)) {
     errors.push("Invalid activity date. Format must be YYYY-MM-DD.");
+  } else {
+    const [y, m, d] = activity_date.split("-").map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    if (dateObj.getFullYear() !== y || dateObj.getMonth() !== m - 1 || dateObj.getDate() !== d) {
+      errors.push("Invalid calendar date.");
+    }
   }
 
   const validSleep: SleepQuality[] = ["Very Poor", "Poor", "Average", "Good", "Very Good"];
-  const sleep_quality = validSleep.includes(input.sleep_quality as SleepQuality)
-    ? (input.sleep_quality as SleepQuality)
-    : "Average";
+  if (input.sleep_quality !== undefined && !validSleep.includes(input.sleep_quality as SleepQuality)) {
+    errors.push(`Invalid sleep quality '${input.sleep_quality}'. Must be one of: ${validSleep.join(", ")}`);
+  }
+  const sleep_quality = (input.sleep_quality as SleepQuality) || "Average";
 
   const sleepHours = Number(input.sleep_duration_hours);
+  if (input.sleep_duration_hours !== undefined) {
+    if (!Number.isFinite(sleepHours) || sleepHours < 0 || sleepHours > 24) {
+      errors.push("Sleep duration must be a finite number between 0 and 24 hours.");
+    }
+  }
   const sleep_duration_hours = Number.isFinite(sleepHours)
     ? Math.max(0, Math.min(24, Math.round(sleepHours * 10) / 10))
     : 7.0;
 
   const validMed: MedicationStatus[] = ["Taken", "Partially Taken", "Missed", "Not Applicable"];
-  const medication_status = validMed.includes(input.medication_status as MedicationStatus)
-    ? (input.medication_status as MedicationStatus)
-    : "Taken";
+  if (input.medication_status !== undefined && !validMed.includes(input.medication_status as MedicationStatus)) {
+    errors.push(`Invalid medication status '${input.medication_status}'. Must be one of: ${validMed.join(", ")}`);
+  }
+  const medication_status = (input.medication_status as MedicationStatus) || "Taken";
 
   const validActivity: PhysicalActivityLevel[] = ["None", "Low", "Moderate", "High"];
-  const physical_activity_level = validActivity.includes(input.physical_activity_level as PhysicalActivityLevel)
-    ? (input.physical_activity_level as PhysicalActivityLevel)
-    : "Moderate";
+  if (input.physical_activity_level !== undefined && !validActivity.includes(input.physical_activity_level as PhysicalActivityLevel)) {
+    errors.push(`Invalid physical activity level '${input.physical_activity_level}'. Must be one of: ${validActivity.join(", ")}`);
+  }
+  const physical_activity_level = (input.physical_activity_level as PhysicalActivityLevel) || "Moderate";
 
   const validRoutine: RoutineCompletion[] = ["Not Completed", "Partially Completed", "Mostly Completed", "Completed"];
-  const routine_completion = validRoutine.includes(input.routine_completion as RoutineCompletion)
-    ? (input.routine_completion as RoutineCompletion)
-    : "Mostly Completed";
+  if (input.routine_completion !== undefined && !validRoutine.includes(input.routine_completion as RoutineCompletion)) {
+    errors.push(`Invalid routine completion '${input.routine_completion}'. Must be one of: ${validRoutine.join(", ")}`);
+  }
+  const routine_completion = (input.routine_completion as RoutineCompletion) || "Mostly Completed";
 
-  const mood = String(input.mood || "Calm").trim().slice(0, 50);
-  const social_interaction = String(input.social_interaction || "Normal").trim().slice(0, 50);
-  const appetite = String(input.appetite || "Normal").trim().slice(0, 50);
-  const behaviour_notes = String(input.behaviour_notes || "").trim().slice(0, 500);
+  if (input.mood !== undefined && String(input.mood).length > 50) {
+    errors.push("Mood cannot exceed 50 characters.");
+  }
+  const mood = String(input.mood || "Calm").trim();
+
+  if (input.social_interaction !== undefined && String(input.social_interaction).length > 50) {
+    errors.push("Social interaction cannot exceed 50 characters.");
+  }
+  const social_interaction = String(input.social_interaction || "Normal").trim();
+
+  if (input.appetite !== undefined && String(input.appetite).length > 50) {
+    errors.push("Appetite cannot exceed 50 characters.");
+  }
+  const appetite = String(input.appetite || "Normal").trim();
+
+  if (input.behaviour_notes !== undefined && String(input.behaviour_notes).length > 500) {
+    errors.push("Behaviour notes cannot exceed 500 characters.");
+  }
+  const behaviour_notes = String(input.behaviour_notes || "").trim();
 
   if (errors.length > 0) {
     return { isValid: false, errors };

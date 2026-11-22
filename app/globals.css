@@ -5556,3 +5556,113 @@ html[data-mobile-device="true"] [data-slot="dialog-content"] {
 .sos-close-btn:hover {
   background: #f1f5f9;
 }
+
+
+/* Subscription Lock & Plan Gating UI */
+.plan-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  background: #fbf5ea;
+  border: 1px solid #ded4c5;
+  color: #7a5c2e;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.plan-lock-badge.pro {
+  background: #fdf2f2;
+  border-color: #f0c9c9;
+  color: #9c2e2e;
+}
+.plan-lock-badge.lite {
+  background: #f3f0ff;
+  border-color: #dcd4fa;
+  color: #553bb8;
+}
+.activity-card.card-locked {
+  opacity: 0.92;
+  border-color: #e5dfd4;
+  background: #fffdfa;
+  cursor: pointer;
+}
+.activity-card.card-locked:hover {
+  border-color: #c4b5a0;
+  box-shadow: 0 8px 24px rgba(41, 35, 29, 0.08);
+}
+.activity-card.card-locked button.locked-btn {
+  color: #8c7355;
+  background: #f4ede2;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.launch-card.card-locked {
+  position: relative;
+  background: #fffdfa;
+  border-color: #e8e2d7;
+}
+.launch-card.card-locked:hover {
+  border-color: #c4b5a0;
+}
+.locked-corner-pill {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2.5px 7px;
+  border-radius: 8px;
+  background: #efe7db;
+  color: #61503e;
+  border: 1px solid #ded5c6;
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+}
+.topbar-plan-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+.topbar-plan-pill.none {
+  background: #fdf2f2;
+  border: 1px solid #f2c7c7;
+  color: #a82e2e;
+}
+.topbar-plan-pill.none:hover {
+  background: #fae4e4;
+}
+.topbar-plan-pill.normal {
+  background: #f7f2ea;
+  border: 1px solid #ded5c6;
+  color: #4f4233;
+}
+.topbar-plan-pill.normal:hover {
+  background: #eee6d8;
+}
+.topbar-plan-pill.lite {
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  color: #5b21b6;
+}
+.topbar-plan-pill.lite:hover {
+  background: #ede9fe;
+}
+.topbar-plan-pill.pro {
+  background: #29231d;
+  border: 1px solid #1a1612;
+  color: #faf8f5;
+}
+.topbar-plan-pill.pro:hover {
+  background: #1a1612;
+}

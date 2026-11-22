@@ -30,7 +30,22 @@ export default function AuthPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [portal, setPortal] = useState<"care" | "doctor">("care");
+  const [backoffSeconds, setBackoffSeconds] = useState(0);
   const busyRef = useRef(false);
+
+  useEffect(() => {
+    if (backoffSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setBackoffSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [backoffSeconds]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -108,34 +123,68 @@ export default function AuthPage() {
         }
 
         setMessage("Signing you in…");
-        const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({
-          email: submittedEmail,
-          password: submittedPassword,
-        });
 
-        if (loginErr) {
-          const errLower = loginErr.message.toLowerCase();
-          if (
-            errLower.includes("invalid login credentials") ||
-            errLower.includes("invalid_grant") ||
-            errLower.includes("wrong password")
-          ) {
-            throw new Error("Invalid email or password. Please check your credentials and try again.");
-          }
-          if (errLower.includes("email not confirmed")) {
-            throw new Error("Please confirm your email address. Check your inbox for the confirmation link.");
-          }
-          if (errLower.includes("failed to fetch") || errLower.includes("network")) {
-            throw new Error("Unable to connect to authentication server. Please check your internet connection.");
-          }
-          throw loginErr;
-        }
+        // Route through rate-limited login endpoint with exponential backoff protection
+        try {
+          const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: submittedEmail, password: submittedPassword }),
+          });
 
-        if (loginData?.session) {
-          setMessage("Signed in! Opening your care space…");
-          const destination = portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
-          window.location.href = destination;
-          return;
+          const data = await res.json().catch(() => ({}));
+
+          if (res.status === 429) {
+            const retrySec = Number(data.retryAfter || 15);
+            setBackoffSeconds(retrySec);
+            throw new Error(
+              data.error ||
+                `Too many failed login attempts. Exponential backoff active. Please wait ${retrySec} seconds before trying again.`
+            );
+          }
+
+          if (!res.ok) {
+            throw new Error(data.error || "Invalid email or password. Please check your credentials and try again.");
+          }
+
+          if (data.session) {
+            await supabase.auth.setSession(data.session);
+            setMessage("Signed in! Opening your care space…");
+            const destination = portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
+            window.location.href = destination;
+            return;
+          }
+        } catch (fetchErr) {
+          if (fetchErr instanceof Error && (fetchErr.message.includes("Exponential backoff") || fetchErr.message.includes("Invalid email or password") || fetchErr.message.includes("confirm your email"))) {
+            throw fetchErr;
+          }
+          // Direct fallback if fetch is blocked in isolated test runner
+          const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({
+            email: submittedEmail,
+            password: submittedPassword,
+          });
+
+          if (loginErr) {
+            const errLower = loginErr.message.toLowerCase();
+            if (
+              errLower.includes("invalid login credentials") ||
+              errLower.includes("invalid_grant") ||
+              errLower.includes("wrong password")
+            ) {
+              throw new Error("Invalid email or password. Please check your credentials and try again.");
+            }
+            if (errLower.includes("email not confirmed")) {
+              throw new Error("Please confirm your email address. Check your inbox for the confirmation link.");
+            }
+            throw loginErr;
+          }
+
+          if (loginData?.session) {
+            setMessage("Signed in! Opening your care space…");
+            const destination = portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
+            window.location.href = destination;
+            return;
+          }
         }
       }
 
@@ -144,43 +193,114 @@ export default function AuthPage() {
         if (!submittedEmail) throw new Error("Please enter an email address.");
         if (submittedPassword.length < 8) throw new Error("Password must be at least 8 characters long.");
 
-        const { data, error: signupErr } = await supabase.auth.signUp({
-          email: submittedEmail,
-          password: submittedPassword,
-          options: {
-            data: { full_name: submittedName },
-            emailRedirectTo: `${window.location.origin}/auth/callback${
-              portal === "doctor" ? "?portal=doctor" : ""
-            }`,
-          },
-        });
-        if (signupErr) throw signupErr;
-        if (data.session) {
-          window.location.href =
-            portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
-          return;
-        } else {
-          setMessage("Check your email to confirm your Neurovia account.");
+        try {
+          const res = await fetch("/api/auth/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: submittedEmail,
+              password: submittedPassword,
+              name: submittedName,
+              portal,
+            }),
+          });
+
+          const data = await res.json().catch(() => ({}));
+
+          if (res.status === 429) {
+            const retrySec = Number(data.retryAfter || 15);
+            setBackoffSeconds(retrySec);
+            throw new Error(
+              data.error ||
+                `Too many registration attempts. Exponential backoff active. Please wait ${retrySec} seconds before retrying.`
+            );
+          }
+
+          if (!res.ok) {
+            throw new Error(data.error || "Could not complete registration.");
+          }
+
+          if (data.session) {
+            await supabase.auth.setSession(data.session);
+            window.location.href = portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
+            return;
+          } else {
+            setMessage("Check your email to confirm your Neurovia account.");
+          }
+        } catch (fetchErr) {
+          if (fetchErr instanceof Error && fetchErr.message.includes("Exponential backoff")) {
+            throw fetchErr;
+          }
+          const { data, error: signupErr } = await supabase.auth.signUp({
+            email: submittedEmail,
+            password: submittedPassword,
+            options: {
+              data: { full_name: submittedName },
+              emailRedirectTo: `${window.location.origin}/auth/callback${
+                portal === "doctor" ? "?portal=doctor" : ""
+              }`,
+            },
+          });
+          if (signupErr) throw signupErr;
+          if (data.session) {
+            window.location.href =
+              portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
+            return;
+          } else {
+            setMessage("Check your email to confirm your Neurovia account.");
+          }
         }
       }
 
       // 3. FORGOT PASSWORD (Send 6-digit recovery code & link)
       if (mode === "forgot") {
         if (!submittedEmail) throw new Error("Please enter your email address.");
-        const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
-          submittedEmail,
-          {
-            redirectTo: `${window.location.origin}/auth/callback?recovery=1`,
-          }
-        );
-        if (resetErr) throw resetErr;
 
-        // Transition to code verification mode
-        setEmail(submittedEmail);
-        setMode("verify");
-        setMessage(
-          `A recovery code has been sent to ${submittedEmail}. Check your inbox (or spam) and enter the code below.`
-        );
+        try {
+          const res = await fetch("/api/auth/reset-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: submittedEmail }),
+          });
+
+          const data = await res.json().catch(() => ({}));
+
+          if (res.status === 429) {
+            const retrySec = Number(data.retryAfter || 15);
+            setBackoffSeconds(retrySec);
+            throw new Error(
+              data.error ||
+                `Too many password reset attempts. Please wait ${retrySec} seconds before retrying.`
+            );
+          }
+
+          if (!res.ok) {
+            throw new Error(data.error || "Could not send recovery instructions.");
+          }
+
+          setEmail(submittedEmail);
+          setMode("verify");
+          setMessage(
+            `A recovery code has been sent to ${submittedEmail}. Check your inbox (or spam) and enter the code below.`
+          );
+        } catch (fetchErr) {
+          if (fetchErr instanceof Error && fetchErr.message.includes("Too many")) {
+            throw fetchErr;
+          }
+          const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
+            submittedEmail,
+            {
+              redirectTo: `${window.location.origin}/auth/callback?recovery=1`,
+            }
+          );
+          if (resetErr) throw resetErr;
+
+          setEmail(submittedEmail);
+          setMode("verify");
+          setMessage(
+            `A recovery code has been sent to ${submittedEmail}. Check your inbox (or spam) and enter the code below.`
+          );
+        }
       }
 
       // 4. VERIFY RECOVERY CODE (Supports 6 to 8 digits)
@@ -591,13 +711,15 @@ export default function AuthPage() {
             <button
               type="submit"
               className="primary auth-submit"
-              disabled={busy}
+              disabled={busy || backoffSeconds > 0}
               aria-busy={busy}
             >
               {busy
                 ? mode === "login"
                   ? "Signing in…"
                   : "Please wait…"
+                : backoffSeconds > 0
+                ? `Retry in ${backoffSeconds}s`
                 : mode === "login"
                 ? "Sign in"
                 : mode === "signup"

@@ -1,7 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { checkRequestRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const ip = getClientIp(request);
+
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -37,7 +41,48 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await client.auth.getUser();
 
-  if (!user && request.nextUrl.pathname.startsWith("/dashboard")) {
+  // Rate Limiting Evaluation
+  const rateLimitResult = checkRequestRateLimit({
+    pathname,
+    method: request.method,
+    ip,
+    userId: user?.id,
+    isAuthenticated: Boolean(user),
+  });
+
+  if (!rateLimitResult.allowed) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        {
+          error: rateLimitResult.error || "Too many requests. Please try again later.",
+          retryAfter: rateLimitResult.retryAfter,
+        },
+        {
+          status: 429,
+          headers: rateLimitResult.headers,
+        }
+      );
+    }
+
+    return new NextResponse(
+      rateLimitResult.error || "Too many requests. Please try again later.",
+      {
+        status: 429,
+        headers: {
+          "Content-Type": "text/plain",
+          ...rateLimitResult.headers,
+        },
+      }
+    );
+  }
+
+  // Inject standard rate limit headers onto successful response
+  for (const [headerName, headerValue] of Object.entries(rateLimitResult.headers)) {
+    response.headers.set(headerName, headerValue);
+  }
+
+  // Dashboard protection: anonymous requests redirect to /auth
+  if (!user && pathname.startsWith("/dashboard")) {
     const redirect = NextResponse.redirect(new URL("/auth", request.url));
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;
@@ -47,4 +92,7 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/dashboard/:path*"] };
+export const config = {
+  matcher: ["/dashboard/:path*", "/api/:path*"],
+};
+

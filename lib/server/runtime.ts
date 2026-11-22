@@ -9,7 +9,15 @@ import { createClient, type SupabaseClient, type User } from "@supabase/supabase
 // Only static, source-owned SQL reaches this adapter. Never expose arbitrary SQL as RPC.
 type Executor = { unsafe: (query: string, values?: never[]) => Promise<Record<string, unknown>[]> };
 class Statement {
-  constructor(private sql: Executor, private query: string, private values: unknown[] = []) {}
+  private sql: Executor;
+  private query: string;
+  private values: unknown[];
+
+  constructor(sql: Executor, query: string, values: unknown[] = []) {
+    this.sql = sql;
+    this.query = query;
+    this.values = values;
+  }
   bind(...values: unknown[]) { return new Statement(this.sql, this.query, values); }
   async all<T = Record<string, unknown>>() {
     let index = 0;
@@ -21,12 +29,18 @@ class Statement {
   async run() { return this.all(); }
 }
 class Database {
-  constructor(private sql: Executor) {}
+  private sql: Executor;
+  constructor(sql: Executor) {
+    this.sql = sql;
+  }
   prepare(query: string) { return new Statement(this.sql, query); }
   async batch(statements: Statement[]) { const results=[]; for (const statement of statements) results.push(await statement.run()); return results; }
 }
 class Bucket {
-  constructor(private client: SupabaseClient) {}
+  private client: SupabaseClient;
+  constructor(client: SupabaseClient) {
+    this.client = client;
+  }
   private bucket() { return this.client.storage.from("patient-media"); }
   async get(key: string) {
     const {data,error}=await this.bucket().download(key);
@@ -63,7 +77,13 @@ function database() {
 }});
   return pool;
 }
-class Rejected extends Error { constructor(readonly response:Response){super("Request rejected");} }
+class Rejected extends Error {
+  readonly response: Response;
+  constructor(response: Response) {
+    super("Request rejected");
+    this.response = response;
+  }
+}
 export function withRuntime(handler: (request:Request)=>Promise<Response>) {
   return async (request:Request):Promise<Response> => {
     const token=request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
@@ -144,6 +164,23 @@ console.error("[Neurovia API failure]", {
       return Response.json({error:code==="42501"?"Access denied":code==="23505"?"This record already exists":code==="P0001"?"This change is not permitted":fallbackError},{status:code==="42501"||code==="P0001"?403:code==="23505"?409:503});
     }
   };
+}
+
+export async function systemTransaction<T>(run: (sql: postgres.TransactionSql) => Promise<T>): Promise<T> {
+  if (!process.env.DATABASE_URL) throw new Error("Database is not configured");
+  maintenancePool ??= postgres(process.env.DATABASE_URL, {
+    prepare: false,
+    max: 5,
+    idle_timeout: 300,
+    connect_timeout: 10,
+    ssl: {
+      rejectUnauthorized: true,
+      ca: databaseCertificate(),
+    },
+  });
+  return maintenancePool.begin(async (sql) => {
+    return run(sql);
+  }) as unknown as Promise<T>;
 }
 
 async function userTransaction<T>(id:string,run:(sql:postgres.TransactionSql)=>Promise<T>) {

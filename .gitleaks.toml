@@ -1,0 +1,35 @@
+# Gitleaks Configuration for Neurovia
+title = "Neurovia Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Global allowlist for harmless placeholders and test artifacts"
+paths = [
+  '''^\.env\.example$''',
+  '''^tests/.*''',
+  '''^scripts/.*test.*''',
+  '''package-lock\.json$''',
+]
+regexes = [
+  '''rzp_test_[a-zA-Z0-9]+''',
+  '''your-.*-key''',
+  '''your-.*-secret''',
+  '''dummy_.*''',
+  '''simulated_.*''',
+]
+
+[[rules]]
+id = "fast2sms-api-key"
+description = "Fast2SMS API Key"
+regex = '''(?i)(fast2sms[_-]?api[_-]?key|fast2sms)\s*[:=]\s*['\"][a-zA-Z0-9]{32,}['\"]'''
+secretGroup = 1
+keywords = ["fast2sms"]
+
+[[rules]]
+id = "razorpay-secret"
+description = "Razorpay API Key / Secret"
+regex = '''(?i)(razorpay[_-]?key[_-]?secret)\s*[:=]\s*['\"][a-zA-Z0-9]{20,}['\"]'''
+secretGroup = 1
+keywords = ["razorpay"]
