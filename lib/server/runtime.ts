@@ -144,24 +144,43 @@ export function withRuntime(handler: (request:Request)=>Promise<Response>) {
         const {error:cleanupError}=await client.storage.from("patient-media").remove(uploaded);
         if(cleanupError) await queueCleanup(user.id,uploaded).catch(()=>{});
       }
-      if(error instanceof Rejected) return error.response;
-      const code=(error as {code?:string}).code;
-      const diagnostic = error as {
-  name?: string;
-  errno?: string | number;
-  syscall?: string;
-  cause?: { code?: string };
-};
+      if (error instanceof Rejected) return error.response;
+      if (error instanceof SyntaxError) {
+        return Response.json({ error: "Malformed JSON request body" }, { status: 400 });
+      }
 
-console.error("[Neurovia API failure]", {
-  code,
-  name: diagnostic.name,
-  errno: diagnostic.errno,
-  syscall: diagnostic.syscall,
-  causeCode: diagnostic.cause?.code,
-});
-      const fallbackError = error instanceof Error && error.message ? error.message : "Could not complete the request. Check server configuration and try again.";
-      return Response.json({error:code==="42501"?"Access denied":code==="23505"?"This record already exists":code==="P0001"?"This change is not permitted":fallbackError},{status:code==="42501"||code==="P0001"?403:code==="23505"?409:503});
+      const code = (error as { code?: string }).code;
+      const diagnostic = error as {
+        name?: string;
+        errno?: string | number;
+        syscall?: string;
+        cause?: { code?: string };
+      };
+
+      const refId = `err_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      console.error(`[Neurovia API failure ${refId}]`, {
+        code,
+        name: diagnostic.name,
+        errno: diagnostic.errno,
+        syscall: diagnostic.syscall,
+        causeCode: diagnostic.cause?.code,
+        message: error instanceof Error ? error.message : String(error),
+      });
+
+      if (code === "42501") {
+        return Response.json({ error: "Access denied", refId }, { status: 403 });
+      }
+      if (code === "P0001") {
+        return Response.json({ error: "This change is not permitted", refId }, { status: 403 });
+      }
+      if (code === "23505") {
+        return Response.json({ error: "This record already exists", refId }, { status: 409 });
+      }
+
+      return Response.json(
+        { error: "An unexpected error occurred. Please try again later.", refId },
+        { status: 500 }
+      );
     }
   };
 }

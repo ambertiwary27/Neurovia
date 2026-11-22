@@ -55,8 +55,22 @@ export const longitudeSchema = z
   .min(-180, "Longitude must be between -180 and 180")
   .max(180, "Longitude must be between -180 and 180");
 
-export const languageSchema = z.enum(["en", "hi", "as", "bn", "kha", "mni", "nag"], {
-  errorMap: () => ({ message: "Language must be one of: en, hi, as, bn, kha, mni, nag" }),
+export const SUPPORTED_LANGUAGES = [
+  "en",
+  "hi",
+  "as",
+  "bn",
+  "kha",
+  "mni",
+  "nag",
+  "ta",
+  "mr",
+] as const;
+
+export const languageSchema = z.enum(SUPPORTED_LANGUAGES, {
+  errorMap: () => ({
+    message: `Language must be one of: ${SUPPORTED_LANGUAGES.join(", ")}`,
+  }),
 });
 
 export const planTierSchema = z.enum(["normal", "lite", "pro"], {
@@ -410,6 +424,41 @@ export const familyMemberAddSchema = z
       .default(""),
   })
   .strict({ message: "Unknown fields detected in family member payload" });
+
+export const speechAnalysisSchema = z
+  .object({
+    transcript: z.string().max(5000),
+    duration_ms: z.number().int().min(0).max(600000),
+    words_per_minute: z.number().min(0).max(500),
+    hesitation_count: z.number().int().min(0).max(1000),
+    repetition_count: z.number().int().min(0).max(1000),
+    filler_word_count: z.number().int().min(0).max(1000),
+    unique_word_ratio: z.number().min(0).max(1),
+    avg_sentence_length: z.number().min(0).max(200),
+    sentiment_score: z.number().min(-1).max(1),
+  })
+  .strict();
+
+export const caregiverBurnoutAssessmentSchema = z
+  .object({
+    responses: z
+      .array(z.number().int().min(0).max(4))
+      .length(12, "Burnout assessment requires exactly 12 scale responses"),
+  })
+  .strict();
+
+export const notificationPreferencesSchema = z
+  .object({
+    sms_alerts: z.boolean().default(true),
+    whatsapp_alerts: z.boolean().default(true),
+    email_digests: z.boolean().default(true),
+    daily_reminder_time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):([0-5]\d)$/)
+      .optional()
+      .default("09:00"),
+  })
+  .strict();
 
 // ==========================================
 // 7. Generic Validation Executor
