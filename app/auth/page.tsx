@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { clearLocalUserData } from "@/lib/storage";
 
 type Mode = "login" | "signup" | "forgot" | "verify" | "new-password";
 
@@ -352,6 +353,7 @@ export default function AuthPage() {
 
         // Sign out of recovery session so the user can explicitly log in
         // on their desired device with the new password
+        clearLocalUserData();
         await supabase.auth.signOut().catch(() => {});
 
         setMode("login");

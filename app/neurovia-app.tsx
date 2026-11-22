@@ -1,4 +1,5 @@
 "use client";
+import { clearLocalUserData, saveDisplayPreferences } from "@/lib/storage";
 import { CareLinkApprovals } from "@/components/care-link-approvals";
 import { ColorRecallGame } from "@/components/games/ColorRecallGame";
 import { DrawingGame } from "@/components/games/DrawingGame";
@@ -1814,17 +1815,7 @@ export default function NeuroviaApp({
 }) {
   const [accessToken, setAccessToken] = useState(initialToken),
     [authReady, setAuthReady] = useState(initialAuthReady || !protectedMode);
-  const [state, setState] = useState<State | null>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      const cached =
-        localStorage.getItem("neurovia_cached_state") ||
-        sessionStorage.getItem("neurovia_cached_state");
-      return cached ? JSON.parse(cached) : null;
-    } catch {
-      return null;
-    }
-  }),
+  const [state, setState] = useState<State | null>(null),
     [loading, setLoading] = useState(protectedMode),
     [error, setError] = useState("");
   const loadingRef = useRef(false);
@@ -1945,11 +1936,8 @@ export default function NeuroviaApp({
         );
       const data = await r.json();
       setState(data);
-      try {
-        sessionStorage.setItem("neurovia_cached_state", JSON.stringify(data));
-        localStorage.setItem("neurovia_cached_state", JSON.stringify(data));
-      } catch {
-        // ignore
+      if (data.profile?.preferred_language) {
+        saveDisplayPreferences({ language: data.profile.preferred_language });
       }
       setLanguage(data.profile.preferred_language || "en");
       const doctorPortal = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("portal") === "doctor";
@@ -2097,6 +2085,7 @@ export default function NeuroviaApp({
         <button
           className="text-link"
           onClick={async () => {
+            clearLocalUserData();
             await supabase.auth.signOut();
             window.location.replace("/auth");
           }}
@@ -2207,7 +2196,7 @@ export default function NeuroviaApp({
     OPEN_GAMES: goToView("games", "Opening cognitive games."),
     OPEN_CARE_TEAM: goToView("care-team", "Opening doctors and appointments."),
     OPEN_SAFETY: goToView("safety", "Opening the safety zone."),
-    LOGOUT: async () => { await supabase.auth.signOut(); window.location.replace("/"); return { message: "Signing out." }; },
+    LOGOUT: async () => { clearLocalUserData(); await supabase.auth.signOut(); window.location.replace("/"); return { message: "Signing out." }; },
     ...(isDoctor ? {} : {
       ADD_REMINDER: () => { setReminderOpen(true); return { message: "Opening the add reminder form." }; },
     }),
@@ -2294,6 +2283,7 @@ export default function NeuroviaApp({
           <button
             className="avatar"
             onClick={async () => {
+              clearLocalUserData();
               await supabase.auth.signOut();
               window.location.replace("/");
             }}

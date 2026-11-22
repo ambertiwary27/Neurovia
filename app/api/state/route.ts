@@ -86,6 +86,7 @@ type PatientDetails = {
   caregiver_notes: string;
   help_instructions: string;
   callmebot_api_key: string;
+  callmebot_key_set?: boolean;
   profile_photo_key: string | null;
   updated_at: string;
   updated_by: string;
@@ -259,17 +260,21 @@ async function handleGET(request: Request) {
     care_links: [],
   };
 
+  const isDoctor = auth.profile.role === "doctor";
   const rawDetails = pData.details;
   const rawNotes = String(rawDetails?.caregiver_notes || "");
   const extractedKey = rawNotes.match(/\[CALLMEBOT_KEY:(.*?)\]/)?.[1] ?? "";
   const cleanedNotes = rawNotes.replace(/\[CALLMEBOT_KEY:.*?\]/g, "").trim();
+  const hasKeySet = Boolean(rawDetails?.callmebot_api_key || extractedKey);
 
   const patientDetails: PatientDetails | null = rawDetails
     ? {
         ...EMPTY_PATIENT_DETAILS,
         ...(rawDetails as unknown as PatientDetails),
+        home_address: isDoctor ? "" : (rawDetails.home_address as string || ""),
         caregiver_notes: cleanedNotes,
-        callmebot_api_key: String(rawDetails.callmebot_api_key || extractedKey),
+        callmebot_api_key: "", // Write-only in API responses for security
+        callmebot_key_set: hasKeySet,
       }
     : null;
   const typedSessions = pData.sessions;
@@ -649,10 +654,25 @@ async function handlePOST(request: Request) {
       "SELECT * FROM patient_details WHERE patient_email=?"
     ).bind(targetPatient).first<Record<string, unknown>>();
 
+    let callmebotKey = "";
+    try {
+      const secRow = await env.DB.prepare(
+        "SELECT callmebot_api_key FROM patient_secrets WHERE patient_email=?"
+      ).bind(targetPatient).first<{ callmebot_api_key: string }>();
+      if (secRow?.callmebot_api_key) {
+        callmebotKey = secRow.callmebot_api_key;
+      }
+    } catch {
+      // fallback to legacy notes if migration pending
+    }
+    if (!callmebotKey) {
+      callmebotKey = String(rawDetails?.callmebot_api_key || (String(rawDetails?.caregiver_notes || "").match(/\[CALLMEBOT_KEY:(.*?)\]/)?.[1] ?? ""));
+    }
+
     const details: PatientDetails = {
       ...EMPTY_PATIENT_DETAILS,
       ...(rawDetails as unknown as PatientDetails),
-      callmebot_api_key: String(rawDetails?.callmebot_api_key || (String(rawDetails?.caregiver_notes || "").match(/\[CALLMEBOT_KEY:(.*?)\]/)?.[1] ?? "")),
+      callmebot_api_key: callmebotKey,
     };
 
     // 2. Fetch linked caregiver email
@@ -771,7 +791,14 @@ async function handlePOST(request: Request) {
     const callmebotApiKey = short("callmebot_api_key", 80);
     values.caregiverNotes = values.caregiverNotes.replace(/\[CALLMEBOT_KEY:.*?\]/g, "").trim();
     if (callmebotApiKey) {
-      values.caregiverNotes = `${values.caregiverNotes} [CALLMEBOT_KEY:${callmebotApiKey}]`.trim().slice(0, 1000);
+      try {
+        await env.DB.prepare(
+          `INSERT INTO patient_secrets (patient_email, callmebot_api_key, updated_at) VALUES (?, ?, ?)
+           ON CONFLICT (patient_email) DO UPDATE SET callmebot_api_key = EXCLUDED.callmebot_api_key, updated_at = EXCLUDED.updated_at`
+        ).bind(patientEmail, callmebotApiKey, now).run();
+      } catch (secErr) {
+        console.warn("Could not write to patient_secrets:", secErr);
+      }
     }
     const preferredLanguage = ["en", "hi", "as", "bn", "kha", "mni", "nag"].includes(String(input.preferred_language))
       ? String(input.preferred_language)
