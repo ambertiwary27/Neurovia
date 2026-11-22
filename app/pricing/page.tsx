@@ -641,19 +641,19 @@ export default function PricingPage() {
                   <td className="py-3 px-4 text-center font-bold text-[#2c2217] bg-[#e8decf]/40">7 Regional Languages</td>
                 </tr>
                 <tr>
-                  <td className="py-3 px-4 font-medium">Clinical CDR Risk Engine & Regression</td>
+                  <td className="py-3 px-4 font-medium">Cognitive Trend Insights & Regression</td>
                   <td className="py-3 px-4 text-center text-[#998b7a]">—</td>
                   <td className="py-3 px-4 text-center text-[#998b7a] bg-[#f0eae0]/50">—</td>
                   <td className="py-3 px-4 text-center font-bold text-[#5c4e3f] bg-[#e8decf]/40">Included</td>
                 </tr>
                 <tr>
-                  <td className="py-3 px-4 font-medium">TreeSHAP Explainable Diagnostics</td>
+                  <td className="py-3 px-4 font-medium">Explainable Trend Factors & Insights</td>
                   <td className="py-3 px-4 text-center text-[#998b7a]">—</td>
                   <td className="py-3 px-4 text-center text-[#998b7a] bg-[#f0eae0]/50">—</td>
                   <td className="py-3 px-4 text-center font-bold text-[#5c4e3f] bg-[#e8decf]/40">Included</td>
                 </tr>
                 <tr>
-                  <td className="py-3 px-4 font-medium">Downloadable Neurologist PDF Report</td>
+                  <td className="py-3 px-4 font-medium">Doctor-Ready PDF Summary</td>
                   <td className="py-3 px-4 text-center text-[#998b7a]">—</td>
                   <td className="py-3 px-4 text-center text-[#998b7a] bg-[#f0eae0]/50">—</td>
                   <td className="py-3 px-4 text-center font-bold text-[#5c4e3f] bg-[#e8decf]/40">1-Click PDF Export</td>
@@ -728,9 +728,9 @@ export default function PricingPage() {
           <div className="flex items-center gap-3">
             <ShieldCheck className="w-8 h-8 text-[#5c4e3f] shrink-0" />
             <div>
-              <strong className="text-[#29231d] block text-sm">256-Bit Encrypted Transactions</strong>
+              <strong className="text-[#29231d] block text-sm">Secure Payment Processing</strong>
               <span>
-                All checkout flows adhere to RBI tokenization and PCI-DSS Level 1 compliance standards.
+                Payments are processed by Razorpay. Neurovia never sees or stores your card details.
               </span>
             </div>
           </div>
@@ -738,7 +738,7 @@ export default function PricingPage() {
             href="/overview"
             className="text-[#42372a] hover:text-[#1c1611] font-semibold flex items-center gap-1 shrink-0"
           >
-            Learn about our Clinical Standards
+            Learn about our Cognitive Platform Standards
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

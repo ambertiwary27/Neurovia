@@ -3039,13 +3039,13 @@ function Landing({
                   <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Everything in Lite plan
                 </li>
                 <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Clinical CDR Regression Engine
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Cognitive Trend Insights
                 </li>
                 <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> TreeSHAP Explainable Diagnostics
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Explainable Trend Factors
                 </li>
                 <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 1-Click Neurologist PDF Reports
+                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Doctor-Ready PDF Summary
                 </li>
                 <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                   <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Doctor Portal & Video Rooms

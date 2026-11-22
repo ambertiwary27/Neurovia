@@ -24,7 +24,8 @@ export class BrowserSpeechSynthesizer implements SpeechSynthesizer {
   async speak(text: string, options: { locale?: string; rate?: number } = {}) {
     if (!this.enabled || !text.trim()) return;
     if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-      throw new Error("Spoken feedback is not supported by this browser.");
+      // Graceful text-only fallback: avoid throwing uncaught errors when speech synthesis is unavailable
+      return;
     }
     this.stop();
     await new Promise<void>((resolve, reject) => {

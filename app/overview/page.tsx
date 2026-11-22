@@ -239,15 +239,15 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            {/* Card 4: Clinical Analytics */}
+            {/* Card 4: Cognitive Analytics */}
             <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all flex flex-col justify-between">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mb-4">
                   <BarChart3 className="w-6 h-6" />
                 </div>
-                <h3 className="font-serif text-xl font-bold text-slate-900">Clinical CDR Risk Engine</h3>
+                <h3 className="font-serif text-xl font-bold text-slate-900">Cognitive Trend Insights</h3>
                 <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                  Longitudinal cognitive assessment mapping standardized gameplay parameters to Clinical Dementia Rating (CDR) analogs with TreeSHAP transparent feature attribution.
+                  Longitudinal cognitive assessment mapping standardized gameplay parameters to supportive trend insights with explainable trend factors.
                 </p>
                 <ul className="mt-4 space-y-1.5 text-xs text-slate-600">
                   <li className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Slope analysis & volatility penalties</li>
@@ -256,8 +256,8 @@ export default function OverviewPage() {
                 </ul>
               </div>
               <div className="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-teal-600 font-semibold">
-                <span>TreeSHAP Explainable ML</span>
-                <span>PDF Reports</span>
+                <span>Explainable Trend Factors</span>
+                <span>Doctor-Ready PDF Summary</span>
               </div>
             </div>
 
@@ -296,7 +296,7 @@ export default function OverviewPage() {
                 <ul className="mt-4 space-y-1.5 text-xs text-slate-600">
                   <li className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Verified doctor credentials & directory</li>
                   <li className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Consultation scheduling & video rooms</li>
-                  <li className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> One-click longitudinal clinical PDF download</li>
+                  <li className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> One-click longitudinal doctor-ready PDF summary</li>
                 </ul>
               </div>
               <div className="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-emerald-600 font-semibold">
@@ -308,15 +308,15 @@ export default function OverviewPage() {
           </div>
         </section>
 
-        {/* AI & Clinical Architecture Section */}
+        {/* AI & Cognitive Insights Section */}
         <section id="ai" className="p-8 sm:p-10 rounded-3xl bg-white border border-stone-200 shadow-xs space-y-8">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
-              Machine Learning Architecture
+              Cognitive Insights Architecture
             </span>
             <h2 className="font-serif text-3xl font-bold text-slate-900 mt-3">How Neurovia Evaluates Cognitive Trajectories</h2>
             <p className="text-sm text-slate-600 max-w-3xl mt-2 leading-relaxed">
-              Unlike simplistic brain-training apps that only display high scores, Neurovia implements a formal clinical risk pipeline that separates transient daily fluctuation from genuine neurodegenerative decline.
+              Designed with care for individuals and families, Neurovia measures engagement, consistency, and cognitive trends over time while keeping technical complexities out of the way of daily care.
             </p>
           </div>
 
@@ -324,7 +324,7 @@ export default function OverviewPage() {
             <div className="p-5 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-3">
               <div className="text-sm font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">1</span>
-                Multi-Armed Bandit
+                Adaptive Exercise Flow
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Dynamically balances reinforcement of known domains with exploration of unpracticed cognitive areas, preventing over-repetition and cognitive fatigue.
@@ -334,7 +334,7 @@ export default function OverviewPage() {
             <div className="p-5 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-3">
               <div className="text-sm font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-violet-600 text-white text-xs flex items-center justify-center font-bold">2</span>
-                Longitudinal Regression
+                Longitudinal Trends
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Calculates rolling 7-day and 30-day statistical slopes across raw reaction latency, miss rates, and sequencing accuracies with volatility penalties.
@@ -344,18 +344,40 @@ export default function OverviewPage() {
             <div className="p-5 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-3">
               <div className="text-sm font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-teal-600 text-white text-xs flex items-center justify-center font-bold">3</span>
-                TreeSHAP Explainability
+                Explainable Trend Factors
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Produces natural-language diagnostic summaries explaining exactly which behavioral variables drove an alert, offering transparency to doctors.
+                Produces natural-language summaries explaining which behavioral variables influenced trend changes, offering clear insights to families and doctors.
               </p>
             </div>
           </div>
 
+          {/* Collapsible Clinician / Neurologist Deep-Dive */}
+          <details className="group rounded-2xl border border-stone-200 bg-stone-50/60 p-5 transition-all">
+            <summary className="flex items-center justify-between cursor-pointer list-none text-xs sm:text-sm font-bold text-slate-800 select-none">
+              <div className="flex items-center gap-2">
+                <Stethoscope className="w-4 h-4 text-indigo-600" />
+                <span>For Clinicians & Neurologists: Technical Architecture & Methodology</span>
+              </div>
+              <span className="text-indigo-600 group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <div className="mt-4 pt-4 border-t border-stone-200/80 text-xs text-slate-600 space-y-3 leading-relaxed">
+              <p>
+                <strong>Mathematical Modeling:</strong> Gameplay metrics normalize latency and accuracy across 5 distinct domains (Memory, Executive Function, Attention, Language, Visuospatial).
+              </p>
+              <p>
+                <strong>Explainable Trend Factors:</strong> Feature attribution isolates primary variance contributors across rolling 30-day windows to distinguish benign transient fluctuations from sustained behavioral slope degradation.
+              </p>
+              <p>
+                <strong>Clinical Integration:</strong> One-click PDF summaries export longitudinal trend timelines formatted for clinical intake discussions.
+              </p>
+            </div>
+          </details>
+
           <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-amber-900 leading-relaxed flex items-start gap-3">
             <span className="text-base">⚠️</span>
             <div>
-              <strong>Non-Diagnostic Safety Standard:</strong> Neurovia complies with clinical decision support standards. All cognitive scores and risk classifications are longitudinal monitoring indicators intended to support doctor-patient dialogue, not substitute formal neurological examination.
+              <strong>Non-Diagnostic Notice:</strong> Neurovia is a supportive monitoring tool. It does not diagnose, treat, or replace professional clinical care. All cognitive scores and risk classifications are longitudinal monitoring indicators intended to support doctor-patient dialogue.
             </div>
           </div>
         </section>
