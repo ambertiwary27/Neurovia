@@ -1,7 +1,17 @@
+import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { serverSupabase } from "@/lib/supabase/server";
 import NeuroviaApp from "../neurovia-app";
+
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 export default async function Dashboard() {
   const client = await serverSupabase();
   const sessionResult = client ? await client.auth.getSession() : null;

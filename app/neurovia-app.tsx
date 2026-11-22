@@ -1,18 +1,21 @@
 "use client";
+import dynamic from "next/dynamic";
 import { clearLocalUserData, saveDisplayPreferences } from "@/lib/storage";
 import { CareLinkApprovals } from "@/components/care-link-approvals";
-import { ColorRecallGame } from "@/components/games/ColorRecallGame";
-import { DrawingGame } from "@/components/games/DrawingGame";
-import { NameThePictureGame } from "@/components/games/NameThePictureGame";
-import { CategoryChallengeGame } from "@/components/games/CategoryChallengeGame";
-import { StoryRecallGame } from "@/components/games/StoryRecallGame";
-import { DescribeTheSceneGame } from "@/components/games/DescribeTheSceneGame";
-import { FindTheWayGame } from "@/components/games/FindTheWayGame";
-import { MusicMemoryGame } from "@/components/games/MusicMemoryGame";
-import { FaceNameGame } from "@/components/games/FaceNameGame";
-import { SpotDifferenceGame } from "@/components/games/SpotDifferenceGame";
-import { RoutineSequencingGame } from "@/components/games/RoutineSequencingGame";
-import { EmotionRecognitionGame } from "@/components/games/EmotionRecognitionGame";
+
+// Performance Optimization: Code-split heavy game components to load on-demand
+const ColorRecallGame = dynamic(() => import("@/components/games/ColorRecallGame").then(m => m.ColorRecallGame), { ssr: false });
+const DrawingGame = dynamic(() => import("@/components/games/DrawingGame").then(m => m.DrawingGame), { ssr: false });
+const NameThePictureGame = dynamic(() => import("@/components/games/NameThePictureGame").then(m => m.NameThePictureGame), { ssr: false });
+const CategoryChallengeGame = dynamic(() => import("@/components/games/CategoryChallengeGame").then(m => m.CategoryChallengeGame), { ssr: false });
+const StoryRecallGame = dynamic(() => import("@/components/games/StoryRecallGame").then(m => m.StoryRecallGame), { ssr: false });
+const DescribeTheSceneGame = dynamic(() => import("@/components/games/DescribeTheSceneGame").then(m => m.DescribeTheSceneGame), { ssr: false });
+const FindTheWayGame = dynamic(() => import("@/components/games/FindTheWayGame").then(m => m.FindTheWayGame), { ssr: false });
+const MusicMemoryGame = dynamic(() => import("@/components/games/MusicMemoryGame").then(m => m.MusicMemoryGame), { ssr: false });
+const FaceNameGame = dynamic(() => import("@/components/games/FaceNameGame").then(m => m.FaceNameGame), { ssr: false });
+const SpotDifferenceGame = dynamic(() => import("@/components/games/SpotDifferenceGame").then(m => m.SpotDifferenceGame), { ssr: false });
+const RoutineSequencingGame = dynamic(() => import("@/components/games/RoutineSequencingGame").then(m => m.RoutineSequencingGame), { ssr: false });
+const EmotionRecognitionGame = dynamic(() => import("@/components/games/EmotionRecognitionGame").then(m => m.EmotionRecognitionGame), { ssr: false });
 import { DailyActivitySection } from "@/components/dashboard/DailyActivitySection";
 import { CognitiveAnalysisDashboard } from "@/components/dashboard/CognitiveAnalysisDashboard";
 import { CognitiveHeatmapCalendar } from "@/components/dashboard/CognitiveHeatmapCalendar";

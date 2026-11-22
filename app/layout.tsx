@@ -3,8 +3,45 @@ import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Neurovia — Cognitive care, together",
-  description: "Private reminders, gentle cognitive activities and caregiver support for families across North Eastern India.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://neurovia-care.vercel.app"),
+  title: {
+    default: "Neurovia — Cognitive care, together",
+    template: "%s | Neurovia",
+  },
+  description:
+    "Private reminders, gentle cognitive activities and caregiver support for families across India.",
+  keywords: [
+    "cognitive care",
+    "dementia support",
+    "elderly reminders",
+    "memory games",
+    "caregiver platform",
+    "telehealth neurology",
+  ],
+  authors: [{ name: "Neurovia Team" }],
+  creator: "Neurovia",
+  openGraph: {
+    title: "Neurovia — Cognitive Care, Together",
+    description:
+      "Private reminders, gentle cognitive activities, and supportive caregiver coordination.",
+    url: "https://neurovia-care.vercel.app",
+    siteName: "Neurovia",
+    locale: "en_IN",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Neurovia — Cognitive Care",
+    description:
+      "Private reminders, gentle cognitive activities, and supportive caregiver coordination.",
+  },
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
