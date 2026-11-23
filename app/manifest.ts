@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Cognitive monitoring, daily routines, and explainable AI support for elderly care",
     start_url: "/",
     display: "standalone",
-    background_color: "#f4f0e8",
-    theme_color: "#153f45",
+    background_color: "#FDFDFE",
+    theme_color: "#FDFDFE",
     orientation: "portrait",
     icons: [
       {

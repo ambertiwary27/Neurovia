@@ -1,66 +1,105 @@
 /**
- * Neurovia Public Design System Tokens
- * Exact Palette:
- * - Primary Blue: Sky Blue (#0099FF)
- * - Base White: Cloudy White (#FDFDFE)
- * - Primary Interaction: Amber Red (#E8250E)
+ * NEUROVIA CANONICAL DESIGN TOKENS
+ * Single Source of Truth for Neurovia Design System
+ * 
+ * Strict Brand Palette:
+ * - Sky Blue: #0099FF (decorative, gradients, highlights)
+ * - Cloudy White: #FDFDFE (page background, clean surfaces)
+ * - Amber Red: #E8250E (primary buttons, key actions)
  */
 
 :root {
-  /* Exact Colors Specified */
-  --sky: #0099FF;               /* Primary Blue: gradients, decorative highlights, selected states */
-  --sky-light: #F0F8FF;         /* Ultra-soft sky blue tint for subtle backgrounds */
-  --sky-border: #BAE6FD;        /* Soft sky boundary lines */
-  --sky-glow: rgba(0, 153, 255, 0.15); /* Ambient radial glow */
+  /* Brand Primary & Scale */
+  --sky: #0099FF;
+  --sky-deep: #008CF0;
+  --sky-50: #F0F9FF;
+  --sky-100: #DFF2FF;
+  --sky-200: #BFE6FF;
 
-  --paper: #FDFDFE;             /* Base White: Cloudy White page background */
-  --surface: #FFFFFF;           /* Card surfaces, raised panels */
-  --surface-subtle: #F8FAFC;    /* Subtle alternate card surface */
+  /* Surfaces */
+  --bg: #FDFDFE;
+  --surface: #FDFDFE;
+  --surface-raised: #FFFFFF;
 
-  --accent-red: #E8250E;        /* Primary Interaction: Amber Red (buttons, links, highlights) */
-  --accent-red-hover: #C71F0B;  /* Amber Red hover state */
-  --accent-red-subtle: rgba(232, 37, 14, 0.08); /* Amber Red active pill/badge tint */
+  /* Primary Interactive - Amber Red */
+  --accent: #E8250E;
+  --accent-hover: #C81E0A;
+  --accent-pressed: #B01808;
+  --on-accent: #FFFFFF;
 
-  /* Modern Readable Text & Divider Palette */
-  --ink: #0F172A;               /* Deep modern slate: crisp > 15:1 contrast on Cloudy White */
-  --ink-soft: #475569;          /* Secondary text: > 5.5:1 contrast on Cloudy White */
-  --ink-muted: #64748B;         /* Muted annotations, captions: > 4.5:1 contrast */
-  --line: #E2E8F0;              /* Dividers and subtle container borders */
-  --control-border: #94A3B8;    /* Form control borders: meets 3:1+ WCAG requirement */
+  /* Typography & Dividers */
+  --ink: #0F2A44;
+  --ink-soft: #41566B;
+  --link: #005FA3;
+  --focus: #0073BF;
+  --line: #D5E3EF;
+  --control-border: #5F7185;
 
-  /* Structural Radii & Shadows */
-  --radius-interactive: 12px;   /* Modern rounded interactive buttons and inputs */
-  --radius-card: 20px;          /* Floating cards and feature containers */
-  --radius-screenshot: 16px;    /* Clean rounded screenshot presentations */
+  /* Semantic Feedback */
+  --alert: #B3261E;
+  --success: #1E7A4D;
+  --warning: #8A5A00;
+  --navy: #0F2A44;
 
-  --shadow-card: 0 10px 30px -5px rgba(15, 23, 42, 0.05), 0 0 1px 1px rgba(15, 23, 42, 0.04);
-  --shadow-floating: 0 20px 40px -10px rgba(0, 153, 255, 0.18), 0 0 1px 1px rgba(0, 153, 255, 0.12);
-  --shadow-button: 0 4px 14px 0 rgba(232, 37, 14, 0.28);
-  --shadow-button-hover: 0 6px 20px 0 rgba(232, 37, 14, 0.38);
-
-  /* Backward Compatibility Aliases */
-  --teal: var(--accent-red);
-  --teal-hover: var(--accent-red-hover);
-  --teal-deep: #0F172A;
-  --teal-contrast: #FFFFFF;
+  /* Compatibility Aliases */
+  --paper: var(--bg);
+  --teal: var(--accent);
+  --teal-hover: var(--accent-hover);
+  --cobalt: var(--sky);
   --accent-blue: var(--sky);
-  --navy-deep: #0B192C;
+  --accent-red: var(--accent);
+  --accent-red-hover: var(--accent-hover);
+  --sky-light: var(--sky-50);
+  --sky-border: var(--sky-200);
 
-  /* Typography Scale */
-  --font-sans: var(--font-atkinson-family, system-ui, -apple-system, sans-serif);
-  --font-heading: var(--font-atkinson-family, system-ui, -apple-system, sans-serif);
-
-  /* Accessibility & Tap Targets */
+  /* Spacing, Radii & Elevations */
+  --radius-interactive: 12px;
+  --radius-card: 20px;
+  --radius-pill: 9999px;
   --tap-target-min: 48px;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
+
+  /* Elevation Shadows */
+  --shadow-card: 0 4px 20px -2px rgba(15, 42, 68, 0.05), 0 0 1px 1px rgba(15, 42, 68, 0.04);
+  --shadow-floating: 0 12px 32px -4px rgba(0, 153, 255, 0.15), 0 0 1px 1px rgba(0, 153, 255, 0.1);
+  --shadow-button: 0 3px 12px 0 rgba(232, 37, 14, 0.25);
+  --shadow-button-hover: 0 6px 18px 0 rgba(232, 37, 14, 0.35);
+
+  /* Typography Fonts */
+  --font-newsreader: var(--font-newsreader-family, Georgia, serif);
+  --font-atkinson: var(--font-atkinson-family, system-ui, -apple-system, sans-serif);
 }
 
-/* Base Marketing Reset & Modern Clean Sans Typography */
+@theme inline {
+  --color-sky: var(--sky);
+  --color-sky-deep: var(--sky-deep);
+  --color-sky-50: var(--sky-50);
+  --color-sky-100: var(--sky-100);
+  --color-sky-200: var(--sky-200);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-on-accent: var(--on-accent);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-line: var(--line);
+  --color-control-border: var(--control-border);
+  --color-alert: var(--alert);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-navy: var(--navy);
+}
+
+/* Universal Typography & Reset */
 .marketing-root {
-  background-color: var(--paper);
+  background-color: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: var(--font-atkinson);
   font-size: 1.125rem; /* 18px base */
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -71,193 +110,127 @@
 .marketing-root h2,
 .marketing-root h3,
 .marketing-root h4 {
-  font-family: var(--font-heading);
-  font-weight: 700;
+  font-family: var(--font-newsreader);
+  font-weight: 600;
   line-height: 1.2;
   color: var(--ink);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
 }
 
-/* Dark Authority Bands */
-.marketing-band-dark {
-  background: linear-gradient(135deg, #0B192C 0%, #0F172A 100%);
-}
-
-.marketing-band-dark h1,
-.marketing-band-dark h2,
-.marketing-band-dark h3,
-.marketing-band-dark h4 {
-  color: #FDFDFE !important;
-}
-
-.marketing-band-dark p {
-  color: #CBD5E1 !important;
-}
-
-/* Indic Script Line-Height Accommodation */
-[lang="hi"] .marketing-root,
-[lang="as"] .marketing-root,
-[lang="bn"] .marketing-root,
-[lang="mni"] .marketing-root {
-  line-height: 1.8;
-}
-
-/* Focus Visibility & Rings (Amber Red) */
-.marketing-root :focus-visible {
-  outline: var(--focus-ring-width) solid var(--accent-red) !important;
+/* Focus Visibility & Ring (Accessible 2px --focus ring) */
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus) !important;
   outline-offset: var(--focus-ring-offset) !important;
 }
 
-/* Skip Link */
+/* Accessible Skip Link */
 .skip-link {
   position: absolute;
   top: -100px;
   left: 1rem;
-  background-color: var(--accent-red);
-  color: #FFFFFF;
+  background-color: var(--accent);
+  color: var(--on-accent);
   padding: 0.75rem 1.5rem;
   z-index: 9999;
   border-radius: var(--radius-interactive);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.1875rem;
   text-decoration: none;
-  transition: top 0.2s ease-in-out;
+  transition: top 0.15s ease-out;
 }
 
 .skip-link:focus {
   top: 1rem;
 }
 
-/* Button & Tap Target Rules */
+/* Primary Amber Red Button Standard */
 .marketing-btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--tap-target-min);
   padding: 0.75rem 1.75rem;
-  background-color: var(--accent-red);
-  color: #FFFFFF;
+  background-color: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
-  font-size: 1.1875rem; /* 19px (14.25pt bold) exceeds WCAG 14pt threshold, requiring 3.0:1 */
+  font-size: 1.1875rem; /* 19px bold -> WCAG AA large text >= 3:1 (actual 4.47:1) */
   border-radius: var(--radius-interactive);
   border: 1px solid transparent;
   box-shadow: var(--shadow-button);
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.15s ease-out, background-color 0.15s ease-out, box-shadow 0.15s ease-out;
 }
 
 .marketing-btn-primary:hover {
-  background-color: var(--accent-red-hover);
+  background-color: var(--accent-hover);
   box-shadow: var(--shadow-button-hover);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
 .marketing-btn-primary:active {
-  transform: translateY(0);
+  background-color: var(--accent-pressed);
+  transform: scale(0.98);
 }
 
+/* Outline Secondary Button */
 .marketing-btn-outline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--tap-target-min);
   padding: 0.75rem 1.75rem;
-  background-color: #FDFDFE;
-  color: var(--accent-red);
-  font-weight: 700;
-  font-size: 1.1875rem; /* 19px bold (14.25pt bold) */
+  background-color: var(--surface);
+  color: var(--link);
+  font-weight: 600;
+  font-size: 1.125rem;
   border-radius: var(--radius-interactive);
-  border: 2px solid var(--accent-red);
+  border: 2px solid var(--control-border);
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.15s ease-out, border-color 0.15s ease-out, background-color 0.15s ease-out;
 }
 
 .marketing-btn-outline:hover {
-  background-color: var(--accent-red-subtle);
+  border-color: var(--link);
+  background-color: var(--sky-50);
   transform: translateY(-1px);
 }
 
+.marketing-btn-outline:active {
+  transform: scale(0.98);
+}
+
+/* Accessible Interactive Text Link */
 .marketing-link {
-  color: var(--accent-red);
+  color: var(--link);
   text-decoration: none;
-  font-weight: 700;
-  font-size: 1.1875rem; /* 19px bold (14.25pt bold) */
+  font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-target-min);
-  transition: color 0.15s ease, transform 0.15s ease;
+  position: relative;
+  transition: color 0.15s ease-out;
 }
 
-.marketing-link:hover {
-  color: var(--accent-red-hover);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.marketing-link::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background-color: var(--link);
+  transition: width 0.2s ease-out;
 }
 
-/* Product Screenshot Presentation */
-.marketing-screenshot {
-  border-radius: var(--radius-screenshot);
-  box-shadow: var(--shadow-card);
-  border: 1px solid var(--line);
-  background-color: var(--surface);
-  max-width: 100%;
-  height: auto;
-  display: block;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+.marketing-link:hover::after {
+  width: 100%;
 }
 
-.marketing-screenshot:hover {
-  box-shadow: var(--shadow-floating);
-  transform: translateY(-2px);
-}
-
-/* Floating Animations */
-@keyframes gentleFloat {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-@keyframes gentleFloatReverse {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(8px);
-  }
-}
-
-@keyframes softPulseGlow {
-  0%, 100% {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.9;
-    transform: scale(1.04);
-  }
-}
-
-.animate-float-slow {
-  animation: gentleFloat 6s ease-in-out infinite;
-}
-
-.animate-float-delayed {
-  animation: gentleFloatReverse 7s ease-in-out 1s infinite;
-}
-
-.animate-pulse-glow {
-  animation: softPulseGlow 8s ease-in-out infinite;
-}
-
-/* Hero Entrance Animation */
-@keyframes heroReveal {
+/* Motion & Animation Utilities */
+@keyframes sectionFadeIn {
   from {
     opacity: 0;
     transform: translateY(16px);
@@ -268,17 +241,30 @@
   }
 }
 
-.hero-media-reveal {
-  animation: heroReveal 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-section-reveal {
+  animation: sectionFadeIn 450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float {
+  animation: gentleFloat 5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-media-reveal,
-  .animate-float-slow,
-  .animate-float-delayed,
-  .animate-pulse-glow {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

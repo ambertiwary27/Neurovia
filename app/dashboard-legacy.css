@@ -1,14 +1,14 @@
-/* Scoped styling for legacy authenticated Neurovia dashboard components */
+/* Scoped styling for authenticated Neurovia dashboard components */
 :root {
-  --dashboard-font: "DM Sans", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, sans-serif;
-  --dashboard-display: "Instrument Serif", "Noto Serif Devanagari", "Noto Serif Bengali", Georgia, serif;
+  --dashboard-font: var(--font-atkinson), system-ui, sans-serif;
+  --dashboard-display: var(--font-newsreader), Georgia, serif;
 }
 
 .app-shell {
   min-height: 100vh;
-  background: #f4faf8;
+  background: var(--bg);
   font-family: var(--dashboard-font);
-  color: #173b3b;
+  color: var(--ink);
 }
 
 .topbar {
@@ -16,9 +16,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px clamp(16px, 4vw, 56px);
-  background: rgba(250, 248, 243, 0.94);
-  border-bottom: 1px solid #ddd8ce;
+  padding: 16px clamp(16px, 4vw, 48px);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -27,14 +27,14 @@
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .main-wrap {
   width: min(1240px, calc(100% - 32px));
   margin: auto;
-  padding: 38px 0 70px;
+  padding: 32px 0 64px;
 }
 
 .welcome {
@@ -48,14 +48,15 @@
 .welcome h1 {
   font-family: var(--dashboard-display);
   font-weight: 700;
-  font-size: clamp(30px, 5vw, 52px);
-  line-height: 1.08;
-  margin: 8px 0;
-  color: #101827;
+  font-size: clamp(28px, 4.5vw, 44px);
+  line-height: 1.15;
+  margin: 6px 0;
+  color: var(--ink);
 }
 
 .welcome p {
-  color: #66807d;
+  color: var(--ink-soft);
+  font-size: 1.05rem;
 }
 
 .date-card,
@@ -66,11 +67,11 @@
 .upload-card,
 .assistant-panel,
 .privacy-panel {
-  background: #fff;
-  border: 1px solid #ddd8ce;
-  border-radius: 22px;
-  padding: 20px;
-  box-shadow: 0 14px 40px rgba(28, 24, 48, 0.07);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
 }
 
 .date-card {
@@ -80,40 +81,51 @@
 }
 
 .cognitive-banner {
-  background: #123f45;
-  color: #fff;
+  background: var(--sky-50);
+  border: 1px solid var(--line);
+  color: var(--ink);
 }
 
 .activity-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
 }
 
 .activity-card {
-  min-height: 210px;
+  min-height: 220px;
 }
 
 .primary {
   border: 0;
-  border-radius: 14px;
-  background: #111827;
-  color: #fff;
-  padding: 14px 20px;
-  font-weight: 800;
-  min-height: 50px;
+  border-radius: var(--radius-interactive);
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 12px 24px;
+  font-weight: 700;
+  font-size: 1.125rem;
+  min-height: var(--tap-target-min);
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .primary:hover {
-  background: #5c52e8;
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.primary:active {
+  background: var(--accent-pressed);
+  transform: scale(0.98);
 }
 
 .icon-text,
 .avatar,
 .language {
-  border: 1px solid #dbeae5;
-  background: #fff;
-  border-radius: 14px;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-interactive);
   padding: 10px 14px;
 }
 
@@ -129,29 +141,34 @@
 
 .tool-tabs {
   grid-template-columns: repeat(5, 1fr);
-  background: #edf5f2;
-  padding: 7px;
-  border-radius: 16px;
+  background: var(--sky-50);
+  border: 1px solid var(--line);
+  padding: 6px;
+  border-radius: var(--radius-interactive);
 }
 
 .tool-tabs button {
   border: 0;
   background: transparent;
-  border-radius: 12px;
-  padding: 12px;
-  min-height: 54px;
+  color: var(--ink-soft);
+  border-radius: 10px;
+  padding: 10px;
+  min-height: var(--tap-target-min);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .tool-tabs button.active {
-  background: #fff;
-  color: #14796f;
+  background: var(--surface);
+  color: var(--link);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .tool-panel {
   display: grid;
   grid-template-columns: minmax(280px, 0.8fr) 1.2fr;
-  gap: 18px;
-  margin-top: 18px;
+  gap: 20px;
+  margin-top: 20px;
 }
 
 @media (max-width: 760px) {
@@ -162,11 +179,11 @@
     display: block;
   }
   .date-card {
-    margin-top: 18px;
+    margin-top: 16px;
   }
   .main-wrap {
-    width: min(100% - 20px, 620px);
-    padding-top: 24px;
+    width: min(100% - 24px, 620px);
+    padding-top: 20px;
   }
   .tool-panel {
     grid-template-columns: 1fr;
