@@ -1,0 +1,69 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import {
+  SUPPORTED_LANGUAGES,
+  LANGUAGES_META,
+  Language,
+  getClientLanguage,
+  setLanguageCookie,
+} from "@/lib/i18n";
+import { Globe } from "lucide-react";
+
+export interface LanguageSwitcherProps {
+  className?: string;
+  showIcon?: boolean;
+  onLanguageChange?: (lang: Language) => void;
+}
+
+export function LanguageSwitcher({
+  className = "",
+  showIcon = true,
+  onLanguageChange,
+}: LanguageSwitcherProps) {
+  const [currentLang, setCurrentLang] = useState<Language>("en");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setCurrentLang(getClientLanguage());
+    setMounted(true);
+  }, []);
+
+  const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const nextLang = e.target.value as Language;
+    setCurrentLang(nextLang);
+    setLanguageCookie(nextLang);
+    if (onLanguageChange) {
+      onLanguageChange(nextLang);
+    } else {
+      window.location.reload();
+    }
+  };
+
+  return (
+    <div className={`relative inline-flex items-center gap-1.5 ${className}`}>
+      {showIcon && (
+        <Globe className="w-4 h-4 text-ink-soft shrink-0 pointer-events-none" aria-hidden="true" />
+      )}
+      <label htmlFor="language-select" className="sr-only">
+        Select Language
+      </label>
+      <select
+        id="language-select"
+        value={mounted ? currentLang : "en"}
+        onChange={handleChange}
+        aria-label="Select language"
+        className="bg-surface text-ink text-sm font-semibold border border-control-border rounded-xl px-3 py-2 min-h-[48px] focus-visible:outline-focus cursor-pointer shadow-xs transition hover:border-focus"
+      >
+        {SUPPORTED_LANGUAGES.map((code) => {
+          const meta = LANGUAGES_META[code];
+          return (
+            <option key={code} value={code}>
+              {meta.label} ({meta.nativeName})
+            </option>
+          );
+        })}
+      </select>
+    </div>
+  );
+}
