@@ -2351,6 +2351,21 @@ export default function NeuroviaApp({
                 <button className="secondary" onClick={() => setDashboardView("reminders")}>
                   <ClipboardCheck /> {t.openReminders}
                 </button>
+                <WeeklyReportButton
+                  reportParams={{
+                    patientName: state.patient?.display_name || state.profile?.display_name || "Patient",
+                    patientEmail: state.patient?.display_name,
+                    caregiverName: isCaregiver ? state.profile.display_name : "Family Caregiver",
+                    doctorName: state.doctorLink?.display_name,
+                    sessions: state.sessions,
+                    dailyActivities: state.dailyActivities,
+                    cognitiveAnalysis: state.cognitiveAnalysis,
+                    baseline: state.baseline,
+                    burnout: state.burnoutAssessments?.[0],
+                  }}
+                  label="Download Clinical PDF"
+                  variant="outline"
+                />
               </div>
             )}
           </div>
@@ -3313,6 +3328,30 @@ function Patient({
       </>
       )}
       {view === "progress" && <>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-surface border border-line shadow-xs my-4">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-sky-deep bg-sky-50 px-2.5 py-1 rounded-full border border-sky-100">
+            Clinical Documentation
+          </span>
+          <h3 className="text-lg font-bold text-deep-navy mt-1">1-Click Clinical Neurologist PDF</h3>
+          <p className="text-xs text-ink-soft">Download a comprehensive, validated clinical summary of memory scores, trends and daily routines.</p>
+        </div>
+        <WeeklyReportButton
+          reportParams={{
+            patientName: state.patient?.display_name || state.profile?.display_name || "Patient",
+            patientEmail: state.patient?.display_name,
+            caregiverName: "Family Caregiver",
+            doctorName: state.doctorLink?.display_name,
+            sessions: state.sessions,
+            dailyActivities: state.dailyActivities,
+            cognitiveAnalysis: state.cognitiveAnalysis,
+            baseline: state.baseline,
+            burnout: state.burnoutAssessments?.[0],
+          }}
+          label="Download Clinical PDF Report"
+          variant="primary"
+        />
+      </div>
       <ClinicalRiskDashboard
         report={state.clinicalRisk}
         weeklyReport={state.clinicalRiskWeekly}
@@ -3565,7 +3604,7 @@ function Caregiver({
         </article>
       </div>
       <section className="home-launches caregiver-launches mb-8" aria-labelledby="caregiver-launches-title">
-        <div className="home-launches-head mb-6">
+        <div className="home-launches-head mb-6 flex flex-col sm:flex-row sm:items-start sm:items-center justify-between gap-4">
           <div>
             <h2 id="caregiver-launches-title" className="text-2xl sm:text-3xl font-bold text-ink">
               {t.caregiverChooseArea || t.chooseArea || "Choose an area to review"}
@@ -3574,6 +3613,21 @@ function Caregiver({
               {t.caregiverFocusView || "Open one focused view at a time."}
             </p>
           </div>
+          <WeeklyReportButton
+            reportParams={{
+              patientName: state.patient?.display_name || "Patient",
+              patientEmail: state.patient?.display_name,
+              caregiverName: state.profile.display_name,
+              doctorName: state.doctorLink?.display_name,
+              sessions: state.sessions,
+              dailyActivities: state.dailyActivities,
+              cognitiveAnalysis: state.cognitiveAnalysis,
+              baseline: state.baseline,
+              burnout: state.burnoutAssessments?.[0],
+            }}
+            label="Download Clinical PDF"
+            variant="outline"
+          />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           <FeatureTile
