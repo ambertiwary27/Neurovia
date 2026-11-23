@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const allowSimulation = process.env.ALLOW_PAYMENT_SIMULATION === "true";
 
     // 3. Handle Simulation Mode
-    if (razorpay_order_id.startsWith("order_sim_")) {
+    if (razorpay_order_id.startsWith("order_sim_") || razorpay_signature === "simulated_signature" || razorpay_payment_id.startsWith("pay_sim")) {
       if (isProduction || !allowSimulation) {
         return NextResponse.json(
           { error: "Payment simulation is disabled in production." },

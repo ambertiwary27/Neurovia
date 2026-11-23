@@ -68,6 +68,10 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content="Neurovia" />
         <link rel="apple-touch-icon" href="/neurovia-icon-192.svg" />
         <Script
+          src="https://checkout.razorpay.com/v1/checkout.js"
+          strategy="lazyOnload"
+        />
+        <Script
           id="pwa-sw"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{

@@ -122,6 +122,26 @@ const faqs = [
   },
 ];
 
+const loadRazorpay = (): Promise<boolean> => {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    if (window.Razorpay) return resolve(true);
+    const existing = document.getElementById("razorpay-checkout-script");
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+    const script = document.createElement("script");
+    script.id = "razorpay-checkout-script";
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
+
 export default function PricingPage() {
   const [interval, setInterval] = useState<BillingInterval>("monthly");
   const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
@@ -143,6 +163,9 @@ export default function PricingPage() {
     setSuccessNotice(null);
 
     try {
+      // Ensure Razorpay SDK is loaded
+      await loadRazorpay();
+
       const res = await fetch("/api/subscription/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -161,11 +184,11 @@ export default function PricingPage() {
 
       const orderData = await res.json();
 
-      if (orderData.simulated || !window.Razorpay) {
+      if (orderData.isSimulated || orderData.simulated || !window.Razorpay) {
         setSimulatedModal({
           planId,
           interval,
-          amount: orderData.amount,
+          amount: Math.round(orderData.amount / 100), // convert paise to rupees for display
           orderId: orderData.orderId,
         });
         return;
@@ -533,7 +556,7 @@ export default function PricingPage() {
                 onClick={() =>
                   verifyPayment({
                     razorpay_order_id: simulatedModal.orderId,
-                    razorpay_payment_id: "pay_simulated_" + Date.now(),
+                    razorpay_payment_id: "pay_sim_" + Date.now(),
                     razorpay_signature: "simulated_signature",
                     planId: simulatedModal.planId,
                     interval: simulatedModal.interval,

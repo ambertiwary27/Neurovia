@@ -138,7 +138,7 @@ export const verifyPaymentInputSchema = z
       .trim()
       .min(5, "Payment ID is too short")
       .max(100, "Payment ID is too long")
-      .regex(/^(pay_[a-zA-Z0-9]+|pay_sim_[a-zA-Z0-9_]+)$/, "Invalid Razorpay payment ID format"),
+      .regex(/^(pay_[a-zA-Z0-9]+|pay_sim[a-zA-Z0-9_]*)$/, "Invalid Razorpay payment ID format"),
     razorpay_signature: z
       .string()
       .trim()
