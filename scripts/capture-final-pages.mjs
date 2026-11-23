@@ -9,8 +9,10 @@ const captures = [
   { name: "localhost-overview-1280px", url: "http://localhost:3000/overview", width: 1280, height: 900, full: true },
   { name: "localhost-pricing-1280px", url: "http://localhost:3000/pricing", width: 1280, height: 900, full: true },
   { name: "localhost-auth-1280px", url: "http://localhost:3000/auth", width: 1280, height: 900, full: false },
+  { name: "localhost-auth-signup-1280px", url: "http://localhost:3000/auth?mode=signup", width: 1280, height: 900, full: false },
   { name: "localhost-contact-1280px", url: "http://localhost:3000/contact", width: 1280, height: 900, full: true },
   { name: "localhost-privacy-1280px", url: "http://localhost:3000/privacy", width: 1280, height: 900, full: true },
+  { name: "localhost-dashboard-1280px", url: "http://localhost:3000/dashboard", width: 1280, height: 900, full: false },
 ];
 
 async function capture() {

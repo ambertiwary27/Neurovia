@@ -30,15 +30,15 @@ export default function MarketingHomePage() {
   return (
     <div className="space-y-24 sm:space-y-36 pb-28 overflow-hidden">
       {/* 1. HERO SECTION: Sky Blue ambient gradient + Clean Cloudy White + Floating visual cards */}
-      <div className="relative bg-gradient-to-b from-sky-50 via-surface to-surface pt-12 sm:pt-20 pb-16 sm:pb-24 border-b border-slate-200/60">
+      <div className="relative bg-gradient-to-b from-sky-100/70 via-surface to-surface pt-12 sm:pt-20 pb-16 sm:pb-24 border-b border-line">
         {/* Ambient Sky Blue Radial Glow Effects */}
         <div
           aria-hidden="true"
-          className="absolute top-10 right-1/4 w-[500px] h-[400px] bg-sky/12 blur-3xl rounded-full pointer-events-none animate-pulse-glow"
+          className="absolute top-10 right-1/4 w-[540px] h-[420px] bg-sky/16 blur-3xl rounded-full pointer-events-none animate-pulse-glow"
         />
         <div
           aria-hidden="true"
-          className="absolute -top-10 left-10 w-[350px] h-[350px] bg-sky/8 blur-3xl rounded-full pointer-events-none"
+          className="absolute -top-10 left-10 w-[380px] h-[380px] bg-sky/12 blur-3xl rounded-full pointer-events-none"
         />
 
         <section className="relative max-w-[1240px] mx-auto px-4 sm:px-8">

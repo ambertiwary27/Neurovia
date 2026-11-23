@@ -24,6 +24,7 @@ import { CognitiveAnalysisDashboard } from "@/components/dashboard/CognitiveAnal
 import { CognitiveHeatmapCalendar } from "@/components/dashboard/CognitiveHeatmapCalendar";
 import { DomainRadarChart } from "@/components/dashboard/DomainRadarChart";
 import { CaregiverBurnoutAssessment } from "@/components/dashboard/CaregiverBurnoutAssessment";
+import { CaregiverWellbeingSection } from "@/components/dashboard/CaregiverWellbeingSection";
 import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
 import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
 import { NotificationPreferences } from "@/components/dashboard/NotificationPreferences";
@@ -42,6 +43,7 @@ import {
   formatINR,
 } from "@/lib/pricing";
 import { SubscriptionGateDialog } from "@/components/subscription-gate-dialog";
+import { LoadingScreen } from "@/components/ui/loading-screen";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -2063,21 +2065,17 @@ export default function NeuroviaApp({
     return <Landing t={t} language={language} setLanguage={setLanguage} />;
   if (!authReady && !state)
     return (
-      <div className="loading">
-        <div className="pulse-logo">
-          <Brain />
-        </div>
-        <p>Opening Neurovia…</p>
-      </div>
+      <LoadingScreen
+        message="Opening Neurovia"
+        submessage="Connecting to your encrypted clinical profile…"
+      />
     );
   if (loading && !state)
     return (
-      <div className="loading">
-        <div className="pulse-logo">
-          <Brain />
-        </div>
-        <p>Opening your private care space…</p>
-      </div>
+      <LoadingScreen
+        message="Opening your private care space"
+        submessage="Preparing your secure memories and daily schedule…"
+      />
     );
   if (error && !state)
     return (
@@ -3626,6 +3624,9 @@ function Caregiver({
             requiredPlan="pro"
             onClick={() => !cgBurnoutAccess.allowed ? triggerGate("Zarit Caregiver Burnout Assessment", "pro") : setView("burnout")}
           />
+        </div>
+        <div className="mt-8">
+          <CaregiverWellbeingSection />
         </div>
         <div className="mt-8">
           <NotificationPreferences

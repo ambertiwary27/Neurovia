@@ -57,6 +57,11 @@ export default function AuthPage() {
 
     setPortal(doctor ? "doctor" : "care");
 
+    const modeParam = params.get("mode") as Mode | null;
+    if (modeParam && ["login", "signup", "forgot", "verify", "new-password"].includes(modeParam)) {
+      setMode(modeParam);
+    }
+
     if (params.has("error")) {
       setError("Confirmation failed or link expired. Request a fresh recovery code.");
     }

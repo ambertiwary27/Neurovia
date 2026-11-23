@@ -41,21 +41,21 @@ export function WeeklyReportButton({
       type="button"
       onClick={handleDownload}
       disabled={loading}
-      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-sm ${
+      className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm ${
         variant === "primary"
-          ? "bg-teal-700 hover:bg-teal-800 text-white"
-          : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+          ? "bg-accent hover:bg-accent-hover text-on-accent shadow-button"
+          : "bg-cloudy-white border border-line text-deep-navy hover:bg-slate-50"
       } ${className}`}
     >
       {loading ? (
-        <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
+        <Loader2 className="w-4 h-4 animate-spin text-sky" />
       ) : success ? (
         <CheckCircle2 className="w-4 h-4 text-emerald-600" />
       ) : (
-        <FileText className="w-4 h-4 text-teal-600" />
+        <FileText className={`w-4 h-4 ${variant === "primary" ? "text-white" : "text-sky"}`} />
       )}
-      <span>{loading ? "Generating PDF..." : success ? "PDF Downloaded!" : label}</span>
-      {!loading && !success && <Download className="w-3.5 h-3.5 opacity-60" />}
+      <span>{loading ? "Generating Clinical PDF…" : success ? "PDF Downloaded!" : label}</span>
+      {!loading && !success && <Download className="w-3.5 h-3.5 opacity-80" />}
     </button>
   );
 }

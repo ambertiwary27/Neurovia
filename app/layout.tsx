@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import "./tokens.css";
 import "./globals.css";
 import { newsreader, atkinson } from "@/lib/fonts";
 
