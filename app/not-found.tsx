@@ -9,32 +9,39 @@ export const metadata = {
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-[#F3EBDD] text-[#14263A] flex flex-col justify-between p-6 sm:p-12 font-sans selection:bg-[#1F5F8B]/10">
-      <header className="max-w-4xl mx-auto w-full flex items-center justify-between">
+    <div className="min-h-screen bg-[#FDFDFE] text-[#0F172A] flex flex-col justify-between p-6 sm:p-12 font-sans relative overflow-hidden">
+      {/* Ambient Sky Blue Glow */}
+      <div
+        aria-hidden="true"
+        className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[400px] bg-[#0099FF]/10 blur-3xl rounded-full pointer-events-none"
+      />
+
+      <header className="max-w-4xl mx-auto w-full flex items-center justify-between relative z-10">
         <Link
           href="/"
-          className="text-xl sm:text-2xl font-serif font-bold text-[#14263A] tracking-tight"
+          className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight inline-flex items-center gap-1"
         >
-          Neurovia
+          <span>Neurovia</span>
+          <span className="w-2 h-2 rounded-full bg-[#E8250E]" />
         </Link>
-        <span className="text-xs uppercase font-bold tracking-wider text-[#435569]">
+        <span className="text-xs uppercase font-bold tracking-wider text-[#64748B] bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
           Error 404
         </span>
       </header>
 
-      <main className="max-w-xl mx-auto w-full text-center space-y-6 py-16">
-        <div className="w-16 h-16 rounded-2xl bg-[#16324F] text-white mx-auto flex items-center justify-center font-serif text-2xl font-bold shadow-md">
+      <main className="max-w-xl mx-auto w-full text-center space-y-6 py-16 relative z-10">
+        <div className="w-16 h-16 rounded-2xl bg-[#0099FF] text-white mx-auto flex items-center justify-center text-2xl font-bold shadow-lg shadow-[#0099FF]/20 border border-white/20">
           N
         </div>
 
         <div className="space-y-3">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#1F5F8B] px-3 py-1 rounded-full bg-[#1F5F8B]/10 border border-[#D9CDB6]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0099FF] uppercase tracking-wider bg-[#0099FF]/10 px-3.5 py-1.5 rounded-full border border-[#0099FF]/20">
             Page Not Found
           </span>
-          <h1 className="text-3xl sm:text-5xl font-serif font-medium text-[#14263A] tracking-tight">
+          <h1 className="text-3xl sm:text-5xl font-bold text-[#0F172A] tracking-tight">
             We couldn&apos;t find that page.
           </h1>
-          <p className="text-base sm:text-lg text-[#435569] leading-relaxed max-w-[48ch] mx-auto">
+          <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-[48ch] mx-auto">
             The link you followed may have moved or no longer exists. Let&apos;s guide you back to where you need to be.
           </p>
         </div>
@@ -48,14 +55,14 @@ export default function NotFound() {
           </Link>
           <Link
             href="/contact"
-            className="marketing-btn-secondary w-full sm:w-auto"
+            className="marketing-btn-outline w-full sm:w-auto"
           >
             Contact support
           </Link>
         </div>
       </main>
 
-      <footer className="max-w-4xl mx-auto w-full text-center text-xs text-[#435569] border-t border-[#D9CDB6] pt-6">
+      <footer className="max-w-4xl mx-auto w-full text-center text-xs text-[#64748B] border-t border-slate-200 pt-6 relative z-10">
         Neurovia cognitive care platform &bull; Supportive family tools
       </footer>
     </div>

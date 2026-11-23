@@ -7,20 +7,26 @@ export function MarketingFooter() {
   const closing = marketingContent.closingBand;
 
   return (
-    <footer className="border-t border-[#D9CDB6]">
-      {/* 1. Deep Navy Closing Call-to-Action Band */}
-      <section className="bg-[#16324F] marketing-band-dark py-16 sm:py-24 px-6 sm:px-8">
-        <div className="max-w-[1240px] mx-auto text-center space-y-6">
-          <h2 className="text-3xl sm:text-5xl font-serif font-medium max-w-2xl mx-auto leading-tight">
+    <footer className="border-t border-slate-200">
+      {/* 1. Ambient Closing Call-to-Action Band with Sky Blue Ambient Glow */}
+      <section className="bg-gradient-to-b from-[#0F172A] to-[#0B1320] text-white py-16 sm:py-24 px-6 sm:px-8 relative overflow-hidden">
+        {/* Ambient Sky Blue Glow Orb */}
+        <div
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[320px] bg-[#0099FF]/15 blur-3xl rounded-full pointer-events-none animate-pulse-glow"
+        />
+
+        <div className="max-w-[1240px] mx-auto text-center space-y-6 relative z-10">
+          <h2 className="text-3xl sm:text-5xl font-bold max-w-2xl mx-auto leading-tight tracking-tight text-[#FDFDFE]">
             {closing.headline}
           </h2>
-          <p className="text-lg sm:text-xl max-w-xl mx-auto leading-relaxed">
+          <p className="text-lg sm:text-xl max-w-xl mx-auto leading-relaxed text-slate-300">
             {closing.subheadline}
           </p>
           <div className="pt-4">
             <Link
               href="/auth?mode=signup"
-              className="inline-flex items-center justify-center min-h-[48px] px-8 py-3.5 bg-[#1F5F8B] text-[#FBF7EF] font-bold text-lg rounded-[4px] border border-[#D9CDB6]/40 hover:bg-[#174B6F] transition cursor-pointer"
+              className="marketing-btn-primary text-[1.1875rem] sm:text-xl px-8 py-3.5 inline-flex items-center justify-center font-bold"
             >
               {closing.primaryCta}
             </Link>
@@ -28,29 +34,33 @@ export function MarketingFooter() {
         </div>
       </section>
 
-      {/* 2. Structured Quiet Footer */}
-      <div className="bg-[#FBF7EF] py-12 px-6 sm:px-8 text-[#435569] text-sm">
+      {/* 2. Structured Quiet Footer in Cloudy White */}
+      <div className="bg-[#FDFDFE] py-12 px-6 sm:px-8 text-[#475569] text-sm">
         <div className="max-w-[1240px] mx-auto space-y-8">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
             <div>
-              <span className="text-xl font-serif font-bold text-[#14263A]">
-                Neurovia
-              </span>
-              <p className="text-sm text-[#435569] max-w-md mt-1 leading-relaxed">
+              <Link
+                href="/"
+                className="text-xl font-bold text-[#0F172A] inline-flex items-center gap-1 hover:opacity-90 transition"
+              >
+                <span>Neurovia</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#E8250E] inline-block mb-0.5" />
+              </Link>
+              <p className="text-sm text-[#475569] max-w-md mt-1 leading-relaxed">
                 {t.brandDescription}
               </p>
             </div>
 
             {/* Navigation Links */}
             <nav
-              className="flex flex-wrap gap-x-6 gap-y-3 font-medium text-[#14263A]"
+              className="flex flex-wrap gap-x-6 gap-y-3 font-semibold text-[#0F172A]"
               aria-label="Footer Navigation"
             >
               {t.links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="hover:text-[#1F5F8B] min-h-[48px] inline-flex items-center transition"
+                  className="hover:text-[#E8250E] min-h-[48px] inline-flex items-center transition-colors"
                 >
                   {link.label}
                 </Link>
@@ -58,11 +68,12 @@ export function MarketingFooter() {
             </nav>
           </div>
 
-          <div className="pt-6 border-t border-[#D9CDB6] flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-xs text-[#435569]">
+          <div className="pt-6 border-t border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-xs text-[#64748B]">
             <p className="max-w-3xl leading-relaxed">
-              <strong>Non-diagnostic care notice:</strong> {t.disclaimer}
+              <strong className="text-[#0F172A]">Non-diagnostic care notice:</strong>{" "}
+              {t.disclaimer}
             </p>
-            <p className="shrink-0">
+            <p className="shrink-0 font-medium">
               &copy; {new Date().getFullYear()} {t.copyright}
             </p>
           </div>

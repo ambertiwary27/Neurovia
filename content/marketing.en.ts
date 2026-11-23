@@ -22,9 +22,9 @@ export const marketingContent = {
     languageSelect: "Language",
   },
   hero: {
-    headline: "A calmer day for someone living with dementia, and for the family beside them.",
+    headline: "Memory care feels lighter when you're together.",
     subheadline:
-      "Simple daily reminders, gentle memory exercises, and location safety that help you care with confidence.",
+      "Simple daily reminders, gentle memory exercises, and location safety that help family caregivers care with confidence.",
     primaryCta: "Get started",
     secondaryCta: "See how it works",
     patientScreenAlt:

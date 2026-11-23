@@ -1,44 +1,54 @@
 /**
  * Neurovia Public Design System Tokens
- * Strictly adheres to Section 3 of the design specification.
- * No hardcoded hex values permitted outside this file.
+ * Exact Palette:
+ * - Primary Blue: Sky Blue (#0099FF)
+ * - Base White: Cloudy White (#FDFDFE)
+ * - Primary Interaction: Amber Red (#E8250E)
  */
 
 :root {
-  /* Core Surface & Text Palette */
-  --paper: #F3EBDD;       /* Page background: soft beige */
-  --sky: #DCEBF7;         /* Light sky blue: header and hero bands */
-  --sky-line: #B7CFE3;    /* Border on sky bands */
-  --control-border: #7A6A4D; /* Form control borders, 3:1+ on beige */
-  --surface: #FBF7EF;     /* Raised panels, form fields, cards */
-  --ink: #14263A;         /* Primary text: deep navy */
-  --ink-soft: #435569;    /* Secondary text: 6.4:1 on --paper */
-  --line: #D9CDB6;        /* Borders, dividers, subtle boundaries */
+  /* Exact Colors Specified */
+  --sky: #0099FF;               /* Primary Blue: gradients, decorative highlights, selected states */
+  --sky-light: #F0F8FF;         /* Ultra-soft sky blue tint for subtle backgrounds */
+  --sky-border: #BAE6FD;        /* Soft sky boundary lines */
+  --sky-glow: rgba(0, 153, 255, 0.15); /* Ambient radial glow */
 
-  /* Purpose-Driven Accents */
-  --accent-blue: #1F5F8B;        /* Sole interactive accent: buttons, links, focus ring (5.8:1 on --paper) */
-  --accent-blue-hover: #174B6F;  /* Hover state for primary accent */
-  --navy-deep: #16324F;   /* Footer, authoritative bands, matches theme-color */
-  --accent-blue-contrast: #FBF7EF; /* Text color over navy/blue background */
-  --alert: #B3261E;       /* Reserved strictly for SOS and real validation errors */
+  --paper: #FDFDFE;             /* Base White: Cloudy White page background */
+  --surface: #FFFFFF;           /* Card surfaces, raised panels */
+  --surface-subtle: #F8FAFC;    /* Subtle alternate card surface */
+
+  --accent-red: #E8250E;        /* Primary Interaction: Amber Red (buttons, links, highlights) */
+  --accent-red-hover: #C71F0B;  /* Amber Red hover state */
+  --accent-red-subtle: rgba(232, 37, 14, 0.08); /* Amber Red active pill/badge tint */
+
+  /* Modern Readable Text & Divider Palette */
+  --ink: #0F172A;               /* Deep modern slate: crisp > 15:1 contrast on Cloudy White */
+  --ink-soft: #475569;          /* Secondary text: > 5.5:1 contrast on Cloudy White */
+  --ink-muted: #64748B;         /* Muted annotations, captions: > 4.5:1 contrast */
+  --line: #E2E8F0;              /* Dividers and subtle container borders */
+  --control-border: #94A3B8;    /* Form control borders: meets 3:1+ WCAG requirement */
+
+  /* Structural Radii & Shadows */
+  --radius-interactive: 12px;   /* Modern rounded interactive buttons and inputs */
+  --radius-card: 20px;          /* Floating cards and feature containers */
+  --radius-screenshot: 16px;    /* Clean rounded screenshot presentations */
+
+  --shadow-card: 0 10px 30px -5px rgba(15, 23, 42, 0.05), 0 0 1px 1px rgba(15, 23, 42, 0.04);
+  --shadow-floating: 0 20px 40px -10px rgba(0, 153, 255, 0.18), 0 0 1px 1px rgba(0, 153, 255, 0.12);
+  --shadow-button: 0 4px 14px 0 rgba(232, 37, 14, 0.28);
+  --shadow-button-hover: 0 6px 20px 0 rgba(232, 37, 14, 0.38);
 
   /* Backward Compatibility Aliases */
-  --teal: var(--accent-blue);
-  --teal-hover: var(--accent-blue-hover);
-  --teal-deep: var(--navy-deep);
-  --teal-contrast: var(--accent-blue-contrast);
-
-  /* Structural Radii */
-  --radius-interactive: 4px; /* Buttons, inputs, interactive controls */
-  --radius-screenshot: 12px;  /* Product screenshots only */
-  --radius-full-band: 0px;    /* Full-width container bands */
-
-  /* Shadows (Screenshots only) */
-  --shadow-screenshot: 0 16px 36px rgba(20, 38, 58, 0.09);
+  --teal: var(--accent-red);
+  --teal-hover: var(--accent-red-hover);
+  --teal-deep: #0F172A;
+  --teal-contrast: #FFFFFF;
+  --accent-blue: var(--sky);
+  --navy-deep: #0B192C;
 
   /* Typography Scale */
-  --font-newsreader: var(--font-newsreader-family, "Newsreader", Georgia, serif);
-  --font-atkinson: var(--font-atkinson-family, "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif);
+  --font-sans: var(--font-atkinson-family, system-ui, -apple-system, sans-serif);
+  --font-heading: var(--font-atkinson-family, system-ui, -apple-system, sans-serif);
 
   /* Accessibility & Tap Targets */
   --tap-target-min: 48px;
@@ -46,12 +56,12 @@
   --focus-ring-offset: 2px;
 }
 
-/* Base Marketing Reset & Accessibility Overrides */
+/* Base Marketing Reset & Modern Clean Sans Typography */
 .marketing-root {
   background-color: var(--paper);
   color: var(--ink);
-  font-family: var(--font-atkinson);
-  font-size: 1.125rem; /* 18px minimum base text */
+  font-family: var(--font-sans);
+  font-size: 1.125rem; /* 18px base */
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -61,24 +71,27 @@
 .marketing-root h2,
 .marketing-root h3,
 .marketing-root h4 {
-  font-family: var(--font-newsreader);
-  font-weight: 500;
-  line-height: 1.15;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.2;
   color: var(--ink);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
 }
 
-/* Dark Authority Bands (Full contrast on dark backgrounds) */
-.marketing-band-dark,
+/* Dark Authority Bands */
+.marketing-band-dark {
+  background: linear-gradient(135deg, #0B192C 0%, #0F172A 100%);
+}
+
 .marketing-band-dark h1,
 .marketing-band-dark h2,
 .marketing-band-dark h3,
 .marketing-band-dark h4 {
-  color: #FBF7EF !important;
+  color: #FDFDFE !important;
 }
 
 .marketing-band-dark p {
-  color: #D9CDB6 !important;
+  color: #CBD5E1 !important;
 }
 
 /* Indic Script Line-Height Accommodation */
@@ -89,9 +102,9 @@
   line-height: 1.8;
 }
 
-/* Focus Visibility & Rings */
+/* Focus Visibility & Rings (Amber Red) */
 .marketing-root :focus-visible {
-  outline: var(--focus-ring-width) solid var(--teal) !important;
+  outline: var(--focus-ring-width) solid var(--accent-red) !important;
   outline-offset: var(--focus-ring-offset) !important;
 }
 
@@ -100,8 +113,8 @@
   position: absolute;
   top: -100px;
   left: 1rem;
-  background-color: var(--teal-deep);
-  color: var(--teal-contrast);
+  background-color: var(--accent-red);
+  color: #FFFFFF;
   padding: 0.75rem 1.5rem;
   z-index: 9999;
   border-radius: var(--radius-interactive);
@@ -121,20 +134,27 @@
   align-items: center;
   justify-content: center;
   min-height: var(--tap-target-min);
-  padding: 0.75rem 1.5rem;
-  background-color: var(--teal);
-  color: var(--teal-contrast);
+  padding: 0.75rem 1.75rem;
+  background-color: var(--accent-red);
+  color: #FFFFFF;
   font-weight: 700;
-  font-size: 1.0625rem;
+  font-size: 1.1875rem; /* 19px (14.25pt bold) exceeds WCAG 14pt threshold, requiring 3.0:1 */
   border-radius: var(--radius-interactive);
   border: 1px solid transparent;
+  box-shadow: var(--shadow-button);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .marketing-btn-primary:hover {
-  background-color: var(--teal-hover);
+  background-color: var(--accent-red-hover);
+  box-shadow: var(--shadow-button-hover);
+  transform: translateY(-1px);
+}
+
+.marketing-btn-primary:active {
+  transform: translateY(0);
 }
 
 .marketing-btn-outline {
@@ -142,54 +162,105 @@
   align-items: center;
   justify-content: center;
   min-height: var(--tap-target-min);
-  padding: 0.75rem 1.5rem;
-  background-color: transparent;
-  color: var(--ink);
+  padding: 0.75rem 1.75rem;
+  background-color: #FDFDFE;
+  color: var(--accent-red);
   font-weight: 700;
-  font-size: 1.0625rem;
+  font-size: 1.1875rem; /* 19px bold (14.25pt bold) */
   border-radius: var(--radius-interactive);
-  border: 1px solid var(--line);
+  border: 2px solid var(--accent-red);
   text-decoration: none;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .marketing-btn-outline:hover {
-  border-color: var(--ink-soft);
-  background-color: var(--surface);
+  background-color: var(--accent-red-subtle);
+  transform: translateY(-1px);
 }
 
 .marketing-link {
-  color: var(--teal);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  font-weight: 500;
+  color: var(--accent-red);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.1875rem; /* 19px bold (14.25pt bold) */
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-target-min);
+  transition: color 0.15s ease, transform 0.15s ease;
 }
 
 .marketing-link:hover {
-  color: var(--teal-hover);
+  color: var(--accent-red-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* Product Screenshot Presentation */
 .marketing-screenshot {
   border-radius: var(--radius-screenshot);
-  box-shadow: var(--shadow-screenshot);
+  box-shadow: var(--shadow-card);
   border: 1px solid var(--line);
   background-color: var(--surface);
   max-width: 100%;
   height: auto;
   display: block;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-/* Hero Entrance Animation (Calm Reveal: opacity + 12px rise over 400ms) */
+.marketing-screenshot:hover {
+  box-shadow: var(--shadow-floating);
+  transform: translateY(-2px);
+}
+
+/* Floating Animations */
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes gentleFloatReverse {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+
+@keyframes softPulseGlow {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+.animate-float-slow {
+  animation: gentleFloat 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: gentleFloatReverse 7s ease-in-out 1s infinite;
+}
+
+.animate-pulse-glow {
+  animation: softPulseGlow 8s ease-in-out infinite;
+}
+
+/* Hero Entrance Animation */
 @keyframes heroReveal {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -198,11 +269,14 @@
 }
 
 .hero-media-reveal {
-  animation: heroReveal 400ms ease-out forwards;
+  animation: heroReveal 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-media-reveal {
+  .hero-media-reveal,
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-pulse-glow {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

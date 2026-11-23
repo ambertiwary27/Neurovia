@@ -1,15 +1,15 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   PRICING_PLANS,
-  PlanTier,
   BillingInterval,
-  formatINR,
+  PlanTier,
   getPrice,
+  formatINR,
 } from "@/lib/pricing";
-import { ArrowRightIcon, CheckIcon } from "@/components/marketing/icons";
+import { CheckIcon } from "@/components/marketing/icons";
 
 declare global {
   interface Window {
@@ -18,104 +18,86 @@ declare global {
 }
 
 const comparisonFeatures = [
-  { name: "Adaptive memory exercises", lite: "All 12 activities", pro: "All 12 activities" },
-  { name: "Autobiographical photo & voice vault", lite: "Unlimited", pro: "Unlimited" },
-  { name: "Daily medicine, hydration & meal reminders", lite: "Unlimited with voice cues", pro: "Unlimited with voice cues" },
-  { name: "Live GPS safety zone & departure alerts", lite: "Included (300m–1km)", pro: "Included (300m–1km)" },
-  { name: "Emergency 1-tap SOS SMS & WhatsApp", lite: "Included", pro: "Included" },
-  { name: "Linked family caregivers", lite: "Up to 3 caregivers", pro: "Unlimited caregivers" },
-  { name: "Regional Indian language voice prompts", lite: "7 languages", pro: "7 languages" },
-  { name: "Longitudinal cognitive trend analysis", lite: "Basic progress", pro: "Advanced regression curves" },
-  { name: "Doctor-ready printable PDF summaries", lite: "—", pro: "Included" },
-  { name: "Direct doctor portal linking & telehealth", lite: "—", pro: "Included" },
-  { name: "Zarit caregiver burden assessments", lite: "—", pro: "Included" },
+  {
+    name: "Daily Routine & Hydration Reminders",
+    lite: "Unlimited schedule with voice note support",
+    pro: "Unlimited schedule with voice note support",
+  },
+  {
+    name: "Cognitive Memory & Word Games",
+    lite: "All 12 adaptive stimulation games",
+    pro: "All 12 adaptive stimulation games",
+  },
+  {
+    name: "Family Vault (Photos & Voice)",
+    lite: "Unlimited uploads & recordings",
+    pro: "Unlimited uploads & recordings",
+  },
+  {
+    name: "Location Safety Zone & Alerts",
+    lite: "1 Active zone with GPS monitoring",
+    pro: "Multiple zones with priority dispatch",
+  },
+  {
+    name: "Care Circle Access",
+    lite: "Up to 5 family members",
+    pro: "Unlimited family + verified clinicians",
+  },
+  {
+    name: "Doctor Consultation Summaries",
+    lite: "Standard adherence log",
+    pro: "Doctor-ready PDF reports & longitudinal trends",
+  },
+  {
+    name: "Clinical Burnout Check-ins",
+    lite: "Not included",
+    pro: "Monthly caregiver wellness assessments",
+  },
+  {
+    name: "Support Channel",
+    lite: "Standard email assistance",
+    pro: "Priority response from care specialists",
+  },
 ];
 
 const faqs = [
   {
     q: "Can I try Neurovia before paying?",
-    a: "Yes. You can explore the platform, set up your profile, and test the daily reminder structure with no upfront payment or credit card required.",
+    a: "Yes. Basic memory tools, simple reminders, and manual SOS are accessible for all registered families. You can upgrade to Lite or Pro whenever you need adaptive games, automated boundary alerts, or clinical summaries.",
   },
   {
-    q: "What payment methods are supported?",
-    a: "We support UPI, debit cards, credit cards, and net banking across all major Indian banks via Razorpay.",
+    q: "How does the annual billing discount work?",
+    a: "When you select annual billing, you pay for the entire year upfront at a discounted rate (e.g. ₹4/year for Lite instead of ₹2/month, saving you roughly 33%).",
   },
   {
-    q: "What is your refund policy?",
-    a: "We offer an unconditional 7-day refund guarantee on both monthly and yearly plans. If Neurovia does not feel right for your family, contact us for an immediate refund.",
+    q: "Can other family members use the app without paying separately?",
+    a: "Yes. Subscriptions apply to the family care circle. Once one caregiver subscribes, all linked family members and the person with memory loss access the covered features without extra charges.",
   },
   {
-    q: "Can multiple family members share one subscription?",
-    a: "Yes. Your subscription covers the family care space. Siblings and spouses can be invited as co-caregivers at no additional cost.",
+    q: "How do cancellations and refunds work?",
+    a: "You can cancel anytime directly from your dashboard. We offer a full 14-day refund on initial subscriptions with no complicated questions.",
   },
 ];
 
 export default function PricingPage() {
   const [interval, setInterval] = useState<BillingInterval>("monthly");
   const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
-  const [razorpayLoaded, setRazorpayLoaded] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [simulatedModal, setSimulatedModal] = useState<{
+    planId: PlanTier;
+    interval: BillingInterval;
+    amount: number;
+    orderId: string;
+  } | null>(null);
   const [activeSubscription, setActiveSubscription] = useState<{
     tier: PlanTier;
     interval: BillingInterval;
-    expiresAt: string;
+    expiresAt?: string;
   } | null>(null);
-
-  const [simulatedModal, setSimulatedModal] = useState<{
-    orderId: string;
-    amount: number;
-    planId: PlanTier;
-    interval: BillingInterval;
-  } | null>(null);
-
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function loadServerSubscription() {
-      try {
-        const res = await fetch("/api/subscription/status");
-        if (res.ok) {
-          const data = await res.json();
-          setIsAuthenticated(true);
-          if (data.subscription) {
-            setActiveSubscription({
-              tier: data.subscription.tier,
-              interval: data.subscription.interval,
-              expiresAt: data.subscription.expiresAt,
-            });
-          }
-        } else if (res.status === 401) {
-          setIsAuthenticated(false);
-        }
-      } catch {
-        // network error
-      }
-    }
-    loadServerSubscription();
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.Razorpay) {
-      setRazorpayLoaded(true);
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => setRazorpayLoaded(true);
-    script.onerror = () => console.warn("Razorpay script could not be loaded.");
-    document.body.appendChild(script);
-  }, []);
 
   const handleSubscribe = async (planId: PlanTier) => {
     setLoadingPlan(planId);
     setSuccessNotice(null);
-
-    if (isAuthenticated === false) {
-      window.location.href = `/auth?mode=signup&plan=${planId}&interval=${interval}`;
-      return;
-    }
 
     try {
       const res = await fetch("/api/subscription/create-order", {
@@ -125,27 +107,24 @@ export default function PricingPage() {
       });
 
       if (res.status === 401) {
-        window.location.href = `/auth?mode=signup&plan=${planId}&interval=${interval}`;
+        window.location.href = `/auth?redirect=/pricing&plan=${planId}`;
         return;
       }
 
       if (!res.ok) {
         const err = await res.json();
-        alert(err.error || "Failed to initiate subscription order.");
-        setLoadingPlan(null);
-        return;
+        throw new Error(err.error || "Failed to create subscription order.");
       }
 
       const orderData = await res.json();
 
-      if (orderData.isSimulated || !window.Razorpay) {
+      if (orderData.simulated || !window.Razorpay) {
         setSimulatedModal({
-          orderId: orderData.orderId,
-          amount: orderData.amount,
           planId,
           interval,
+          amount: orderData.amount,
+          orderId: orderData.orderId,
         });
-        setLoadingPlan(null);
         return;
       }
 
@@ -166,7 +145,7 @@ export default function PricingPage() {
           });
         },
         theme: {
-          color: "#16324F",
+          color: "#0099FF",
         },
       };
 
@@ -217,31 +196,32 @@ export default function PricingPage() {
   const plansToDisplay: PlanTier[] = ["lite", "pro"];
 
   return (
-    <div className="space-y-16 sm:space-y-24 pb-24">
+    <div className="space-y-16 sm:space-y-24 pb-28">
       {/* Page Title & Intro */}
-      <section className="pt-10 sm:pt-16 max-w-[1240px] mx-auto px-4 sm:px-8">
+      <section className="pt-12 sm:pt-20 max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="max-w-3xl space-y-4">
-          <span className="text-sm font-bold text-[#1F5F8B] tracking-wide">
-            Pricing
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+            <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
+            Subscription & Pricing
           </span>
-          <h1 className="text-3xl sm:text-5xl font-serif font-medium text-[#14263A] leading-[1.15] tracking-tight">
+          <h1 className="text-3xl sm:text-5xl font-bold text-[#0F172A] leading-[1.15] tracking-tight">
             Clear, honest pricing for families.
           </h1>
-          <p className="text-lg sm:text-xl text-[#435569] leading-relaxed max-w-[62ch]">
+          <p className="text-lg sm:text-xl text-[#475569] leading-relaxed max-w-[62ch]">
             Every plan includes our core safety and memory tools. Choose Lite for complete daily family care, or Pro when you need clinical summaries for your doctor.
           </p>
         </div>
 
         {/* Interval Selector */}
         <div className="pt-8 flex items-center gap-3">
-          <div className="inline-flex rounded-lg border border-[#D9CDB6] bg-[#FBF7EF] p-1 shadow-xs">
+          <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs">
             <button
               type="button"
               onClick={() => setInterval("monthly")}
-              className={`px-4 py-2 text-sm font-semibold rounded-md transition ${
+              className={`px-5 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer ${
                 interval === "monthly"
-                  ? "bg-[#16324F] text-white shadow-xs"
-                  : "text-[#435569] hover:text-[#14263A]"
+                  ? "bg-[#0F172A] text-white shadow-xs"
+                  : "text-[#475569] hover:text-[#0F172A]"
               }`}
             >
               Billed monthly
@@ -249,16 +229,18 @@ export default function PricingPage() {
             <button
               type="button"
               onClick={() => setInterval("yearly")}
-              className={`px-4 py-2 text-sm font-semibold rounded-md transition ${
+              className={`px-5 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer ${
                 interval === "yearly"
-                  ? "bg-[#16324F] text-white shadow-xs"
-                  : "text-[#435569] hover:text-[#14263A]"
+                  ? "bg-[#0F172A] text-white shadow-xs"
+                  : "text-[#475569] hover:text-[#0F172A]"
               }`}
             >
               Billed yearly
               <span
-                className={`ml-1.5 text-xs font-semibold ${
-                  interval === "yearly" ? "text-emerald-300" : "text-[#1F5F8B]"
+                className={`ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded ${
+                  interval === "yearly"
+                    ? "text-emerald-300 bg-white/10"
+                    : "text-[#0F172A] bg-slate-100"
                 }`}
               >
                 Save ~33%
@@ -268,7 +250,7 @@ export default function PricingPage() {
         </div>
 
         {successNotice && (
-          <div className="mt-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium">
+          <div className="mt-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold">
             {successNotice}
           </div>
         )}
@@ -286,46 +268,47 @@ export default function PricingPage() {
             return (
               <div
                 key={planId}
-                className={`p-8 rounded-3xl border ${
+                className={`p-8 sm:p-10 rounded-3xl border transition-all duration-300 ${
                   isLite
-                    ? "bg-[#FBF7EF] border-[#1F5F8B] ring-1 ring-[#1F5F8B] shadow-md"
-                    : "bg-[#FBF7EF] border-[#D9CDB6]"
+                    ? "bg-gradient-to-b from-white via-white to-[#F0F8FF] border-2 border-[#0099FF] ring-4 ring-[#0099FF]/10 shadow-xl shadow-[#0099FF]/10"
+                    : "bg-white border-slate-200 hover:border-slate-300 shadow-sm hover:shadow-md"
                 } flex flex-col justify-between space-y-8`}
               >
                 <div className="space-y-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#14263A]">
+                      <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">
                         {plan.name}
                       </h2>
-                      <p className="text-xs text-[#435569] mt-1">{plan.badge || "Subscription Plan"}</p>
+                      <p className="text-xs text-[#475569] mt-1">{plan.badge || "Subscription Plan"}</p>
                     </div>
                     {isLite ? (
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#1F5F8B] bg-[#1F5F8B]/10 px-3 py-1 rounded-md">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#0F172A] bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
                         Recommended for families
                       </span>
                     ) : null}
                   </div>
 
                   <div className="pt-2">
-                    <span className="text-4xl font-serif font-bold text-[#14263A]">
+                    <span className="text-4xl font-bold text-[#0F172A]">
                       {formatINR(price)}
                     </span>
-                    <span className="text-sm text-[#435569] ml-2">
+                    <span className="text-sm text-[#475569] ml-2 font-medium">
                       / {interval === "yearly" ? "year" : "month"}
                     </span>
                   </div>
 
-                  <p className="text-sm text-[#435569] leading-relaxed border-t border-[#D9CDB6] pt-4">
+                  <p className="text-sm text-[#475569] leading-relaxed border-t border-slate-200 pt-4">
                     {plan.tagline}
                   </p>
 
-                  <ul className="space-y-3 pt-2 text-sm text-[#14263A]">
+                  <ul className="space-y-3 pt-2 text-sm text-[#0F172A]">
                     {plan.features
                       .filter((f) => f.included)
                       .map((feature, fIdx) => (
                         <li key={fIdx} className="flex items-start gap-2.5">
-                          <span className="text-[#1F5F8B] shrink-0 mt-0.5">
+                          <span className="text-[#0099FF] shrink-0 mt-0.5">
                             <CheckIcon />
                           </span>
                           <span>{feature.text}</span>
@@ -334,9 +317,9 @@ export default function PricingPage() {
                   </ul>
                 </div>
 
-                <div className="pt-4 border-t border-[#D9CDB6]">
+                <div className="pt-4 border-t border-slate-200">
                   {isCurrent ? (
-                    <div className="text-center py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
+                    <div className="text-center py-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
                       Your current active plan
                     </div>
                   ) : (
@@ -347,7 +330,7 @@ export default function PricingPage() {
                       className={
                         isLite
                           ? "marketing-btn-primary w-full text-center"
-                          : "marketing-btn-secondary w-full text-center"
+                          : "marketing-btn-outline w-full text-center"
                       }
                     >
                       {loadingPlan === planId
@@ -364,31 +347,36 @@ export default function PricingPage() {
 
       {/* Feature Comparison Table */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-[#D9CDB6] pt-16 sm:pt-20">
+        <div className="border-t border-slate-200/80 pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
-            <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#14263A]">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
               Compare plan features
             </h2>
-            <p className="text-base text-[#435569] leading-relaxed">
+            <p className="text-base text-[#475569] leading-relaxed">
               A detailed breakdown of capabilities across Lite and Pro subscriptions.
             </p>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse border border-[#D9CDB6] bg-[#FBF7EF] rounded-xl overflow-hidden">
+            <table className="w-full text-left border-collapse border border-slate-200 bg-white rounded-2xl overflow-hidden shadow-xs">
               <thead>
-                <tr className="border-b border-[#D9CDB6] bg-[#DCEBF7]/50 text-sm">
-                  <th className="p-4 font-bold text-[#14263A] min-w-[260px]">Feature</th>
-                  <th className="p-4 font-bold text-[#14263A] min-w-[180px]">Lite</th>
-                  <th className="p-4 font-bold text-[#14263A] min-w-[180px]">Pro</th>
+                <tr className="border-b border-slate-200 bg-gradient-to-r from-[#EBF5FF] to-white text-sm">
+                  <th className="p-4 sm:p-5 font-bold text-[#0F172A] min-w-[260px]">Feature</th>
+                  <th className="p-4 sm:p-5 font-bold text-[#0F172A] min-w-[180px]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
+                      Lite
+                    </span>
+                  </th>
+                  <th className="p-4 sm:p-5 font-bold text-[#0F172A] min-w-[180px]">Pro</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D9CDB6] text-sm text-[#14263A]">
+              <tbody className="divide-y divide-slate-200 text-sm text-[#0F172A]">
                 {comparisonFeatures.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-[#F3EBDD]/60 transition">
-                    <td className="p-4 font-medium">{row.name}</td>
-                    <td className="p-4 text-[#435569]">{row.lite}</td>
-                    <td className="p-4 text-[#14263A] font-semibold">{row.pro}</td>
+                  <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="p-4 sm:p-5 font-medium">{row.name}</td>
+                    <td className="p-4 sm:p-5 text-[#475569]">{row.lite}</td>
+                    <td className="p-4 sm:p-5 text-[#0F172A] font-semibold">{row.pro}</td>
                   </tr>
                 ))}
               </tbody>
@@ -399,36 +387,36 @@ export default function PricingPage() {
 
       {/* FAQs */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-[#D9CDB6] pt-16 sm:pt-20">
+        <div className="border-t border-slate-200/80 pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
-            <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#14263A]">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
               Frequently asked questions
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 max-w-4xl">
             {faqs.map((faq, idx) => (
               <div
                 key={idx}
-                className="p-6 rounded-2xl bg-[#FBF7EF] border border-[#D9CDB6] space-y-2"
+                className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 space-y-2.5 shadow-xs hover:border-[#BAE6FD] transition-colors"
               >
-                <h3 className="font-serif font-bold text-lg text-[#14263A]">
+                <h3 className="font-bold text-lg text-[#0F172A]">
                   {faq.q}
                 </h3>
-                <p className="text-sm text-[#435569] leading-relaxed">
+                <p className="text-sm text-[#475569] leading-relaxed">
                   {faq.a}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="pt-8 text-sm text-[#435569]">
+          <div className="pt-8 text-sm text-[#475569]">
             Have other questions? Read our{" "}
-            <Link href="/refund-policy" className="text-[#1F5F8B] underline font-medium">
+            <Link href="/refund-policy" className="text-[#0F172A] underline font-bold hover:text-[#E8250E]">
               refund policy
             </Link>{" "}
             or{" "}
-            <Link href="/contact" className="text-[#1F5F8B] underline font-medium">
+            <Link href="/contact" className="text-[#0F172A] underline font-bold hover:text-[#E8250E]">
               contact our team
             </Link>.
           </div>
@@ -440,33 +428,33 @@ export default function PricingPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="bg-[#FBF7EF] border border-[#D9CDB6] rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6">
+          <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6 animate-fadeIn">
             <div className="space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#1F5F8B]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#0F172A] bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
                 Development Sandbox Mode
               </span>
-              <h3 className="text-2xl font-serif font-bold text-[#14263A]">
+              <h3 className="text-2xl font-bold text-[#0F172A] mt-2">
                 Confirm Subscription Test
               </h3>
-              <p className="text-sm text-[#435569]">
+              <p className="text-sm text-[#475569]">
                 Razorpay test keys are active. Simulate a successful transaction or cancel.
               </p>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#F3EBDD] border border-[#D9CDB6] text-sm space-y-1">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-[#435569]">Plan:</span>
-                <span className="font-bold text-[#14263A]">{PRICING_PLANS[simulatedModal.planId].name}</span>
+                <span className="text-[#475569]">Plan:</span>
+                <span className="font-bold text-[#0F172A]">{PRICING_PLANS[simulatedModal.planId].name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#435569]">Interval:</span>
-                <span className="font-bold text-[#14263A] capitalize">{simulatedModal.interval}</span>
+                <span className="text-[#475569]">Interval:</span>
+                <span className="font-bold text-[#0F172A] capitalize">{simulatedModal.interval}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#435569]">Amount:</span>
-                <span className="font-bold text-[#14263A]">{formatINR(simulatedModal.amount)}</span>
+                <span className="text-[#475569]">Amount:</span>
+                <span className="font-bold text-[#0F172A]">{formatINR(simulatedModal.amount)}</span>
               </div>
             </div>
 
@@ -489,7 +477,7 @@ export default function PricingPage() {
               <button
                 type="button"
                 onClick={() => setSimulatedModal(null)}
-                className="marketing-btn-secondary"
+                className="marketing-btn-outline"
               >
                 Cancel
               </button>
