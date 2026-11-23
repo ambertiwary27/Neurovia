@@ -1,5 +1,6 @@
 "use client";
 
+import "../dashboard-legacy.css";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import {
@@ -418,6 +419,8 @@ export default function AuthPage() {
           >
             <button
               type="button"
+              role="tab"
+              aria-selected={portal === "care"}
               className={portal === "care" ? "active" : ""}
               onClick={() => setPortal("care")}
             >
@@ -425,6 +428,8 @@ export default function AuthPage() {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={portal === "doctor"}
               className={portal === "doctor" ? "active" : ""}
               onClick={() => setPortal("doctor")}
             >

@@ -2,7 +2,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { marketingContent } from "@/content/marketing.en";
-import { ArrowRightIcon } from "@/components/marketing/icons";
+import { ArrowRightIcon, CheckIcon } from "@/components/marketing/icons";
 
 export const metadata = {
   title: "Neurovia — A calmer day for someone living with dementia",
@@ -11,8 +11,17 @@ export const metadata = {
 };
 
 export default function MarketingHomePage() {
-  const hero = marketingContent.hero;
-  const reminders = marketingContent.reminders;
+  const {
+    hero,
+    reminders,
+    activities,
+    vault,
+    safety,
+    careCircle,
+    languages,
+    pricingSummary,
+    dataPrivacy,
+  } = marketingContent;
 
   return (
     <div className="space-y-20 sm:space-y-32 pb-24">
@@ -85,7 +94,7 @@ export default function MarketingHomePage() {
         </div>
       </section>
 
-      {/* 2. FIRST FEATURE SECTION: Daily Reminders (Full-width real screenshot + 2 sentences) */}
+      {/* 2. DAILY REMINDERS */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="border-t border-[#CBD3CE] pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
@@ -100,7 +109,6 @@ export default function MarketingHomePage() {
             </p>
           </div>
 
-          {/* Full-width Real Product Screenshot */}
           <div className="mt-8 overflow-hidden">
             <Image
               src="/screenshots/reminders-feature.png"
@@ -110,6 +118,271 @@ export default function MarketingHomePage() {
               className="marketing-screenshot w-full"
               sizes="(max-width: 1240px) 100vw, 1240px"
             />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. MEMORY ACTIVITIES AND GAMES */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
+        <div className="border-t border-[#CBD3CE] pt-16 sm:pt-20">
+          <div className="max-w-2xl space-y-4 mb-10">
+            <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+              {activities.badge}
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-serif font-medium text-[#14211F]">
+              {activities.headline}
+            </h2>
+            <p className="text-lg text-[#4B5B58] leading-relaxed max-w-[64ch]">
+              {activities.description}
+            </p>
+          </div>
+
+          <div className="mt-8 overflow-hidden">
+            <Image
+              src="/screenshots/activities-feature.png"
+              alt={activities.screenshotAlt}
+              width={1600}
+              height={900}
+              className="marketing-screenshot w-full"
+              sizes="(max-width: 1240px) 100vw, 1240px"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 4. FAMILY PHOTO AND VOICE VAULT */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
+        <div className="border-t border-[#CBD3CE] pt-16 sm:pt-20">
+          <div className="max-w-2xl space-y-4 mb-10">
+            <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+              {vault.badge}
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-serif font-medium text-[#14211F]">
+              {vault.headline}
+            </h2>
+            <p className="text-lg text-[#4B5B58] leading-relaxed max-w-[64ch]">
+              {vault.description}
+            </p>
+          </div>
+
+          <div className="mt-8 overflow-hidden">
+            <Image
+              src="/screenshots/vault-feature.png"
+              alt={vault.screenshotAlt}
+              width={1600}
+              height={900}
+              className="marketing-screenshot w-full"
+              sizes="(max-width: 1240px) 100vw, 1240px"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 5. SAFETY ZONES AND SOS */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
+        <div className="border-t border-[#CBD3CE] pt-16 sm:pt-20">
+          <div className="max-w-2xl space-y-4 mb-10">
+            <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+              {safety.badge}
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-serif font-medium text-[#14211F]">
+              {safety.headline}
+            </h2>
+            <p className="text-lg text-[#4B5B58] leading-relaxed max-w-[64ch]">
+              {safety.description}
+            </p>
+          </div>
+
+          <div className="mt-8 overflow-hidden">
+            <Image
+              src="/screenshots/safety-feature.png"
+              alt={safety.screenshotAlt}
+              width={1600}
+              height={900}
+              className="marketing-screenshot w-full"
+              sizes="(max-width: 1240px) 100vw, 1240px"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 6. CARE CIRCLE FOR CAREGIVERS AND DOCTORS */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
+        <div className="border-t border-[#CBD3CE] pt-16 sm:pt-20">
+          <div className="max-w-2xl space-y-4 mb-10">
+            <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+              {careCircle.badge}
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-serif font-medium text-[#14211F]">
+              {careCircle.headline}
+            </h2>
+            <p className="text-lg text-[#4B5B58] leading-relaxed max-w-[64ch]">
+              {careCircle.description}
+            </p>
+          </div>
+
+          <div className="mt-8 overflow-hidden">
+            <Image
+              src="/screenshots/circle-feature.png"
+              alt={careCircle.screenshotAlt}
+              width={1600}
+              height={900}
+              className="marketing-screenshot w-full"
+              sizes="(max-width: 1240px) 100vw, 1240px"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 7. LANGUAGES SUPPORTED */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
+        <div className="border-t border-[#CBD3CE] pt-16 sm:pt-20">
+          <div className="max-w-2xl space-y-4 mb-10">
+            <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+              {languages.badge}
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-serif font-medium text-[#14211F]">
+              {languages.headline}
+            </h2>
+            <p className="text-lg text-[#4B5B58] leading-relaxed max-w-[64ch]">
+              {languages.description}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 sm:gap-4">
+            {languages.list.map((lang) => (
+              <div
+                key={lang.code}
+                className="p-4 bg-[#FAFBF9] border border-[#CBD3CE] rounded-xl text-center space-y-1 transition hover:border-[#0F5C5A]"
+              >
+                <div className="font-serif font-bold text-lg text-[#14211F]">
+                  {"script" in lang ? lang.script : lang.name}
+                </div>
+                <div className="text-xs text-[#4B5B58]">
+                  {lang.name}
+                </div>
+                {"region" in lang && lang.region ? (
+                  <div className="text-[10px] text-[#0F5C5A] font-semibold">
+                    {lang.region}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. PRICING SUMMARY */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
+        <div className="border-t border-[#CBD3CE] pt-16 sm:pt-20">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div className="max-w-2xl space-y-4">
+              <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+                {pricingSummary.badge}
+              </span>
+              <h2 className="text-2xl sm:text-4xl font-serif font-medium text-[#14211F]">
+                {pricingSummary.headline}
+              </h2>
+              <p className="text-lg text-[#4B5B58] leading-relaxed max-w-[64ch]">
+                {pricingSummary.description}
+              </p>
+            </div>
+
+            <Link
+              href="/pricing"
+              className="marketing-link text-[#0F5C5A] font-semibold flex items-center gap-1.5 shrink-0"
+            >
+              <span>{pricingSummary.cta}</span>
+              <ArrowRightIcon />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 max-w-4xl mx-auto">
+            {pricingSummary.plans.map((plan) => (
+              <div
+                key={plan.id}
+                className={`p-6 sm:p-8 rounded-2xl border ${
+                  plan.highlight
+                    ? "bg-[#FAFBF9] border-[#0F5C5A] shadow-md ring-1 ring-[#0F5C5A]"
+                    : "bg-[#FAFBF9] border-[#CBD3CE]"
+                } flex flex-col justify-between space-y-6`}
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-2xl font-serif font-bold text-[#14211F]">
+                        {plan.name}
+                      </h3>
+                      <p className="text-xs text-[#4B5B58] mt-0.5">{plan.subtitle}</p>
+                    </div>
+                    {plan.recommended ? (
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#0F5C5A] bg-[#0F5C5A]/10 px-2.5 py-1 rounded-md">
+                        Recommended
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="pt-2">
+                    <span className="text-3xl sm:text-4xl font-serif font-bold text-[#14211F]">
+                      {plan.priceMonthly}
+                    </span>
+                    <span className="text-xs text-[#4B5B58] block mt-1">
+                      or {plan.priceYearly} billed annually
+                    </span>
+                  </div>
+
+                  <ul className="space-y-3 pt-4 border-t border-[#CBD3CE] text-sm text-[#14211F]">
+                    {plan.features.map((feature, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5">
+                        <span className="text-[#0F5C5A] shrink-0 mt-0.5">
+                          <CheckIcon />
+                        </span>
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="pt-4">
+                  <Link
+                    href={`/auth?mode=signup&plan=${plan.id}`}
+                    className={
+                      plan.highlight
+                        ? "marketing-btn-primary w-full text-center"
+                        : "marketing-btn-secondary w-full text-center"
+                    }
+                  >
+                    Choose {plan.name}
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 9. DATA HANDLING & PRIVACY PRINCIPLES */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
+        <div className="border-t border-[#CBD3CE] pt-16 sm:pt-20">
+          <div className="p-8 sm:p-12 rounded-2xl bg-[#FAFBF9] border border-[#CBD3CE] space-y-6 max-w-4xl mx-auto">
+            <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+              {dataPrivacy.badge}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#14211F]">
+              {dataPrivacy.headline}
+            </h2>
+            <p className="text-base sm:text-lg text-[#4B5B58] leading-relaxed max-w-[66ch]">
+              {dataPrivacy.description}
+            </p>
+            <div>
+              <Link
+                href="/privacy"
+                className="marketing-link text-[#0F5C5A] font-semibold flex items-center gap-1.5"
+              >
+                <span>{dataPrivacy.linkText}</span>
+                <ArrowRightIcon />
+              </Link>
+            </div>
           </div>
         </div>
       </section>

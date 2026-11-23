@@ -247,6 +247,183 @@ export default function PreviewScreensPage() {
           Sample data &bull; Designed for elderly touch and high visibility
         </div>
       </div>
+
+      {/* 4. Memory Activities Feature Card (Width: 800px) */}
+      <div id="activities-detail-frame" className="w-[800px] bg-white border border-[#CBD3CE] rounded-xl p-6 shadow-md select-none space-y-4">
+        <div className="flex items-center justify-between border-b border-[#CBD3CE] pb-3">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0F5C5A]">Adaptive Cognitive Session</span>
+            <h3 className="text-xl font-serif font-bold text-[#14211F]">Color & Word Association</h3>
+          </div>
+          <span className="text-xs bg-[#F1F3EF] text-[#0F5C5A] font-semibold px-3 py-1 rounded-md border border-[#CBD3CE]">
+            Difficulty: Level 2 (Gentle)
+          </span>
+        </div>
+
+        <div className="p-6 bg-[#F1F3EF] rounded-xl border border-[#CBD3CE] space-y-4 text-center">
+          <p className="text-sm text-[#4B5B58]">Match the word with the corresponding color disc:</p>
+          <div className="text-2xl font-serif font-bold text-[#14211F] py-2">
+            &ldquo;Marigold Flower&rdquo;
+          </div>
+          <div className="grid grid-cols-3 gap-4 max-w-md mx-auto pt-2">
+            <button className="h-16 rounded-xl border-2 border-[#CBD3CE] bg-[#FAFBF9] flex items-center justify-center gap-2 hover:border-[#0F5C5A] transition">
+              <span className="w-6 h-6 rounded-full bg-blue-500 inline-block" />
+              <span className="text-sm font-bold text-[#14211F]">Sky Blue</span>
+            </button>
+            <button className="h-16 rounded-xl border-2 border-[#0F5C5A] bg-[#FAFBF9] shadow-sm flex items-center justify-center gap-2 ring-2 ring-[#0F5C5A]/20">
+              <span className="w-6 h-6 rounded-full bg-amber-500 inline-block" />
+              <span className="text-sm font-bold text-[#14211F]">Golden Yellow</span>
+            </button>
+            <button className="h-16 rounded-xl border-2 border-[#CBD3CE] bg-[#FAFBF9] flex items-center justify-center gap-2 hover:border-[#0F5C5A] transition">
+              <span className="w-6 h-6 rounded-full bg-emerald-600 inline-block" />
+              <span className="text-sm font-bold text-[#14211F]">Leaf Green</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between text-xs text-[#4B5B58] px-1">
+          <span>Self-paced &bull; No countdown timer &bull; Positive encouragement on every choice</span>
+          <span className="text-[#0F5C5A] font-semibold">12 adaptive activities available</span>
+        </div>
+      </div>
+
+      {/* 5. Family Vault Feature Card (Width: 800px) */}
+      <div id="vault-detail-frame" className="w-[800px] bg-white border border-[#CBD3CE] rounded-xl p-6 shadow-md select-none space-y-4">
+        <div className="flex items-center justify-between border-b border-[#CBD3CE] pb-3">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0F5C5A]">Familiar Faces & Voices</span>
+            <h3 className="text-xl font-serif font-bold text-[#14211F]">Family Voice & Photo Vault</h3>
+          </div>
+          <span className="text-xs bg-[#F1F3EF] text-[#4B5B58] px-3 py-1 rounded-md border border-[#CBD3CE]">
+            Private & Encrypted
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="p-4 bg-[#F1F3EF] rounded-xl border border-[#CBD3CE] flex items-center gap-4">
+            <div className="w-20 h-20 rounded-xl bg-[#CBD3CE] flex items-center justify-center text-2xl font-bold text-[#153F45] shrink-0">
+              MV
+            </div>
+            <div className="space-y-1">
+              <span className="text-xs font-semibold text-[#0F5C5A]">Daughter</span>
+              <h4 className="text-base font-bold text-[#14211F]">Maya Verma</h4>
+              <p className="text-xs text-[#4B5B58]">Lives in Guwahati &bull; Calls daily</p>
+              <button className="mt-1 px-3 py-1 bg-[#153F45] text-white rounded text-xs font-bold flex items-center gap-1.5">
+                <span>Play Voice Note (12s)</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="p-4 bg-[#F1F3EF] rounded-xl border border-[#CBD3CE] flex items-center gap-4">
+            <div className="w-20 h-20 rounded-xl bg-[#CBD3CE] flex items-center justify-center text-2xl font-bold text-[#153F45] shrink-0">
+              RV
+            </div>
+            <div className="space-y-1">
+              <span className="text-xs font-semibold text-[#0F5C5A]">Grandson</span>
+              <h4 className="text-base font-bold text-[#14211F]">Rohan Verma (Age 8)</h4>
+              <p className="text-xs text-[#4B5B58]">Loves playing chess with Dadaji</p>
+              <button className="mt-1 px-3 py-1 bg-[#153F45] text-white rounded text-xs font-bold flex items-center gap-1.5">
+                <span>Play Voice Note (8s)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="text-[11px] text-center text-[#4B5B58]">
+          Voice recordings offer instant calm when feeling disoriented
+        </div>
+      </div>
+
+      {/* 6. Safety Zones Feature Card (Width: 800px) */}
+      <div id="safety-detail-frame" className="w-[800px] bg-white border border-[#CBD3CE] rounded-xl p-6 shadow-md select-none space-y-4">
+        <div className="flex items-center justify-between border-b border-[#CBD3CE] pb-3">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0F5C5A]">Location Safety & SOS</span>
+            <h3 className="text-xl font-serif font-bold text-[#14211F]">Active Safety Perimeter</h3>
+          </div>
+          <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-md">
+            Safe Inside Zone
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-4">
+          <div className="col-span-2 h-44 bg-[#E2E8E5] rounded-xl border border-[#CBD3CE] relative overflow-hidden flex items-center justify-center">
+            <div className="w-36 h-36 rounded-full bg-emerald-500/20 border-2 border-emerald-600 flex items-center justify-center">
+              <div className="w-4 h-4 rounded-full bg-emerald-700 ring-4 ring-white" />
+            </div>
+            <div className="absolute top-2 left-3 bg-white/95 px-2 py-1 rounded border border-[#CBD3CE] text-xs font-medium text-[#14211F]">
+              Home Zone: Ulubari, Guwahati
+            </div>
+            <div className="absolute bottom-2 right-3 bg-white/95 px-2 py-1 rounded border border-[#CBD3CE] text-xs text-[#4B5B58]">
+              Radius: 400m &bull; Accuracy: 8m
+            </div>
+          </div>
+
+          <div className="p-4 bg-[#F1F3EF] rounded-xl border border-[#CBD3CE] flex flex-col justify-between">
+            <div className="space-y-2">
+              <span className="text-xs font-bold uppercase text-[#B3261E]">Emergency SOS</span>
+              <p className="text-xs text-[#4B5B58] leading-relaxed">
+                If Anand taps the large red SOS button, an alert with precise coordinates is sent instantly.
+              </p>
+            </div>
+            <div className="pt-2">
+              <div className="p-2 bg-white rounded border border-[#CBD3CE] text-center">
+                <span className="text-xs font-bold text-[#B3261E]">1-Tap Caregiver SMS & Call</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="text-[11px] text-center text-[#4B5B58]">
+          Gentle geofence checks preserve battery while providing constant caregiver reassurance
+        </div>
+      </div>
+
+      {/* 7. Care Circle Feature Card (Width: 800px) */}
+      <div id="circle-detail-frame" className="w-[800px] bg-white border border-[#CBD3CE] rounded-xl p-6 shadow-md select-none space-y-4">
+        <div className="flex items-center justify-between border-b border-[#CBD3CE] pb-3">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0F5C5A]">Care Coordination</span>
+            <h3 className="text-xl font-serif font-bold text-[#14211F]">Shared Family & Clinician Circle</h3>
+          </div>
+          <span className="text-xs bg-[#F1F3EF] text-[#0F5C5A] font-semibold px-3 py-1 rounded-md border border-[#CBD3CE]">
+            3 Active Members
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-4">
+          <div className="p-4 bg-[#F1F3EF] rounded-xl border border-[#CBD3CE] space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#0F5C5A]">Primary Caregiver</span>
+              <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">Owner</span>
+            </div>
+            <h4 className="font-bold text-sm text-[#14211F]">Maya Verma</h4>
+            <p className="text-xs text-[#4B5B58]">Manages daily routine, reminders, and safe zones</p>
+          </div>
+
+          <div className="p-4 bg-[#F1F3EF] rounded-xl border border-[#CBD3CE] space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#4B5B58]">Secondary Caregiver</span>
+              <span className="text-[10px] bg-[#E2E8E5] text-[#14211F] px-1.5 py-0.5 rounded">Family</span>
+            </div>
+            <h4 className="font-bold text-sm text-[#14211F]">Sunita Verma</h4>
+            <p className="text-xs text-[#4B5B58]">Spouse &bull; Receives reminder updates and SOS alerts</p>
+          </div>
+
+          <div className="p-4 bg-[#F1F3EF] rounded-xl border border-[#CBD3CE] space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#153F45]">Clinical Review</span>
+              <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded">Doctor</span>
+            </div>
+            <h4 className="font-bold text-sm text-[#14211F]">Dr. Alok Sen</h4>
+            <p className="text-xs text-[#4B5B58]">Neurologist &bull; Reviews weekly cognitive progress</p>
+          </div>
+        </div>
+
+        <div className="text-[11px] text-center text-[#4B5B58]">
+          Granular permissions ensure doctors only see medical metrics approved by the family
+        </div>
+      </div>
     </div>
   );
 }

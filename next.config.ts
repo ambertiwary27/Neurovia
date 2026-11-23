@@ -49,6 +49,15 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/**/*": ["./prod-ca-2021.crt"],
   },
+  async redirects() {
+    return [
+      {
+        source: "/refund",
+        destination: "/refund-policy",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
