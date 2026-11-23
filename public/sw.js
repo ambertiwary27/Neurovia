@@ -1,4 +1,4 @@
-const CACHE_NAME = "neurovia-pwa-v5";
+const CACHE_NAME = "neurovia-v3";
 const STATIC_ASSETS = [
   "/favicon.svg",
   "/neurovia-icon-192.svg",

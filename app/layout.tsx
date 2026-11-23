@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
+import { newsreader, atkinson } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://neurovia-care.vercel.app"),
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s | Neurovia",
   },
   description:
-    "Private reminders, gentle cognitive activities and caregiver support for families across India.",
+    "Private reminders, gentle cognitive activities and caregiver support for families everywhere.",
   keywords: [
     "cognitive care",
     "dementia support",
@@ -100,7 +101,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="antialiased">{children}</body>
+      <body className={`${newsreader.variable} ${atkinson.variable} antialiased`}>{children}</body>
     </html>
   );
 }

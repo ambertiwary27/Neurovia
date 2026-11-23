@@ -28,14 +28,15 @@ export async function generateWeeklyPdfReport(params: WeeklyReportParams): Promi
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
 
-  // Colors
-  const tealDark = [18, 63, 69]; // #123f45
-  const cobalt = [37, 99, 235];
-  const slateDark = [30, 41, 59];
-  const slateMuted = [100, 116, 139];
+  // Design Tokens (RGB)
+  const brandNavy = [15, 42, 68]; // #0F2A44 (--navy/--ink)
+  const brandSky = [0, 153, 255]; // #0099FF (--sky)
+  const brandRed = [232, 37, 14]; // #E8250E (--accent)
+  const slateDark = [15, 42, 68];
+  const slateMuted = [65, 86, 107]; // #41566B (--ink-soft)
 
   // 1. Header Banner
-  doc.setFillColor(tealDark[0], tealDark[1], tealDark[2]);
+  doc.setFillColor(brandNavy[0], brandNavy[1], brandNavy[2]);
   doc.rect(0, 0, pageWidth, 28, "F");
 
   doc.setTextColor(255, 255, 255);
@@ -86,7 +87,7 @@ export async function generateWeeklyPdfReport(params: WeeklyReportParams): Promi
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.setTextColor(tealDark[0], tealDark[1], tealDark[2]);
+  doc.setTextColor(brandNavy[0], brandNavy[1], brandNavy[2]);
   doc.text("Composite Progression Trajectory:", margin + 4, currentY + 7);
 
   doc.setFontSize(12);

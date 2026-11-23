@@ -72,8 +72,8 @@ export async function initializeNativeMobileUI(): Promise<void> {
   if (!isNativeApp()) return;
 
   try {
-    await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: '#0e4547' });
+    await StatusBar.setStyle({ style: Style.Light });
+    await StatusBar.setBackgroundColor({ color: '#FDFDFE' });
   } catch (err) {
     console.debug('[NativeBridge] StatusBar setup error:', err);
   }

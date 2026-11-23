@@ -9,7 +9,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * To switch target URL, you can set CAPACITOR_SERVER_URL before syncing:
  *   CAPACITOR_SERVER_URL=https://neurovia.netlify.app npx cap copy
  */
-const serverUrl = process.env.CAPACITOR_SERVER_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://neurovia.netlify.app';
+const serverUrl = process.env.CAPACITOR_SERVER_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://neurovia-care.vercel.app';
 
 const config: CapacitorConfig = {
   appId: 'com.neurovia.app',
@@ -17,19 +17,23 @@ const config: CapacitorConfig = {
   webDir: 'public',
   server: {
     url: serverUrl,
-    cleartext: true,
+    cleartext: false,
     androidScheme: 'https',
+    allowNavigation: ['neurovia-care.vercel.app', 'neurovia.netlify.app'],
   },
   plugins: {
     SplashScreen: {
       launchShowDuration: 2000,
       launchAutoHide: true,
-      backgroundColor: '#0e4547',
+      backgroundColor: '#FDFDFE',
       showSpinner: false,
     },
     StatusBar: {
-      style: 'DARK',
-      backgroundColor: '#0e4547',
+      style: 'LIGHT',
+      backgroundColor: '#FDFDFE',
+    },
+    NavigationBar: {
+      color: '#FDFDFE',
     },
   },
 };
