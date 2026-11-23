@@ -18,24 +18,22 @@ test("PRICING_PLANS defines Normal tier at 1 rupee for monthly and yearly", () =
   assert.equal(getPrice("normal", "yearly"), 1);
 });
 
-test("PRICING_PLANS defines Lite tier at 199/mo and 1999/yr", () => {
+test("PRICING_PLANS defines Lite tier at 2/mo and 3/yr", () => {
   const lite = PRICING_PLANS.lite;
   assert.equal(lite.id, "lite");
-  assert.equal(lite.monthlyPrice, 199);
-  assert.equal(lite.yearlyPrice, 1999);
-  assert.equal(getPrice("lite", "monthly"), 199);
-  assert.equal(getPrice("lite", "yearly"), 1999);
-  assert.ok(lite.monthlyPrice >= 50, "Monthly price must be >= 50");
+  assert.equal(lite.monthlyPrice, 2);
+  assert.equal(lite.yearlyPrice, 3);
+  assert.equal(getPrice("lite", "monthly"), 2);
+  assert.equal(getPrice("lite", "yearly"), 3);
 });
 
-test("PRICING_PLANS defines Pro tier at 599/mo and 5999/yr", () => {
+test("PRICING_PLANS defines Pro tier at 3/mo and 4/yr", () => {
   const pro = PRICING_PLANS.pro;
   assert.equal(pro.id, "pro");
-  assert.equal(pro.monthlyPrice, 599);
-  assert.equal(pro.yearlyPrice, 5999);
-  assert.equal(getPrice("pro", "monthly"), 599);
-  assert.equal(getPrice("pro", "yearly"), 5999);
-  assert.ok(pro.monthlyPrice >= 50, "Monthly price must be >= 50");
+  assert.equal(pro.monthlyPrice, 3);
+  assert.equal(pro.yearlyPrice, 4);
+  assert.equal(getPrice("pro", "monthly"), 3);
+  assert.equal(getPrice("pro", "yearly"), 4);
 });
 
 test("formatINR formats prices in Indian Rupees currency format", () => {

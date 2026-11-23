@@ -2952,7 +2952,7 @@ function Landing({
                     <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹2</span>
                     <span style={{ fontSize: "13px", color: "#786b59" }}>/ month</span>
                   </div>
-                  <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹4/yr (Save ~83%)</div>
+                  <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹3/yr (Annual billing)</div>
                 </div>
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
                   <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
@@ -3036,7 +3036,7 @@ function Landing({
                   <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹3</span>
                   <span style={{ fontSize: "13px", color: "#786b59" }}>/ month</span>
                 </div>
-                <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹6/yr (Save ~83%)</div>
+                <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹4/yr (Annual billing)</div>
               </div>
               <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
                 <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>

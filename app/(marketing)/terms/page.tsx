@@ -61,7 +61,7 @@ export default function TermsOfServicePage() {
             3. Subscription Terms and Payments
           </h2>
           <p className="text-ink-soft">
-            Neurovia provides subscription plans for families (Lite at ₹2/month or ₹4/year; Pro at ₹3/month or ₹6/year) and a basic verification tier. Subscriptions are billed in advance on a fixed interval basis and are processed securely through Razorpay.
+            Neurovia provides subscription plans for families (Lite at ₹2/month or ₹3/year; Pro at ₹3/month or ₹4/year) and a basic verification tier. Subscriptions are billed in advance on a fixed interval basis and are processed securely through Razorpay.
           </p>
           <p className="text-ink-soft">
             You may cancel your subscription renewal at any time. When cancelled, access continues through the end of the current paid billing cycle.

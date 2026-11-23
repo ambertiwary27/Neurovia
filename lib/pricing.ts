@@ -66,8 +66,8 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
     name: "Lite",
     badge: "Family Peace of Mind",
     tagline: "Full adaptive cognitive exercises and automated safety alerts.",
-    monthlyPrice: 199,   // ₹199 / month
-    yearlyPrice: 1999,   // ₹1,999 / year (Save 17%)
+    monthlyPrice: 2,     // ₹2 / month
+    yearlyPrice: 3,      // ₹3 / year
     popular: true,
     features: [
       { text: "All 10+ Adaptive Cognitive Games with AI Difficulty Progression", included: true, highlight: true },
@@ -97,8 +97,8 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
     name: "Pro",
     badge: "Clinical & Telehealth",
     tagline: "Complete neurocognitive telemetry, doctor collaboration, and ML insights.",
-    monthlyPrice: 599,   // ₹599 / month
-    yearlyPrice: 5999,   // ₹5,999 / year (Save 17%)
+    monthlyPrice: 3,     // ₹3 / month
+    yearlyPrice: 4,      // ₹4 / year
     features: [
       { text: "Everything included in the Lite plan", included: true, highlight: true },
       { text: "Cognitive Trend Insights with Longitudinal Regression Slopes", included: true, highlight: true },

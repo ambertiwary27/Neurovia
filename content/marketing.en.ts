@@ -105,8 +105,8 @@ export const marketingContent = {
         id: "lite",
         name: "Lite",
         subtitle: "Family peace of mind",
-        priceMonthly: "₹199 / month",
-        priceYearly: "₹1,999 / year",
+        priceMonthly: "₹2 / month",
+        priceYearly: "₹3 / year",
         features: [
           "All 10+ adaptive cognitive activities",
           "Unlimited autobiographical memory vault",
@@ -121,8 +121,8 @@ export const marketingContent = {
         id: "pro",
         name: "Pro",
         subtitle: "Clinical insights & telehealth",
-        priceMonthly: "₹599 / month",
-        priceYearly: "₹5,999 / year",
+        priceMonthly: "₹3 / month",
+        priceYearly: "₹4 / year",
         features: [
           "Everything included in the Lite plan",
           "Cognitive trend insights and regression analysis",
