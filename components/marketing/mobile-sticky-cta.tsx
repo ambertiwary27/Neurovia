@@ -29,7 +29,7 @@ export function MobileStickyCta() {
   if (!show) return null;
 
   return (
-    <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 p-3 bg-[#FAFBF9]/95 backdrop-blur-xs border-t border-[#CBD3CE] pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg animate-fadeIn">
+    <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 p-3 bg-[#FBF7EF]/95 backdrop-blur-xs border-t border-[#D9CDB6] pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg animate-fadeIn">
       <Link
         href="/auth?mode=signup"
         className="w-full marketing-btn-primary flex items-center justify-center font-bold text-base"

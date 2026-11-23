@@ -33,14 +33,14 @@ export function ConsentBanner() {
     <div
       role="region"
       aria-label="Privacy and cookies"
-      className="fixed bottom-0 inset-x-0 z-50 p-4 sm:p-6 bg-[#14211F] text-[#FAFBF9] border-t border-[#CBD3CE]/20 shadow-2xl"
+      className="fixed bottom-0 inset-x-0 z-50 p-4 sm:p-6 bg-[#14263A] text-[#FBF7EF] border-t border-[#D9CDB6]/20 shadow-2xl"
     >
       <div className="max-w-[1240px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <p className="text-sm leading-relaxed text-[#CBD3CE] max-w-3xl">
+        <p className="text-sm leading-relaxed text-[#D9CDB6] max-w-3xl">
           {marketingContent.footer.cookieNotice}{" "}
           <Link
             href="/privacy"
-            className="text-[#FAFBF9] underline hover:text-[#0F5C5A] min-h-[48px] inline-flex items-center"
+            className="text-[#FBF7EF] underline hover:text-[#1F5F8B] min-h-[48px] inline-flex items-center"
           >
             Learn more in our Privacy Policy
           </Link>
@@ -49,7 +49,7 @@ export function ConsentBanner() {
         <button
           type="button"
           onClick={handleAccept}
-          className="min-h-[48px] px-6 py-2.5 bg-[#FAFBF9] text-[#14211F] font-bold text-sm rounded-[4px] hover:bg-[#E2E8E5] transition cursor-pointer shrink-0"
+          className="min-h-[48px] px-6 py-2.5 bg-[#FBF7EF] text-[#14263A] font-bold text-sm rounded-[4px] hover:bg-[#DCEBF7] transition cursor-pointer shrink-0"
         >
           Got it
         </button>

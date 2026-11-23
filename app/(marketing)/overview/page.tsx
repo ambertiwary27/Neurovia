@@ -70,13 +70,13 @@ export default function OverviewPage() {
       {/* Overview Hero Header */}
       <section className="pt-10 sm:pt-16 max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="max-w-3xl space-y-6">
-          <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+          <span className="text-sm font-bold text-[#1F5F8B] tracking-wide">
             How it works
           </span>
-          <h1 className="text-3xl sm:text-5xl font-serif font-medium text-[#14211F] leading-[1.15] tracking-tight">
+          <h1 className="text-3xl sm:text-5xl font-serif font-medium text-[#14263A] leading-[1.15] tracking-tight">
             Thoughtful care coordination, step by step.
           </h1>
-          <p className="text-lg sm:text-xl text-[#4B5B58] leading-relaxed max-w-[62ch]">
+          <p className="text-lg sm:text-xl text-[#435569] leading-relaxed max-w-[62ch]">
             Neurovia connects people living with memory loss, their family caregivers, and doctors through simple daily rhythms and shared peace of mind.
           </p>
         </div>
@@ -89,7 +89,7 @@ export default function OverviewPage() {
           return (
             <div
               key={step.number}
-              className={`border-t border-[#CBD3CE] pt-16 sm:pt-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center ${
+              className={`border-t border-[#D9CDB6] pt-16 sm:pt-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center ${
                 isEven ? "lg:grid-flow-dense" : ""
               }`}
             >
@@ -100,21 +100,21 @@ export default function OverviewPage() {
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-mono font-bold text-[#0F5C5A] px-2.5 py-1 rounded bg-[#0F5C5A]/10">
+                  <span className="text-sm font-mono font-bold text-[#1F5F8B] px-2.5 py-1 rounded bg-[#1F5F8B]/10">
                     Step {step.number}
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#14211F]">
+                <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#14263A]">
                   {step.title}
                 </h2>
-                <p className="text-base sm:text-lg text-[#4B5B58] leading-relaxed">
+                <p className="text-base sm:text-lg text-[#435569] leading-relaxed">
                   {step.description}
                 </p>
 
-                <ul className="space-y-3 pt-2 text-sm text-[#14211F]">
+                <ul className="space-y-3 pt-2 text-sm text-[#14263A]">
                   {step.points.map((pt, pIdx) => (
                     <li key={pIdx} className="flex items-start gap-2.5">
-                      <span className="text-[#0F5C5A] shrink-0 mt-0.5">
+                      <span className="text-[#1F5F8B] shrink-0 mt-0.5">
                         <CheckIcon />
                       </span>
                       <span>{pt}</span>
@@ -145,11 +145,11 @@ export default function OverviewPage() {
 
       {/* Closing CTA Band */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="p-8 sm:p-14 rounded-3xl bg-[#FAFBF9] border border-[#CBD3CE] text-center space-y-6 max-w-3xl mx-auto">
-          <h2 className="text-2xl sm:text-4xl font-serif font-medium text-[#14211F]">
+        <div className="p-8 sm:p-14 rounded-3xl bg-[#FBF7EF] border border-[#D9CDB6] text-center space-y-6 max-w-3xl mx-auto">
+          <h2 className="text-2xl sm:text-4xl font-serif font-medium text-[#14263A]">
             Ready to give your family greater peace of mind?
           </h2>
-          <p className="text-base sm:text-lg text-[#4B5B58] max-w-[50ch] mx-auto leading-relaxed">
+          <p className="text-base sm:text-lg text-[#435569] max-w-[50ch] mx-auto leading-relaxed">
             Create an account in two minutes. Start with basic daily tools or explore the full family subscription.
           </p>
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -161,7 +161,7 @@ export default function OverviewPage() {
             </Link>
             <Link
               href="/pricing"
-              className="marketing-link text-[#0F5C5A] font-semibold flex items-center gap-1.5"
+              className="marketing-link text-[#1F5F8B] font-semibold flex items-center gap-1.5"
             >
               <span>View plans and pricing</span>
               <ArrowRightIcon />

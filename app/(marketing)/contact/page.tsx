@@ -33,13 +33,13 @@ export default function ContactPage() {
   return (
     <div className="max-w-[900px] mx-auto px-4 sm:px-8 py-10 sm:py-16 space-y-12">
       <div className="space-y-4">
-        <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+        <span className="text-sm font-bold text-[#1F5F8B] tracking-wide">
           Contact & Support
         </span>
-        <h1 className="text-3xl sm:text-5xl font-serif font-medium text-[#14211F] leading-[1.15] tracking-tight">
+        <h1 className="text-3xl sm:text-5xl font-serif font-medium text-[#14263A] leading-[1.15] tracking-tight">
           We are here to support your family.
         </h1>
-        <p className="text-lg text-[#4B5B58] leading-relaxed max-w-[60ch]">
+        <p className="text-lg text-[#435569] leading-relaxed max-w-[60ch]">
           Whether you need help introducing Neurovia to your loved one or have clinical inquiries, our team responds directly.
         </p>
       </div>
@@ -48,20 +48,20 @@ export default function ContactPage() {
         {contacts.map((c, idx) => (
           <div
             key={idx}
-            className="p-6 rounded-2xl bg-[#FAFBF9] border border-[#CBD3CE] flex flex-col justify-between space-y-4"
+            className="p-6 rounded-2xl bg-[#FBF7EF] border border-[#D9CDB6] flex flex-col justify-between space-y-4"
           >
             <div className="space-y-2">
-              <h2 className="font-serif font-bold text-lg text-[#14211F]">
+              <h2 className="font-serif font-bold text-lg text-[#14263A]">
                 {c.category}
               </h2>
-              <p className="text-xs sm:text-sm text-[#4B5B58] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#435569] leading-relaxed">
                 {c.description}
               </p>
             </div>
-            <div className="pt-2 border-t border-[#CBD3CE]">
+            <div className="pt-2 border-t border-[#D9CDB6]">
               <a
                 href={`mailto:${c.email}`}
-                className="text-sm font-bold text-[#0F5C5A] hover:underline"
+                className="text-sm font-bold text-[#1F5F8B] hover:underline"
               >
                 {c.email}
               </a>
@@ -70,19 +70,19 @@ export default function ContactPage() {
         ))}
       </div>
 
-      <div className="p-6 sm:p-8 rounded-2xl bg-[#FAFBF9] border border-[#CBD3CE] space-y-3">
-        <h2 className="font-serif font-bold text-xl text-[#14211F]">
+      <div className="p-6 sm:p-8 rounded-2xl bg-[#FBF7EF] border border-[#D9CDB6] space-y-3">
+        <h2 className="font-serif font-bold text-xl text-[#14263A]">
           Emergency Notice
         </h2>
-        <p className="text-sm text-[#4B5B58] leading-relaxed">
+        <p className="text-sm text-[#435569] leading-relaxed">
           Please note that support inboxes are not monitored for acute medical emergencies. If your loved one is in immediate physical danger, experiencing an acute medical crisis, or has wandered into an unsafe environment, contact local emergency services immediately (112 in India).
         </p>
       </div>
 
-      <div className="pt-4 border-t border-[#CBD3CE]">
+      <div className="pt-4 border-t border-[#D9CDB6]">
         <Link
           href="/"
-          className="marketing-link text-[#0F5C5A] font-semibold flex items-center gap-1.5"
+          className="marketing-link text-[#1F5F8B] font-semibold flex items-center gap-1.5"
         >
           <span>Return to home page</span>
           <ArrowRightIcon />

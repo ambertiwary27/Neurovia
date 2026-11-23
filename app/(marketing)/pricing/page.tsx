@@ -166,7 +166,7 @@ export default function PricingPage() {
           });
         },
         theme: {
-          color: "#153F45",
+          color: "#16324F",
         },
       };
 
@@ -221,27 +221,27 @@ export default function PricingPage() {
       {/* Page Title & Intro */}
       <section className="pt-10 sm:pt-16 max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="max-w-3xl space-y-4">
-          <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+          <span className="text-sm font-bold text-[#1F5F8B] tracking-wide">
             Pricing
           </span>
-          <h1 className="text-3xl sm:text-5xl font-serif font-medium text-[#14211F] leading-[1.15] tracking-tight">
+          <h1 className="text-3xl sm:text-5xl font-serif font-medium text-[#14263A] leading-[1.15] tracking-tight">
             Clear, honest pricing for families.
           </h1>
-          <p className="text-lg sm:text-xl text-[#4B5B58] leading-relaxed max-w-[62ch]">
+          <p className="text-lg sm:text-xl text-[#435569] leading-relaxed max-w-[62ch]">
             Every plan includes our core safety and memory tools. Choose Lite for complete daily family care, or Pro when you need clinical summaries for your doctor.
           </p>
         </div>
 
         {/* Interval Selector */}
         <div className="pt-8 flex items-center gap-3">
-          <div className="inline-flex rounded-lg border border-[#CBD3CE] bg-[#FAFBF9] p-1 shadow-xs">
+          <div className="inline-flex rounded-lg border border-[#D9CDB6] bg-[#FBF7EF] p-1 shadow-xs">
             <button
               type="button"
               onClick={() => setInterval("monthly")}
               className={`px-4 py-2 text-sm font-semibold rounded-md transition ${
                 interval === "monthly"
-                  ? "bg-[#153F45] text-white shadow-xs"
-                  : "text-[#4B5B58] hover:text-[#14211F]"
+                  ? "bg-[#16324F] text-white shadow-xs"
+                  : "text-[#435569] hover:text-[#14263A]"
               }`}
             >
               Billed monthly
@@ -251,14 +251,14 @@ export default function PricingPage() {
               onClick={() => setInterval("yearly")}
               className={`px-4 py-2 text-sm font-semibold rounded-md transition ${
                 interval === "yearly"
-                  ? "bg-[#153F45] text-white shadow-xs"
-                  : "text-[#4B5B58] hover:text-[#14211F]"
+                  ? "bg-[#16324F] text-white shadow-xs"
+                  : "text-[#435569] hover:text-[#14263A]"
               }`}
             >
               Billed yearly
               <span
                 className={`ml-1.5 text-xs font-semibold ${
-                  interval === "yearly" ? "text-emerald-300" : "text-[#0F5C5A]"
+                  interval === "yearly" ? "text-emerald-300" : "text-[#1F5F8B]"
                 }`}
               >
                 Save ~33%
@@ -288,44 +288,44 @@ export default function PricingPage() {
                 key={planId}
                 className={`p-8 rounded-3xl border ${
                   isLite
-                    ? "bg-[#FAFBF9] border-[#0F5C5A] ring-1 ring-[#0F5C5A] shadow-md"
-                    : "bg-[#FAFBF9] border-[#CBD3CE]"
+                    ? "bg-[#FBF7EF] border-[#1F5F8B] ring-1 ring-[#1F5F8B] shadow-md"
+                    : "bg-[#FBF7EF] border-[#D9CDB6]"
                 } flex flex-col justify-between space-y-8`}
               >
                 <div className="space-y-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#14211F]">
+                      <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#14263A]">
                         {plan.name}
                       </h2>
-                      <p className="text-xs text-[#4B5B58] mt-1">{plan.badge || "Subscription Plan"}</p>
+                      <p className="text-xs text-[#435569] mt-1">{plan.badge || "Subscription Plan"}</p>
                     </div>
                     {isLite ? (
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#0F5C5A] bg-[#0F5C5A]/10 px-3 py-1 rounded-md">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#1F5F8B] bg-[#1F5F8B]/10 px-3 py-1 rounded-md">
                         Recommended for families
                       </span>
                     ) : null}
                   </div>
 
                   <div className="pt-2">
-                    <span className="text-4xl font-serif font-bold text-[#14211F]">
+                    <span className="text-4xl font-serif font-bold text-[#14263A]">
                       {formatINR(price)}
                     </span>
-                    <span className="text-sm text-[#4B5B58] ml-2">
+                    <span className="text-sm text-[#435569] ml-2">
                       / {interval === "yearly" ? "year" : "month"}
                     </span>
                   </div>
 
-                  <p className="text-sm text-[#4B5B58] leading-relaxed border-t border-[#CBD3CE] pt-4">
+                  <p className="text-sm text-[#435569] leading-relaxed border-t border-[#D9CDB6] pt-4">
                     {plan.tagline}
                   </p>
 
-                  <ul className="space-y-3 pt-2 text-sm text-[#14211F]">
+                  <ul className="space-y-3 pt-2 text-sm text-[#14263A]">
                     {plan.features
                       .filter((f) => f.included)
                       .map((feature, fIdx) => (
                         <li key={fIdx} className="flex items-start gap-2.5">
-                          <span className="text-[#0F5C5A] shrink-0 mt-0.5">
+                          <span className="text-[#1F5F8B] shrink-0 mt-0.5">
                             <CheckIcon />
                           </span>
                           <span>{feature.text}</span>
@@ -334,7 +334,7 @@ export default function PricingPage() {
                   </ul>
                 </div>
 
-                <div className="pt-4 border-t border-[#CBD3CE]">
+                <div className="pt-4 border-t border-[#D9CDB6]">
                   {isCurrent ? (
                     <div className="text-center py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
                       Your current active plan
@@ -364,31 +364,31 @@ export default function PricingPage() {
 
       {/* Feature Comparison Table */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-[#CBD3CE] pt-16 sm:pt-20">
+        <div className="border-t border-[#D9CDB6] pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
-            <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#14211F]">
+            <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#14263A]">
               Compare plan features
             </h2>
-            <p className="text-base text-[#4B5B58] leading-relaxed">
+            <p className="text-base text-[#435569] leading-relaxed">
               A detailed breakdown of capabilities across Lite and Pro subscriptions.
             </p>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse border border-[#CBD3CE] bg-[#FAFBF9] rounded-xl overflow-hidden">
+            <table className="w-full text-left border-collapse border border-[#D9CDB6] bg-[#FBF7EF] rounded-xl overflow-hidden">
               <thead>
-                <tr className="border-b border-[#CBD3CE] bg-[#E2E8E5]/50 text-sm">
-                  <th className="p-4 font-bold text-[#14211F] min-w-[260px]">Feature</th>
-                  <th className="p-4 font-bold text-[#14211F] min-w-[180px]">Lite</th>
-                  <th className="p-4 font-bold text-[#14211F] min-w-[180px]">Pro</th>
+                <tr className="border-b border-[#D9CDB6] bg-[#DCEBF7]/50 text-sm">
+                  <th className="p-4 font-bold text-[#14263A] min-w-[260px]">Feature</th>
+                  <th className="p-4 font-bold text-[#14263A] min-w-[180px]">Lite</th>
+                  <th className="p-4 font-bold text-[#14263A] min-w-[180px]">Pro</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#CBD3CE] text-sm text-[#14211F]">
+              <tbody className="divide-y divide-[#D9CDB6] text-sm text-[#14263A]">
                 {comparisonFeatures.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-[#F1F3EF]/60 transition">
+                  <tr key={idx} className="hover:bg-[#F3EBDD]/60 transition">
                     <td className="p-4 font-medium">{row.name}</td>
-                    <td className="p-4 text-[#4B5B58]">{row.lite}</td>
-                    <td className="p-4 text-[#14211F] font-semibold">{row.pro}</td>
+                    <td className="p-4 text-[#435569]">{row.lite}</td>
+                    <td className="p-4 text-[#14263A] font-semibold">{row.pro}</td>
                   </tr>
                 ))}
               </tbody>
@@ -399,9 +399,9 @@ export default function PricingPage() {
 
       {/* FAQs */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-[#CBD3CE] pt-16 sm:pt-20">
+        <div className="border-t border-[#D9CDB6] pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
-            <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#14211F]">
+            <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#14263A]">
               Frequently asked questions
             </h2>
           </div>
@@ -410,25 +410,25 @@ export default function PricingPage() {
             {faqs.map((faq, idx) => (
               <div
                 key={idx}
-                className="p-6 rounded-2xl bg-[#FAFBF9] border border-[#CBD3CE] space-y-2"
+                className="p-6 rounded-2xl bg-[#FBF7EF] border border-[#D9CDB6] space-y-2"
               >
-                <h3 className="font-serif font-bold text-lg text-[#14211F]">
+                <h3 className="font-serif font-bold text-lg text-[#14263A]">
                   {faq.q}
                 </h3>
-                <p className="text-sm text-[#4B5B58] leading-relaxed">
+                <p className="text-sm text-[#435569] leading-relaxed">
                   {faq.a}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="pt-8 text-sm text-[#4B5B58]">
+          <div className="pt-8 text-sm text-[#435569]">
             Have other questions? Read our{" "}
-            <Link href="/refund-policy" className="text-[#0F5C5A] underline font-medium">
+            <Link href="/refund-policy" className="text-[#1F5F8B] underline font-medium">
               refund policy
             </Link>{" "}
             or{" "}
-            <Link href="/contact" className="text-[#0F5C5A] underline font-medium">
+            <Link href="/contact" className="text-[#1F5F8B] underline font-medium">
               contact our team
             </Link>.
           </div>
@@ -442,31 +442,31 @@ export default function PricingPage() {
           aria-modal="true"
           className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
         >
-          <div className="bg-[#FAFBF9] border border-[#CBD3CE] rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6">
+          <div className="bg-[#FBF7EF] border border-[#D9CDB6] rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6">
             <div className="space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0F5C5A]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#1F5F8B]">
                 Development Sandbox Mode
               </span>
-              <h3 className="text-2xl font-serif font-bold text-[#14211F]">
+              <h3 className="text-2xl font-serif font-bold text-[#14263A]">
                 Confirm Subscription Test
               </h3>
-              <p className="text-sm text-[#4B5B58]">
+              <p className="text-sm text-[#435569]">
                 Razorpay test keys are active. Simulate a successful transaction or cancel.
               </p>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#F1F3EF] border border-[#CBD3CE] text-sm space-y-1">
+            <div className="p-4 rounded-xl bg-[#F3EBDD] border border-[#D9CDB6] text-sm space-y-1">
               <div className="flex justify-between">
-                <span className="text-[#4B5B58]">Plan:</span>
-                <span className="font-bold text-[#14211F]">{PRICING_PLANS[simulatedModal.planId].name}</span>
+                <span className="text-[#435569]">Plan:</span>
+                <span className="font-bold text-[#14263A]">{PRICING_PLANS[simulatedModal.planId].name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5B58]">Interval:</span>
-                <span className="font-bold text-[#14211F] capitalize">{simulatedModal.interval}</span>
+                <span className="text-[#435569]">Interval:</span>
+                <span className="font-bold text-[#14263A] capitalize">{simulatedModal.interval}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5B58]">Amount:</span>
-                <span className="font-bold text-[#14211F]">{formatINR(simulatedModal.amount)}</span>
+                <span className="text-[#435569]">Amount:</span>
+                <span className="font-bold text-[#14263A]">{formatINR(simulatedModal.amount)}</span>
               </div>
             </div>
 

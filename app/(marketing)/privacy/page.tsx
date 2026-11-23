@@ -22,112 +22,112 @@ export default function PrivacyPolicyPage() {
       </div>
 
       <div className="space-y-4">
-        <span className="text-sm font-bold text-[#0F5C5A] tracking-wide">
+        <span className="text-sm font-bold text-[#1F5F8B] tracking-wide">
           Legal & Privacy
         </span>
-        <h1 className="text-3xl sm:text-5xl font-serif font-medium text-[#14211F] leading-[1.15] tracking-tight">
+        <h1 className="text-3xl sm:text-5xl font-serif font-medium text-[#14263A] leading-[1.15] tracking-tight">
           Privacy Policy
         </h1>
-        <p className="text-sm text-[#4B5B58]">
+        <p className="text-sm text-[#435569]">
           Last updated: November 22, 2026 &bull; Version 1.0 (Draft)
         </p>
       </div>
 
-      <div className="space-y-8 text-base text-[#14211F] leading-relaxed">
+      <div className="space-y-8 text-base text-[#14263A] leading-relaxed">
         <section className="space-y-3">
-          <h2 className="text-2xl font-serif font-bold text-[#14211F]">
+          <h2 className="text-2xl font-serif font-bold text-[#14263A]">
             1. Purpose and Scope
           </h2>
-          <p className="text-[#4B5B58]">
+          <p className="text-[#435569]">
             Neurovia (&ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) provides supportive memory cues, daily rhythm assistance, and location safety alerts for people living with cognitive decline, alongside their family caregivers and licensed clinicians.
           </p>
-          <p className="text-[#4B5B58]">
+          <p className="text-[#435569]">
             We hold patient dignity, security, and family autonomy as core design principles. This document outlines how we collect, store, partition, and delete personal and health telemetry.
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-2xl font-serif font-bold text-[#14211F]">
+          <h2 className="text-2xl font-serif font-bold text-[#14263A]">
             2. Non-Diagnostic Supportive Scope
           </h2>
-          <p className="text-[#4B5B58]">
+          <p className="text-[#435569]">
             Neurovia is an assistive daily life support application. <strong>It does not diagnose dementia, Alzheimer&apos;s disease, or any medical condition.</strong> All longitudinal trend patterns and behavioral observations represent supportive data designed solely to assist qualified neurologists and physicians during in-person clinical consultations.
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-2xl font-serif font-bold text-[#14211F]">
+          <h2 className="text-2xl font-serif font-bold text-[#14263A]">
             3. Information We Collect and Process
           </h2>
-          <ul className="list-disc pl-6 space-y-2 text-[#4B5B58]">
+          <ul className="list-disc pl-6 space-y-2 text-[#435569]">
             <li>
-              <strong className="text-[#14211F]">Account Credentials:</strong> Email addresses and cryptographic authentication tokens managed through secure Supabase Authentication. We never store or see plaintext passwords.
+              <strong className="text-[#14263A]">Account Credentials:</strong> Email addresses and cryptographic authentication tokens managed through secure Supabase Authentication. We never store or see plaintext passwords.
             </li>
             <li>
-              <strong className="text-[#14211F]">Cognitive Wellness Telemetry:</strong> Self-paced game completion times, response patterns, and daily engagement records.
+              <strong className="text-[#14263A]">Cognitive Wellness Telemetry:</strong> Self-paced game completion times, response patterns, and daily engagement records.
             </li>
             <li>
-              <strong className="text-[#14211F]">Location and Geofence Coordinates:</strong> Ephemeral latitude and longitude readings gathered exclusively to confirm safe zone presence or dispatch emergency SOS alerts. Coordinates are not permanently indexed once safe status is confirmed.
+              <strong className="text-[#14263A]">Location and Geofence Coordinates:</strong> Ephemeral latitude and longitude readings gathered exclusively to confirm safe zone presence or dispatch emergency SOS alerts. Coordinates are not permanently indexed once safe status is confirmed.
             </li>
             <li>
-              <strong className="text-[#14211F]">Care Circle and Contact Information:</strong> Names and phone numbers designated by the family for SMS and WhatsApp safety dispatch.
+              <strong className="text-[#14263A]">Care Circle and Contact Information:</strong> Names and phone numbers designated by the family for SMS and WhatsApp safety dispatch.
             </li>
             <li>
-              <strong className="text-[#14211F]">Payment Data:</strong> Order tokens and verification signatures handled securely by Razorpay. <strong>Neurovia never collects, sees, or stores debit/credit card numbers or UPI PINs.</strong>
+              <strong className="text-[#14263A]">Payment Data:</strong> Order tokens and verification signatures handled securely by Razorpay. <strong>Neurovia never collects, sees, or stores debit/credit card numbers or UPI PINs.</strong>
             </li>
           </ul>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-2xl font-serif font-bold text-[#14211F]">
+          <h2 className="text-2xl font-serif font-bold text-[#14263A]">
             4. Access Control and Doctor Sharing Permissions
           </h2>
-          <p className="text-[#4B5B58]">
+          <p className="text-[#435569]">
             All patient records are strictly isolated using PostgreSQL Row Level Security (RLS). A medical doctor cannot view a patient&apos;s profile or cognitive metrics until two conditions are met:
           </p>
-          <ol className="list-decimal pl-6 space-y-1.5 text-[#4B5B58]">
+          <ol className="list-decimal pl-6 space-y-1.5 text-[#435569]">
             <li>The doctor&apos;s medical credentials have been verified by our clinical desk.</li>
             <li>The family caregiver has explicitly approved the doctor link inside the Care Circle.</li>
           </ol>
-          <p className="text-[#4B5B58]">
+          <p className="text-[#435569]">
             Residential street addresses and private contact numbers remain masked from clinician views to protect home privacy.
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-2xl font-serif font-bold text-[#14211F]">
+          <h2 className="text-2xl font-serif font-bold text-[#14263A]">
             5. Your Rights: Complete Export and Deletion
           </h2>
-          <p className="text-[#4B5B58]">
+          <p className="text-[#435569]">
             Every family retains uncompromised ownership of their data:
           </p>
-          <ul className="list-disc pl-6 space-y-2 text-[#4B5B58]">
+          <ul className="list-disc pl-6 space-y-2 text-[#435569]">
             <li>
-              <strong className="text-[#14211F]">Data Portability:</strong> You can download a complete JSON export of all reminders, memory vault metadata, and activity sessions with a single click.
+              <strong className="text-[#14263A]">Data Portability:</strong> You can download a complete JSON export of all reminders, memory vault metadata, and activity sessions with a single click.
             </li>
             <li>
-              <strong className="text-[#14211F]">Permanent Erasure:</strong> When you request account deletion, all database records, family photo links, and location traces are permanently purged from active storage in accordance with DPDP regulations.
+              <strong className="text-[#14263A]">Permanent Erasure:</strong> When you request account deletion, all database records, family photo links, and location traces are permanently purged from active storage in accordance with DPDP regulations.
             </li>
           </ul>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-2xl font-serif font-bold text-[#14211F]">
+          <h2 className="text-2xl font-serif font-bold text-[#14263A]">
             6. Contacting the Data Privacy Desk
           </h2>
-          <p className="text-[#4B5B58]">
+          <p className="text-[#435569]">
             For questions about data protection, privacy rights, or data deletion, contact our privacy desk at{" "}
-            <a href="mailto:privacy@neurovia.care" className="text-[#0F5C5A] underline font-medium">
+            <a href="mailto:privacy@neurovia.care" className="text-[#1F5F8B] underline font-medium">
               privacy@neurovia.care
             </a>.
           </p>
         </section>
       </div>
 
-      <div className="pt-8 border-t border-[#CBD3CE]">
+      <div className="pt-8 border-t border-[#D9CDB6]">
         <Link
           href="/"
-          className="marketing-link text-[#0F5C5A] font-semibold flex items-center gap-1.5"
+          className="marketing-link text-[#1F5F8B] font-semibold flex items-center gap-1.5"
         >
           <span>Return to home page</span>
           <ArrowRightIcon />

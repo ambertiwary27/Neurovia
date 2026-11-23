@@ -6,18 +6,27 @@
 
 :root {
   /* Core Surface & Text Palette */
-  --paper: #F1F3EF;       /* Page background: faintly green-grey neutral */
-  --surface: #FAFBF9;     /* Raised panels, form fields, cards */
-  --ink: #14211F;         /* Primary text: tinted, not pure black */
-  --ink-soft: #4B5B58;    /* Secondary text: meets 6:1 contrast ratio on --paper */
-  --line: #CBD3CE;        /* Borders, dividers, subtle boundaries */
+  --paper: #F3EBDD;       /* Page background: soft beige */
+  --sky: #DCEBF7;         /* Light sky blue: header and hero bands */
+  --sky-line: #B7CFE3;    /* Border on sky bands */
+  --control-border: #7A6A4D; /* Form control borders, 3:1+ on beige */
+  --surface: #FBF7EF;     /* Raised panels, form fields, cards */
+  --ink: #14263A;         /* Primary text: deep navy */
+  --ink-soft: #435569;    /* Secondary text: 6.4:1 on --paper */
+  --line: #D9CDB6;        /* Borders, dividers, subtle boundaries */
 
   /* Purpose-Driven Accents */
-  --teal: #0F5C5A;        /* Sole interactive accent: buttons, links, focus ring (7.5:1 on --paper) */
-  --teal-hover: #0c4947;  /* Hover state for primary accent */
-  --teal-deep: #153F45;   /* Footer, authoritative bands, matches theme-color */
-  --teal-contrast: #FAFBF9; /* Text color over teal background */
+  --accent-blue: #1F5F8B;        /* Sole interactive accent: buttons, links, focus ring (5.8:1 on --paper) */
+  --accent-blue-hover: #174B6F;  /* Hover state for primary accent */
+  --navy-deep: #16324F;   /* Footer, authoritative bands, matches theme-color */
+  --accent-blue-contrast: #FBF7EF; /* Text color over navy/blue background */
   --alert: #B3261E;       /* Reserved strictly for SOS and real validation errors */
+
+  /* Backward Compatibility Aliases */
+  --teal: var(--accent-blue);
+  --teal-hover: var(--accent-blue-hover);
+  --teal-deep: var(--navy-deep);
+  --teal-contrast: var(--accent-blue-contrast);
 
   /* Structural Radii */
   --radius-interactive: 4px; /* Buttons, inputs, interactive controls */
@@ -25,7 +34,7 @@
   --radius-full-band: 0px;    /* Full-width container bands */
 
   /* Shadows (Screenshots only) */
-  --shadow-screenshot: 0 16px 36px rgba(20, 33, 31, 0.09);
+  --shadow-screenshot: 0 16px 36px rgba(20, 38, 58, 0.09);
 
   /* Typography Scale */
   --font-newsreader: var(--font-newsreader-family, "Newsreader", Georgia, serif);
@@ -65,11 +74,11 @@
 .marketing-band-dark h2,
 .marketing-band-dark h3,
 .marketing-band-dark h4 {
-  color: #FAFBF9 !important;
+  color: #FBF7EF !important;
 }
 
 .marketing-band-dark p {
-  color: #CBD3CE !important;
+  color: #D9CDB6 !important;
 }
 
 /* Indic Script Line-Height Accommodation */

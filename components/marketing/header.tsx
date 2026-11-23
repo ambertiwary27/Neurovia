@@ -26,41 +26,41 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FAFBF9]/95 backdrop-blur-xs border-b border-[#CBD3CE]">
+    <header className="sticky top-0 z-40 bg-[#DCEBF7] border-b border-[#B7CFE3]">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-4">
         {/* Brand */}
         <Link
           href="/"
-          className="text-2xl font-serif font-bold text-[#14211F] tracking-tight hover:opacity-90 transition min-h-[48px] inline-flex items-center"
+          className="text-2xl font-serif font-bold text-[#14263A] tracking-tight hover:opacity-90 transition min-h-[48px] inline-flex items-center"
         >
           {t.brand}
         </Link>
 
         {/* Desktop Navigation */}
         <nav
-          className="hidden md:flex items-center gap-8 text-[1.0625rem] font-medium text-[#4B5B58]"
+          className="hidden md:flex items-center gap-8 text-[1.0625rem] font-medium text-[#435569]"
           aria-label="Main Navigation"
         >
           <Link
             href="/overview"
-            className={`min-h-[48px] inline-flex items-center hover:text-[#14211F] transition ${
-              currentPath === "/overview" ? "text-[#14211F] font-bold" : ""
+            className={`min-h-[48px] inline-flex items-center hover:text-[#14263A] transition ${
+              currentPath === "/overview" ? "text-[#14263A] font-bold" : ""
             }`}
           >
             {t.howItWorks}
           </Link>
           <Link
             href="/pricing"
-            className={`min-h-[48px] inline-flex items-center hover:text-[#14211F] transition ${
-              currentPath === "/pricing" ? "text-[#14211F] font-bold" : ""
+            className={`min-h-[48px] inline-flex items-center hover:text-[#14263A] transition ${
+              currentPath === "/pricing" ? "text-[#14263A] font-bold" : ""
             }`}
           >
             {t.pricing}
           </Link>
           <Link
             href="/contact"
-            className={`min-h-[48px] inline-flex items-center hover:text-[#14211F] transition ${
-              currentPath === "/contact" ? "text-[#14211F] font-bold" : ""
+            className={`min-h-[48px] inline-flex items-center hover:text-[#14263A] transition ${
+              currentPath === "/contact" ? "text-[#14263A] font-bold" : ""
             }`}
           >
             {t.contact}
@@ -78,7 +78,7 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
               id="language-switcher"
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
-              className="bg-transparent text-sm font-medium text-[#4B5B58] border border-[#CBD3CE] rounded-[4px] px-2.5 py-1.5 min-h-[48px] focus:outline-2 focus:outline-[#0F5C5A] cursor-pointer"
+              className="bg-transparent text-sm font-medium text-[#14263A] border border-[#7A6A4D] rounded-[4px] px-2.5 py-1.5 min-h-[48px] focus:outline-2 focus:outline-[#1F5F8B] cursor-pointer"
             >
               {languages.map((lang) => (
                 <option key={lang.code} value={lang.code}>
@@ -91,7 +91,7 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
           {/* Sign In Link */}
           <Link
             href="/auth"
-            className="text-[1.0625rem] font-medium text-[#4B5B58] hover:text-[#14211F] px-2 min-h-[48px] inline-flex items-center transition"
+            className="text-[1.0625rem] font-medium text-[#435569] hover:text-[#14263A] px-2 min-h-[48px] inline-flex items-center transition"
           >
             {t.signIn}
           </Link>
@@ -108,7 +108,7 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden min-h-[48px] min-w-[48px] p-2 text-[#14211F] hover:bg-[#F1F3EF] rounded-[4px] inline-flex items-center justify-center cursor-pointer"
+            className="md:hidden min-h-[48px] min-w-[48px] p-2 text-[#14263A] hover:bg-[#F3EBDD] rounded-[4px] inline-flex items-center justify-center cursor-pointer"
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? t.menuClose : t.menuOpen}
           >
@@ -119,33 +119,33 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
 
       {/* Mobile Menu Dialog / Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-[#CBD3CE] bg-[#FAFBF9] px-6 py-6 space-y-4 shadow-lg animate-fadeIn">
-          <nav className="flex flex-col space-y-3 text-lg font-medium text-[#14211F]">
+        <div className="md:hidden border-t border-[#D9CDB6] bg-[#FBF7EF] px-6 py-6 space-y-4 shadow-lg animate-fadeIn">
+          <nav className="flex flex-col space-y-3 text-lg font-medium text-[#14263A]">
             <Link
               href="/overview"
               onClick={() => setMobileMenuOpen(false)}
-              className="min-h-[48px] flex items-center hover:text-[#0F5C5A]"
+              className="min-h-[48px] flex items-center hover:text-[#1F5F8B]"
             >
               {t.howItWorks}
             </Link>
             <Link
               href="/pricing"
               onClick={() => setMobileMenuOpen(false)}
-              className="min-h-[48px] flex items-center hover:text-[#0F5C5A]"
+              className="min-h-[48px] flex items-center hover:text-[#1F5F8B]"
             >
               {t.pricing}
             </Link>
             <Link
               href="/contact"
               onClick={() => setMobileMenuOpen(false)}
-              className="min-h-[48px] flex items-center hover:text-[#0F5C5A]"
+              className="min-h-[48px] flex items-center hover:text-[#1F5F8B]"
             >
               {t.contact}
             </Link>
             <Link
               href="/auth"
               onClick={() => setMobileMenuOpen(false)}
-              className="min-h-[48px] flex items-center hover:text-[#0F5C5A]"
+              className="min-h-[48px] flex items-center hover:text-[#1F5F8B]"
             >
               {t.signIn}
             </Link>
