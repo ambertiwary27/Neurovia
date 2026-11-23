@@ -3,6 +3,8 @@ import "./dashboard-legacy.css";
 import dynamic from "next/dynamic";
 import { clearLocalUserData, saveDisplayPreferences } from "@/lib/storage";
 import { CareLinkApprovals } from "@/components/care-link-approvals";
+import { FeatureTile } from "@/components/dashboard/feature-tile";
+import { SosAlertBand } from "@/components/dashboard/sos-alert-band";
 
 // Performance Optimization: Code-split heavy game components to load on-demand
 const ColorRecallGame = dynamic(() => import("@/components/games/ColorRecallGame").then(m => m.ColorRecallGame), { ssr: false });
@@ -458,7 +460,7 @@ const copy: Record<string, Record<string, string>> = {
 const interfaceCopy: Record<string, Record<string, string>> = {
   en: {
     goodMorning: "Good morning", goodAfternoon: "Good afternoon", goodEvening: "Good evening",
-    backHome: "Back to home", region: "Assam · Meghalaya · NER care", cognitiveProgress: "Cognitive progress",
+    backHome: "Back to home", region: "Cognitive care, together", cognitiveProgress: "Cognitive progress",
     remindersPlan: "Reminders and care plan", adaptiveGames: "Adaptive cognitive games",
     progressIntro: "Review scores, trends and the AI decisions made after each game.",
     remindersIntro: "See upcoming tasks and review completed care activities.",
@@ -519,13 +521,13 @@ const interfaceCopy: Record<string, Record<string, string>> = {
     goodMorning:"সুপ্রভাত",goodAfternoon:"শুভ দুপুর",goodEvening:"শুভ সন্ধ্যা",backHome:"হোমে ফিরে যান",region:"আসাম · মেঘালয় · উত্তর-পূর্ব যত্ন",cognitiveProgress:"জ্ঞানীয় অগ্রগতি",remindersPlan:"রিমাইন্ডার ও যত্ন পরিকল্পনা",adaptiveGames:"অভিযোজিত স্মৃতি খেলা",progressIntro:"প্রতিটি খেলার পর স্কোর, প্রবণতা ও AI সিদ্ধান্ত দেখুন।",remindersIntro:"আসন্ন ও সম্পন্ন কাজ দেখুন।",gamesIntro:"বর্তমান স্তরের উপযোগী খেলা বেছে নিন।",memoryPerformance:"স্মৃতির পারফরম্যান্স",buildingBaseline:"প্রাথমিক মান তৈরি হচ্ছে",cognitiveLevel:"জ্ঞানীয় স্তর",averageScore:"গড় স্কোর",steadyImproving:"পারফরম্যান্স স্থির বা উন্নত হচ্ছে।",lighterSession:"আজ হালকা অনুশীলন সাহায্য করতে পারে।",startBaseline:"নিজস্ব প্রাথমিক মান পেতে পাঁচ রাউন্ডের খেলা শেষ করুন।",memoriesFamily:"আমার স্মৃতি ও পরিবার",emergency:"জরুরি — পরিচর্যাকারীকে জানান",careSpace:"আপনার যত্নের স্থান",whatDo:"আপনি কী করতে চান?",chooseArea:"একটি বিভাগ বেছে নিন। বাকি সব আড়ালে থাকবে।",insights:"অন্তর্দৃষ্টি",viewProgress:"আমার অগ্রগতি দেখুন",recentAverage:"সাম্প্রতিক গড়",openReminders:"রিমাইন্ডার খুলুন",brainGarden:"মস্তিষ্কের বাগান",playGame:"স্মৃতি খেলা খেলুন",chooseActivities:"১০টি কার্যকলাপ থেকে বেছে নিন",adaptiveLevels:"৫০টি অভিযোজিত স্তর",aiPick:"AI পছন্দ",level:"স্তর",best:"সেরা",pending:"বাকি",tapComplete:"সম্পন্ন হলে ট্যাপ করুন",tasksCompleted:"কাজ সম্পন্ন",recentFirst:"সাম্প্রতিক সম্পন্ন কাজ আগে দেখানো হচ্ছে।",showFewer:"কম দেখান",viewAll:"সব দেখুন",correct:"সঠিক",round:"রাউন্ড",rememberItem:"এই বস্তুটি মনে রাখুন",rememberOrder:"বস্তুগুলো ঠিক এই ক্রমে মনে রাখুন",rememberCarefully:"মন দিয়ে মনে রাখুন—প্রশ্নটি দ্রুত আসবে।",exactQuestion:"আপনি কোন বস্তু বা ক্রম দেখেছিলেন?",unscramble:"পরিচিত শব্দটি সাজান",chooseWord:"সময় শেষ হওয়ার আগে সঠিক শব্দ বেছে নিন।",whichWord:"সঠিক শব্দ কোনটি?",nextRound:"পরের রাউন্ড",seeScore:"আমার স্কোর দেখুন",sessionComplete:"আপনার পাঁচ রাউন্ডের স্মৃতি অনুশীলন সম্পন্ন।",outOf100:"১০০-এর মধ্যে",correctAnswers:"সঠিক উত্তর",averageResponse:"গড় সময়",difficultyLevel:"কঠিনতার স্তর",nextLevel:"পরের স্তর",dailyStreak:"দৈনিক ধারা",saveFinish:"স্কোর সেভ করে শেষ করুন",continueLevel:"স্তরে যান",matched:"মিলেছে",misses:"ভুল",matchPairs:"মেলান",pairs:"জোড়া",hiddenCard:"লুকানো কার্ড",score:"স্কোর",highestLevel:"আপনি সর্বোচ্চ স্তর সম্পন্ন করেছেন।",gentlePractice:"সহজ অনুশীলনের জন্য আবার খেলুন।",unlockedPair:"আরও একটি জোড়াসহ খুলেছে।",attempt:"চেষ্টা",tapStart:"৫টির প্রথম চেষ্টা শুরু করতে ট্যাপ করুন",waitGreen:"সবুজ হওয়া পর্যন্ত অপেক্ষা করুন…",tapNow:"এখন ট্যাপ করুন!",tooSoon:"খুব তাড়াতাড়ি — ৭০০ ms জরিমানা",fiveComplete:"পাঁচটি চেষ্টা সম্পন্ন",goodTap:"ভালো। পরের চেষ্টার জন্য ট্যাপ করুন",respondGreen:"প্যানেল সবুজ হলেই সাড়া দিন।",averageReaction:"ms গড় প্রতিক্রিয়া",accuracyFirst:"তাড়াহুড়োর চেয়ে সঠিকতা গুরুত্বপূর্ণ। আবার চেষ্টা করুন।",whoIs:"কে",chooseRelationship:"আপনার সঙ্গে সম্পর্ক বেছে নিন।",recognised:"জনকে সঠিক চিনেছেন",question:"প্রশ্ন",relationshipSister:"বোন",relationshipBrother:"ভাই",relationshipDaughter:"মেয়ে",relationshipFather:"বাবা",relationshipMother:"মা",relationshipFriend:"বন্ধু",relationshipWife:"স্ত্রী",relationshipHusband:"স্বামী",supportiveFooter:"শুধু সহায়ক তথ্য — সবসময় চিকিৎসকের পরামর্শ মানুন।",privateDesign:"গোপনীয়তাকে গুরুত্ব দিয়ে তৈরি"
   },
   kha: {
-    goodMorning:"Khublei mynstep",goodAfternoon:"Khublei mynsngi",goodEvening:"Khublei janmiet",backHome:"Phai biang sha home",region:"Assam · Meghalaya · NER care",cognitiveProgress:"Ka jingkiew ha ka jingmut",remindersPlan:"Ki jingpynkynmaw bad ka plan sumar",adaptiveGames:"Ki jingïalehkai jingkynmaw",progressIntro:"Peit ïa ki score, ki jingkylla bad ki rai AI hadien man ka jingïalehkai.",remindersIntro:"Peit ïa ki kam ban wan bad kiba la dep.",gamesIntro:"Jied ka jingïalehkai katkum ka level mynta.",memoryPerformance:"Ka jingtrei ka jingkynmaw",buildingBaseline:"Dang tei ïa ka baseline",cognitiveLevel:"Level jingmut",averageScore:"Average score",steadyImproving:"Ka jingtrei ka neh ne ka nang bha.",lighterSession:"Ka session kaba suk ka lah ban iarap mynta.",startBaseline:"Pyndep ïa ka jingïalehkai san round ban ioh baseline.",memoriesFamily:"Ki jingkynmaw bad ka ïing",emergency:"Emergency — pyntip nongsumar",careSpace:"Ka jaka sumar jong phi",whatDo:"Phi kwah ban leh aiu?",chooseArea:"Jied tang kawei ka bynta.",insights:"Jingtip",viewProgress:"Peit ka jingkiew jong nga",recentAverage:"average ba dang shen",openReminders:"Plie ki jingpynkynmaw",brainGarden:"Ka kper jingmut",playGame:"Lehkai ka memory game",chooseActivities:"Jied na 10 tylli",adaptiveLevels:"50 tylli ki level",aiPick:"AI jied",level:"Level",best:"Ba bha tam",pending:"Dang sah",tapComplete:"Tap ynda la dep",tasksCompleted:"kam la dep",recentFirst:"Ki kam ba dang dep ki paw shwa.",showFewer:"Pynpaw khyndiat",viewAll:"Peit baroh",correct:"dei",round:"Round",rememberItem:"Kynmaw ïa kane",rememberOrder:"Kynmaw ïa kane ka jingïaid ryntih",rememberCarefully:"Kynmaw bha—ka jingkylli kan wan kloi.",exactQuestion:"Kaei kaba phi la iohi?",unscramble:"Pynbeit ïa kane ka kyntien",chooseWord:"Jied ka kyntien kaba dei shwa ban kut por.",whichWord:"Kano ka kyntien kaba dei?",nextRound:"Round ba bud",seeScore:"Peit score",sessionComplete:"Ka memory session san round ka la dep.",outOf100:"na 100",correctAnswers:"Jubab ba dei",averageResponse:"Por average",difficultyLevel:"Level jingeh",nextLevel:"Level ba bud",dailyStreak:"Daily streak",saveFinish:"Save score bad pynkut",continueLevel:"Bteng sha Level",matched:"la ïahap",misses:"bakla",matchPairs:"Pynïahap",pairs:"pair",hiddenCard:"Card ba rieh",score:"Score",highestLevel:"Phi la pyndep ïa ka level ba heh tam.",gentlePractice:"Lehkai biang na ka bynta ka practice kaba suk.",unlockedPair:"la plie bad sa kawei ka pair.",attempt:"Attempt",tapStart:"Tap ban sdang attempt 1 na 5",waitGreen:"Ap haduh ba kan long green…",tapNow:"TAP MYNTA!",tooSoon:"Kloi palat — 700 ms penalty",fiveComplete:"San attempt la dep",goodTap:"Bha. Tap ïa ka attempt ba bud",respondGreen:"Jubab tang ynda ka panel ka long green.",averageReaction:"ms average reaction",accuracyFirst:"Ka jubab ba dei ka kham kongsan. Pyrshang biang.",whoIs:"Uei/Uei ka",chooseRelationship:"Jied ka jingïadei bad phi.",recognised:"la ithuh bha",question:"Jingkylli",relationshipSister:"Para kynthei",relationshipBrother:"Para shynrang",relationshipDaughter:"Khun kynthei",relationshipFather:"Kpa",relationshipMother:"Kmiei",relationshipFriend:"Lok",relationshipWife:"Kmie",relationshipHusband:"Shynrang",supportiveFooter:"Jingtip jingïarap — bud ïa ka jingai jingmut doktor.",privateDesign:"La shna ban long shimet"
+    goodMorning:"Khublei mynstep",goodAfternoon:"Khublei mynsngi",goodEvening:"Khublei janmiet",backHome:"Phai biang sha home",region: "Cognitive care, together",cognitiveProgress:"Ka jingkiew ha ka jingmut",remindersPlan:"Ki jingpynkynmaw bad ka plan sumar",adaptiveGames:"Ki jingïalehkai jingkynmaw",progressIntro:"Peit ïa ki score, ki jingkylla bad ki rai AI hadien man ka jingïalehkai.",remindersIntro:"Peit ïa ki kam ban wan bad kiba la dep.",gamesIntro:"Jied ka jingïalehkai katkum ka level mynta.",memoryPerformance:"Ka jingtrei ka jingkynmaw",buildingBaseline:"Dang tei ïa ka baseline",cognitiveLevel:"Level jingmut",averageScore:"Average score",steadyImproving:"Ka jingtrei ka neh ne ka nang bha.",lighterSession:"Ka session kaba suk ka lah ban iarap mynta.",startBaseline:"Pyndep ïa ka jingïalehkai san round ban ioh baseline.",memoriesFamily:"Ki jingkynmaw bad ka ïing",emergency:"Emergency — pyntip nongsumar",careSpace:"Ka jaka sumar jong phi",whatDo:"Phi kwah ban leh aiu?",chooseArea:"Jied tang kawei ka bynta.",insights:"Jingtip",viewProgress:"Peit ka jingkiew jong nga",recentAverage:"average ba dang shen",openReminders:"Plie ki jingpynkynmaw",brainGarden:"Ka kper jingmut",playGame:"Lehkai ka memory game",chooseActivities:"Jied na 10 tylli",adaptiveLevels:"50 tylli ki level",aiPick:"AI jied",level:"Level",best:"Ba bha tam",pending:"Dang sah",tapComplete:"Tap ynda la dep",tasksCompleted:"kam la dep",recentFirst:"Ki kam ba dang dep ki paw shwa.",showFewer:"Pynpaw khyndiat",viewAll:"Peit baroh",correct:"dei",round:"Round",rememberItem:"Kynmaw ïa kane",rememberOrder:"Kynmaw ïa kane ka jingïaid ryntih",rememberCarefully:"Kynmaw bha—ka jingkylli kan wan kloi.",exactQuestion:"Kaei kaba phi la iohi?",unscramble:"Pynbeit ïa kane ka kyntien",chooseWord:"Jied ka kyntien kaba dei shwa ban kut por.",whichWord:"Kano ka kyntien kaba dei?",nextRound:"Round ba bud",seeScore:"Peit score",sessionComplete:"Ka memory session san round ka la dep.",outOf100:"na 100",correctAnswers:"Jubab ba dei",averageResponse:"Por average",difficultyLevel:"Level jingeh",nextLevel:"Level ba bud",dailyStreak:"Daily streak",saveFinish:"Save score bad pynkut",continueLevel:"Bteng sha Level",matched:"la ïahap",misses:"bakla",matchPairs:"Pynïahap",pairs:"pair",hiddenCard:"Card ba rieh",score:"Score",highestLevel:"Phi la pyndep ïa ka level ba heh tam.",gentlePractice:"Lehkai biang na ka bynta ka practice kaba suk.",unlockedPair:"la plie bad sa kawei ka pair.",attempt:"Attempt",tapStart:"Tap ban sdang attempt 1 na 5",waitGreen:"Ap haduh ba kan long green…",tapNow:"TAP MYNTA!",tooSoon:"Kloi palat — 700 ms penalty",fiveComplete:"San attempt la dep",goodTap:"Bha. Tap ïa ka attempt ba bud",respondGreen:"Jubab tang ynda ka panel ka long green.",averageReaction:"ms average reaction",accuracyFirst:"Ka jubab ba dei ka kham kongsan. Pyrshang biang.",whoIs:"Uei/Uei ka",chooseRelationship:"Jied ka jingïadei bad phi.",recognised:"la ithuh bha",question:"Jingkylli",relationshipSister:"Para kynthei",relationshipBrother:"Para shynrang",relationshipDaughter:"Khun kynthei",relationshipFather:"Kpa",relationshipMother:"Kmiei",relationshipFriend:"Lok",relationshipWife:"Kmie",relationshipHusband:"Shynrang",supportiveFooter:"Jingtip jingïarap — bud ïa ka jingai jingmut doktor.",privateDesign:"La shna ban long shimet"
   },
   mni: {
     goodMorning:"নুংথাংবা অয়ুক",goodAfternoon:"নুংথাংবা নুমিদাং",goodEvening:"নুংথাংবা নুমিদাং",backHome:"হোমদা হল্লকউ",region:"অসম · মেঘালয় · NER কেয়র",cognitiveProgress:"খঙবা-নিংশিংবগী খোংচৎ",remindersPlan:"রিমাইন্দর অমসুং কেয়র প্লান",adaptiveGames:"খোংচৎ মতুং ইন্না হোংদোকপা মেমোরি গেম",progressIntro:"গেম খুদিংগী মতুংদা স্কোর, ট্রেন্দ অমসুং AI-গী ৱারেপ য়েংবিয়ু।",remindersIntro:"লাক্কদবা অমসুং লোইরবা থবকশিং য়েংবিয়ু।",gamesIntro:"হৌজিক্কী লেভেলগা চান্নবা গেম খল্লু।",memoryPerformance:"মেমোরি পারফোরমেন্স",buildingBaseline:"বেসলাইন শেমগৎলি",cognitiveLevel:"কগনিটিভ লেভেল",averageScore:"এভরেজ স্কোর",steadyImproving:"পারফোরমেন্স লেপ্পা নত্ত্রগা ফগৎলি।",lighterSession:"ঙসি লাইবা প্রেক্তিসনা মতেং পাংগনি।",startBaseline:"পার্সোনেল বেসলাইনগীদমক রাউন্দ মঙা লোইশিনবিয়ু।",memoriesFamily:"ঐগী নীংশিং অমসুং ইমুং",emergency:"ইমর্জেন্সি — কেয়রগিভরদা খঙহল্লু",careSpace:"নহাক্কী কেয়র স্পেস",whatDo:"নহাক করিগুম্বা তৌবা পাম্ব্রা?",chooseArea:"মফম অমা খল্লু। অতৈ অদু লোৎতুনা লৈগনি।",insights:"ইনসাইট",viewProgress:"ঐগী খোংচৎ য়েংবিয়ু",recentAverage:"নৌবা এভরেজ",openReminders:"রিমাইন্দরশিং হাংদোকউ",brainGarden:"ব্রেন গার্দেন",playGame:"মেমোরি গেম শানবিয়ু",chooseActivities:"এক্টিভিটি ১০দগী খল্লু",adaptiveLevels:"এদাপ্টিভ লেভেল ৫০",aiPick:"AI খল্লবা",level:"লেভেল",best:"খ্বাইদগী ফবা",pending:"লোইদ্রি",tapComplete:"লোইরবদা তেপ তৌবিয়ু",tasksCompleted:"থবক লোইরে",recentFirst:"খ্বাইদগী নৌনা লোইরবা থবক হান্না উৎলি।",showFewer:"খরা তম্না উৎলু",viewAll:"পুম্নমক য়েংবিয়ু",correct:"চুম্মি",round:"রাউন্দ",rememberItem:"পোৎ অসি নীংশিংবিয়ু",rememberOrder:"পোৎশিং অসি মথং-মনাও অসিদা নীংশিংবিয়ু",rememberCarefully:"চেকশিন্না নীংশিংবিয়ু—ৱাহং থুনা লাক্কনি।",exactQuestion:"নহাক্না করম্বা পোৎ নত্ত্রগা মথং উরম্বগে?",unscramble:"চঙশিন্নবা ৱাহৈ অসি মথং চুম্না শেম্মু",chooseWord:"মতম লোইদ্রিঙৈদা ৱাহৈ চুম্বা খল্লু।",whichWord:"ৱাহৈ চুম্বা করম্বনো?",nextRound:"মথংগী রাউন্দ",seeScore:"ঐগী স্কোর য়েংবিয়ু",sessionComplete:"নহাক্কী রাউন্দ মঙাগী মেমোরি সেসন লোইরে।",outOf100:"১০০দগী",correctAnswers:"পাউখুম চুম্বা",averageResponse:"এভরেজ মতম",difficultyLevel:"অরুবা লেভেল",nextLevel:"মথংগী লেভেল",dailyStreak:"নুমিদাংগী স্ত্রিক",saveFinish:"স্কোর সেভ তৌদুনা লোইশিনবিয়ু",continueLevel:"লেভেলদা মখা চত্থবিয়ু",matched:"চান্নরে",misses:"অশোয়বা",matchPairs:"চান্নহনবিয়ু",pairs:"পেয়র",hiddenCard:"লোৎলবা কার্দ",score:"স্কোর",highestLevel:"নহাক্না খ্বাইদগী ৱাংবা লেভেল লোইরে।",gentlePractice:"লাইবা প্রেক্তিসগীদমক অমুক শানবিয়ু।",unlockedPair:"পেয়র অমা হেন্না হাপতুনা হাংদোক্লে।",attempt:"হোৎনবা",tapStart:"মঙাদগী অহানবা হোৎনবা হৌনবা তেপ তৌবিয়ু",waitGreen:"অশংবা ওইদ্রিঙৈ ফাওবা ঙাইবিয়ু…",tapNow:"হৌজিক তেপ তৌবিয়ু!",tooSoon:"য়াম্না থুনা — ৭০০ ms পেনাল্টি",fiveComplete:"হোৎনবা মঙা লোইরে",goodTap:"ফরে। মথংগী হোৎনবগীদমক তেপ তৌবিয়ু",respondGreen:"পেনেল অশংবা ওইরবখক্তদা পাউখুম পীবিয়ু।",averageReaction:"ms এভরেজ রিএক্সন",accuracyFirst:"থুনা তৌবদগী চুম্না তৌবা হেন্না মরুওই। অমুক হোৎনবিয়ু।",whoIs:"কনানো",chooseRelationship:"নহাক্কা মখোয়গী মরী খল্লু।",recognised:"মী চুম্না শকখঙলে",question:"ৱাহং",relationshipSister:"নুপী মচা",relationshipBrother:"নুপা মচা",relationshipDaughter:"মচানুপী",relationshipFather:"মপা",relationshipMother:"মমা",relationshipFriend:"মরূপ",relationshipWife:"নুপী",relationshipHusband:"নুপা",supportiveFooter:"মতেংগী ঈপাউখক্তমক — ডোক্তরগী ৱারোল মতম পুম্নমক্তা ইল্লু।",privateDesign:"প্রাইভেসিগীদমক শেম্বা"
   },
   nag: {
-    goodMorning:"Good morning",goodAfternoon:"Good afternoon",goodEvening:"Good evening",backHome:"Home te wapas jai",region:"Assam · Meghalaya · NER care",cognitiveProgress:"Monor progress",remindersPlan:"Reminder aru care plan",adaptiveGames:"Level hisab memory games",progressIntro:"Prottek game laga score, trend aru AI decision sabi.",remindersIntro:"Ahibole thaka aru complete kora kaam sabi.",gamesIntro:"Etiya laga level hisab ekta game choose koribi.",memoryPerformance:"Memory performance",buildingBaseline:"Baseline bonai ase",cognitiveLevel:"Monor level",averageScore:"Average score",steadyImproving:"Performance steady ase nohoile improve hoi ase.",lighterSession:"Aji olop easy practice korile bhal hobo.",startBaseline:"Nijor baseline banabole five-round game complete koribi.",memoriesFamily:"Moi laga memories aru family",emergency:"Emergency — caregiver ke jonabi",careSpace:"Apuni laga care space",whatDo:"Apuni ki koribo mon ase?",chooseArea:"Ekta section choose koribi. Baki sob side te thakibo.",insights:"Progress",viewProgress:"Moi laga progress sabi",recentAverage:"recent average",openReminders:"Reminder khulibi",brainGarden:"Brain garden",playGame:"Memory game khelibi",chooseActivities:"10 ta activity pora choose koribi",adaptiveLevels:"50 ta adaptive level",aiPick:"AI choice",level:"Level",best:"Best",pending:"Pending",tapComplete:"Complete hole tap koribi",tasksCompleted:"kaam complete",recentFirst:"Notun complete kora kaam age te dikhai ase.",showFewer:"Kom dikhabi",viewAll:"Sob sabi",correct:"thik",round:"Round",rememberItem:"Eitu item yaad rakhibi",rememberOrder:"Item khan ekdom eitu order te yaad rakhibi",rememberCarefully:"Bhal para yaad rakhibi—question joldi ahibo.",exactQuestion:"Apuni kun item nohoile order dikhise?",unscramble:"Eitu jana word thik order te sajabi",chooseWord:"Time khotom nohoar age thik word choose koribi.",whichWord:"Kun word thik ase?",nextRound:"Next round",seeScore:"Moi laga score sabi",sessionComplete:"Apuni laga five-round memory session complete hoise.",outOf100:"100 pora",correctAnswers:"Thik answer",averageResponse:"Average time",difficultyLevel:"Difficulty level",nextLevel:"Next level",dailyStreak:"Daily streak",saveFinish:"Score save kori finish",continueLevel:"Level te jai",matched:"match hoise",misses:"mistake",matchPairs:"Match",pairs:"pair",hiddenCard:"Lukha card",score:"Score",highestLevel:"Apuni sobse bisi level complete korise.",gentlePractice:"Easy practice nimite eitu level aru ekbar khelibi.",unlockedPair:"aru ekta pair logot unlock hoise.",attempt:"Attempt",tapStart:"5 pora attempt 1 start koribole tap koribi",waitGreen:"Green nohoa tak wait koribi…",tapNow:"ETIYA TAP KORIBI!",tooSoon:"Bisi joldi — 700 ms penalty",fiveComplete:"Five attempt complete",goodTap:"Bhal. Next attempt nimite tap koribi",respondGreen:"Panel green hole he tap koribi.",averageReaction:"ms average reaction",accuracyFirst:"Joldi pora thik answer bisi important. Aru ekbar try koribi.",whoIs:"Kun ase",chooseRelationship:"Apuni logot tai laga relation choose koribi.",recognised:"jon thik para sinise",question:"Question",relationshipSister:"Sister",relationshipBrother:"Brother",relationshipDaughter:"Daughter",relationshipFather:"Father",relationshipMother:"Mother",relationshipFriend:"Friend",relationshipWife:"Wife",relationshipHusband:"Husband",supportiveFooter:"Supportive information he — doctor laga advice hodai follow koribi.",privateDesign:"Privacy nimite bonai ase"
+    goodMorning:"Good morning",goodAfternoon:"Good afternoon",goodEvening:"Good evening",backHome:"Home te wapas jai",region: "Cognitive care, together",cognitiveProgress:"Monor progress",remindersPlan:"Reminder aru care plan",adaptiveGames:"Level hisab memory games",progressIntro:"Prottek game laga score, trend aru AI decision sabi.",remindersIntro:"Ahibole thaka aru complete kora kaam sabi.",gamesIntro:"Etiya laga level hisab ekta game choose koribi.",memoryPerformance:"Memory performance",buildingBaseline:"Baseline bonai ase",cognitiveLevel:"Monor level",averageScore:"Average score",steadyImproving:"Performance steady ase nohoile improve hoi ase.",lighterSession:"Aji olop easy practice korile bhal hobo.",startBaseline:"Nijor baseline banabole five-round game complete koribi.",memoriesFamily:"Moi laga memories aru family",emergency:"Emergency — caregiver ke jonabi",careSpace:"Apuni laga care space",whatDo:"Apuni ki koribo mon ase?",chooseArea:"Ekta section choose koribi. Baki sob side te thakibo.",insights:"Progress",viewProgress:"Moi laga progress sabi",recentAverage:"recent average",openReminders:"Reminder khulibi",brainGarden:"Brain garden",playGame:"Memory game khelibi",chooseActivities:"10 ta activity pora choose koribi",adaptiveLevels:"50 ta adaptive level",aiPick:"AI choice",level:"Level",best:"Best",pending:"Pending",tapComplete:"Complete hole tap koribi",tasksCompleted:"kaam complete",recentFirst:"Notun complete kora kaam age te dikhai ase.",showFewer:"Kom dikhabi",viewAll:"Sob sabi",correct:"thik",round:"Round",rememberItem:"Eitu item yaad rakhibi",rememberOrder:"Item khan ekdom eitu order te yaad rakhibi",rememberCarefully:"Bhal para yaad rakhibi—question joldi ahibo.",exactQuestion:"Apuni kun item nohoile order dikhise?",unscramble:"Eitu jana word thik order te sajabi",chooseWord:"Time khotom nohoar age thik word choose koribi.",whichWord:"Kun word thik ase?",nextRound:"Next round",seeScore:"Moi laga score sabi",sessionComplete:"Apuni laga five-round memory session complete hoise.",outOf100:"100 pora",correctAnswers:"Thik answer",averageResponse:"Average time",difficultyLevel:"Difficulty level",nextLevel:"Next level",dailyStreak:"Daily streak",saveFinish:"Score save kori finish",continueLevel:"Level te jai",matched:"match hoise",misses:"mistake",matchPairs:"Match",pairs:"pair",hiddenCard:"Lukha card",score:"Score",highestLevel:"Apuni sobse bisi level complete korise.",gentlePractice:"Easy practice nimite eitu level aru ekbar khelibi.",unlockedPair:"aru ekta pair logot unlock hoise.",attempt:"Attempt",tapStart:"5 pora attempt 1 start koribole tap koribi",waitGreen:"Green nohoa tak wait koribi…",tapNow:"ETIYA TAP KORIBI!",tooSoon:"Bisi joldi — 700 ms penalty",fiveComplete:"Five attempt complete",goodTap:"Bhal. Next attempt nimite tap koribi",respondGreen:"Panel green hole he tap koribi.",averageReaction:"ms average reaction",accuracyFirst:"Joldi pora thik answer bisi important. Aru ekbar try koribi.",whoIs:"Kun ase",chooseRelationship:"Apuni logot tai laga relation choose koribi.",recognised:"jon thik para sinise",question:"Question",relationshipSister:"Sister",relationshipBrother:"Brother",relationshipDaughter:"Daughter",relationshipFather:"Father",relationshipMother:"Mother",relationshipFriend:"Friend",relationshipWife:"Wife",relationshipHusband:"Husband",supportiveFooter:"Supportive information he — doctor laga advice hodai follow koribi.",privateDesign:"Privacy nimite bonai ase"
   }
 };
 const languageEssentials: Record<string, Record<string, string>> = {
@@ -3233,132 +3235,81 @@ function Patient({
       </section>
       <nav className="care-signal-strip" aria-label="Care space highlights">
         <button onClick={() => !remindersAccess.allowed ? triggerGate("Care Plan Reminders & Tasks", "normal") : setView("reminders")}>
-          <span>01 · {t.today} {!remindersAccess.allowed ? "🔒" : ""}</span>
+          <span>{t.today} {!remindersAccess.allowed ? "🔒" : ""}</span>
           <strong>{upcomingReminders.length} {t.upcoming}</strong>
         </button>
         <button onClick={() => !gamesAccess.allowed ? triggerGate("Cognitive Games Library", "normal") : setView("games")}>
-          <span>02 · {t.aiPick} {!gamesAccess.allowed ? "🔒" : ""}</span>
+          <span>{t.aiPick} {!gamesAccess.allowed ? "🔒" : ""}</span>
           <strong>{state.ai?.recommendation.activity ? activityText(state.ai.recommendation.activity, language).name : t.chooseActivities}</strong>
         </button>
         <button onClick={() => !careTeamAccess.allowed ? triggerGate("Doctor Telehealth & Care Team", "pro") : setView("care-team")}>
-          <span>03 · {t.careTeam} {!careTeamAccess.allowed ? "🔒" : ""}</span>
+          <span>{t.careTeam} {!careTeamAccess.allowed ? "🔒" : ""}</span>
           <strong>{state.doctorLink?.display_name || t.connectDoctor}</strong>
         </button>
       </nav>
-      <section className="home-launches" aria-labelledby="home-launches-title">
-        <div className="home-launches-head">
-          <div><p className="eyebrow">{t.careSpace}</p><h2 id="home-launches-title">{t.whatDo}</h2></div>
-          <p>{t.chooseArea}</p>
+      <section className="home-launches mb-8" aria-labelledby="home-launches-title">
+        <div className="home-launches-head mb-6">
+          <div>
+            <h2 id="home-launches-title" className="text-2xl sm:text-3xl font-bold text-ink">
+              {t.whatDo}
+            </h2>
+            <p className="text-base text-ink-soft mt-1">{t.chooseArea}</p>
+          </div>
         </div>
-        <div className="launch-grid">
-          <button
-            className={`launch-card progress ${!progressAccess.allowed ? "card-locked" : ""}`}
-            data-index="01"
+
+        {/* Dedicated Standalone Full-Width SOS Alert Band */}
+        <div className="mb-6">
+          <SosAlertBand
+            onTriggerSos={() => !sosAccess.allowed ? triggerGate("1-Tap Emergency SOS Alert", "normal") : sendEmergency()}
+            title={t.emergency || "Emergency — Notify Caregiver"}
+            description="Send an immediate distress alert with your live GPS location to your registered caregiver."
+            buttonLabel="Send SOS"
+            isLocked={!sosAccess.allowed}
+          />
+        </div>
+
+        {/* 5 Distinct Feature Tiles */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <FeatureTile
+            title={t.viewProgress}
+            detail={`${state.cognitive.score || "—"}/100 ${t.recentAverage}`}
+            icon={<BarChart3 className="w-5 h-5" />}
+            isLocked={!progressAccess.allowed}
+            requiredPlan="pro"
             onClick={() => !progressAccess.allowed ? triggerGate("Clinical Risk Progress & Radar Insights", "pro") : setView("progress")}
-          >
-            {!progressAccess.allowed && (
-              <span className="locked-corner-pill pro">
-                <Lock style={{ width: 10, height: 10 }} /> Pro (₹3)
-              </span>
-            )}
-            <span className="launch-icon"><BarChart3 /></span>
-            <span>
-              <small>{!progressAccess.allowed ? "🔒 Requires Pro Plan" : t.insights}</small>
-              <b>{t.viewProgress}</b>
-              <em>{state.cognitive.score || "—"}/100 {t.recentAverage}</em>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className={`launch-card reminders ${!remindersAccess.allowed ? "card-locked" : ""}`}
-            data-index="02"
+          />
+          <FeatureTile
+            title={t.openReminders}
+            detail={`${upcomingReminders.length} ${t.upcoming} · ${completedReminders.length} ${t.completedTab}`}
+            icon={<ClipboardCheck className="w-5 h-5" />}
+            isLocked={!remindersAccess.allowed}
+            requiredPlan="normal"
             onClick={() => !remindersAccess.allowed ? triggerGate("Care Plan Reminders & Tasks", "normal") : setView("reminders")}
-          >
-            {!remindersAccess.allowed && (
-              <span className="locked-corner-pill normal">
-                <Lock style={{ width: 10, height: 10 }} /> Normal (₹1)
-              </span>
-            )}
-            <span className="launch-icon"><ClipboardCheck /></span>
-            <span>
-              <small>{!remindersAccess.allowed ? "🔒 Requires ₹1 Plan" : t.today}</small>
-              <b>{t.openReminders}</b>
-              <em>{upcomingReminders.length} {t.upcoming} · {completedReminders.length} {t.completedTab}</em>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className={`launch-card games ${!gamesAccess.allowed ? "card-locked" : ""}`}
-            data-index="03"
+          />
+          <FeatureTile
+            title={t.playGame}
+            detail={state.ai?.recommendation.activity ? activityText(state.ai.recommendation.activity, language).name : t.chooseActivities}
+            icon={<Gamepad2 className="w-5 h-5" />}
+            isLocked={!gamesAccess.allowed}
+            requiredPlan="normal"
             onClick={() => !gamesAccess.allowed ? triggerGate("Cognitive Games Library", "normal") : setView("games")}
-          >
-            {!gamesAccess.allowed && (
-              <span className="locked-corner-pill normal">
-                <Lock style={{ width: 10, height: 10 }} /> Normal (₹1)
-              </span>
-            )}
-            <span className="launch-icon"><Gamepad2 /></span>
-            <span>
-              <small>{!gamesAccess.allowed ? "🔒 Requires ₹1 Plan" : t.brainGarden}</small>
-              <b>{t.playGame}</b>
-              <em>{state.ai?.recommendation.activity ? activityText(state.ai.recommendation.activity, language).name : t.chooseActivities}</em>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className={`launch-card care-team ${!careTeamAccess.allowed ? "card-locked" : ""}`}
-            data-index="04"
+          />
+          <FeatureTile
+            title={t.doctorAppointments}
+            detail={state.doctorLink?.display_name || t.connectDoctor}
+            icon={<Stethoscope className="w-5 h-5" />}
+            isLocked={!careTeamAccess.allowed}
+            requiredPlan="pro"
             onClick={() => !careTeamAccess.allowed ? triggerGate("Doctor Telehealth & Care Team", "pro") : setView("care-team")}
-          >
-            {!careTeamAccess.allowed && (
-              <span className="locked-corner-pill pro">
-                <Lock style={{ width: 10, height: 10 }} /> Pro (₹3)
-              </span>
-            )}
-            <span className="launch-icon"><Stethoscope /></span>
-            <span>
-              <small>{!careTeamAccess.allowed ? "🔒 Requires Pro Plan" : t.careTeam}</small>
-              <b>{t.doctorAppointments}</b>
-              <em>{state.doctorLink?.display_name || t.connectDoctor}</em>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className={`launch-card safety ${!safetyAccess.allowed ? "card-locked" : ""}`}
-            data-index="05"
+          />
+          <FeatureTile
+            title={t.mySafetyZone}
+            detail={state.safetyZone?.enabled ? (state.safetyZone.patient_consent_at ? t.sharingActive : t.consentNeeded) : t.notActive}
+            icon={<MapPin className="w-5 h-5" />}
+            isLocked={!safetyAccess.allowed}
+            requiredPlan="lite"
             onClick={() => !safetyAccess.allowed ? triggerGate("Live GPS Geofencing & SMS Alerts", "lite") : setView("safety")}
-          >
-            {!safetyAccess.allowed && (
-              <span className="locked-corner-pill lite">
-                <Lock style={{ width: 10, height: 10 }} /> Lite (₹2)
-              </span>
-            )}
-            <span className="launch-icon"><MapPin /></span>
-            <span>
-              <small>{!safetyAccess.allowed ? "🔒 Requires Lite Plan" : t.safety}</small>
-              <b>{t.mySafetyZone}</b>
-              <em>{state.safetyZone?.enabled ? (state.safetyZone.patient_consent_at ? t.sharingActive : t.consentNeeded) : t.notActive}</em>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className={`launch-card sos-card ${!sosAccess.allowed ? "card-locked" : ""}`}
-            data-index="06"
-            onClick={() => !sosAccess.allowed ? triggerGate("1-Tap Emergency SOS Alert", "normal") : sendEmergency()}
-          >
-            {!sosAccess.allowed && (
-              <span className="locked-corner-pill normal">
-                <Lock style={{ width: 10, height: 10 }} /> Normal (₹1)
-              </span>
-            )}
-            <span className="launch-icon">🚨</span>
-            <span>
-              <small>{!sosAccess.allowed ? "🔒 Requires ₹1 Plan" : "1-Click SOS"}</small>
-              <b>{t.emergency}</b>
-              <em>Direct WhatsApp alert to caretaker with live GPS</em>
-            </span>
-            <ChevronRight />
-          </button>
+          />
         </div>
       </section>
       </>
@@ -3615,117 +3566,66 @@ function Caregiver({
           <Progress value={adherence} aria-label="Reminder adherence" />
         </article>
       </div>
-      <section className="home-launches caregiver-launches" aria-labelledby="caregiver-launches-title">
-        <div className="home-launches-head"><div><p className="eyebrow">{t.careOverview || "Care overview"}</p><h2 id="caregiver-launches-title">{t.caregiverChooseArea || t.chooseArea || "Choose an area to review"}</h2></div><p>{t.caregiverFocusView || "Open one focused view at a time."}</p></div>
-        <div className="launch-grid">
-          <button
-            className={`launch-card progress ${!cgProgressAccess.allowed ? "card-locked" : ""}`}
-            data-index="01"
+      <section className="home-launches caregiver-launches mb-8" aria-labelledby="caregiver-launches-title">
+        <div className="home-launches-head mb-6">
+          <div>
+            <h2 id="caregiver-launches-title" className="text-2xl sm:text-3xl font-bold text-ink">
+              {t.caregiverChooseArea || t.chooseArea || "Choose an area to review"}
+            </h2>
+            <p className="text-base text-ink-soft mt-1">
+              {t.caregiverFocusView || "Open one focused view at a time."}
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <FeatureTile
+            title={t.reviewProgress || "Review progress"}
+            detail={`${avg || "—"}/100 ${t.recentAverage}`}
+            icon={<BarChart3 className="w-5 h-5" />}
+            isLocked={!cgProgressAccess.allowed}
+            requiredPlan="pro"
             onClick={() => !cgProgressAccess.allowed ? triggerGate("Patient Insights & Longitudinal Analytics", "pro") : setView("progress")}
-          >
-            {!cgProgressAccess.allowed && (
-              <span className="locked-corner-pill pro">
-                <Lock style={{ width: 10, height: 10 }} /> Pro (₹3)
-              </span>
-            )}
-            <span className="launch-icon"><BarChart3 /></span>
-            <span>
-              <small>{!cgProgressAccess.allowed ? "🔒 Requires Pro Plan" : t.patientInsights || "Patient insights"}</small>
-              <b>{t.reviewProgress || "Review progress"}</b>
-              <em>{avg || "—"}/100 {t.recentAverage}</em>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className={`launch-card reminders ${!cgRemindersAccess.allowed ? "card-locked" : ""}`}
-            data-index="02"
+          />
+          <FeatureTile
+            title={t.reviewReminders || "Review reminders"}
+            detail={`${state.reminders.filter((item) => !item.completed).length} ${t.upcomingTasks || "upcoming tasks"}`}
+            icon={<ClipboardCheck className="w-5 h-5" />}
+            isLocked={!cgRemindersAccess.allowed}
+            requiredPlan="normal"
             onClick={() => !cgRemindersAccess.allowed ? triggerGate("Care Plan Reminders & Tasks", "normal") : setView("reminders")}
-          >
-            {!cgRemindersAccess.allowed && (
-              <span className="locked-corner-pill normal">
-                <Lock style={{ width: 10, height: 10 }} /> Normal (₹1)
-              </span>
-            )}
-            <span className="launch-icon"><ClipboardCheck /></span>
-            <span>
-              <small>{!cgRemindersAccess.allowed ? "🔒 Requires ₹1 Plan" : t.carePlan || "Care plan"}</small>
-              <b>{t.reviewReminders || "Review reminders"}</b>
-              <em>{state.reminders.filter((item) => !item.completed).length} {t.upcomingTasks || "upcoming tasks"}</em>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className={`launch-card daily-activity ${!cgDailyAccess.allowed ? "card-locked" : ""}`}
-            data-index="03"
+          />
+          <FeatureTile
+            title={t.logDailyActivity || "Daily Activity Log"}
+            detail={state.dailyActivities?.length ? `${state.dailyActivities.length} logs recorded` : (t.noLogsYet || "Log today's routine")}
+            icon={<CalendarDays className="w-5 h-5" />}
+            isLocked={!cgDailyAccess.allowed}
+            requiredPlan="normal"
             onClick={() => !cgDailyAccess.allowed ? triggerGate("Daily Activity Log & Routine", "normal") : setView("daily-activity")}
-          >
-            {!cgDailyAccess.allowed && (
-              <span className="locked-corner-pill normal">
-                <Lock style={{ width: 10, height: 10 }} /> Normal (₹1)
-              </span>
-            )}
-            <span className="launch-icon"><CalendarDays /></span>
-            <span>
-              <small>{!cgDailyAccess.allowed ? "🔒 Requires ₹1 Plan" : t.dailyTracking || "Daily Monitoring"}</small>
-              <b>{t.logDailyActivity || "Daily Activity Log"}</b>
-              <em>{state.dailyActivities?.length ? `${state.dailyActivities.length} logs recorded` : (t.noLogsYet || "Log today's routine")}</em>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className={`launch-card care-team ${!cgCareTeamAccess.allowed ? "card-locked" : ""}`}
-            data-index="04"
+          />
+          <FeatureTile
+            title={t.selectDoctor || "Doctor & care team"}
+            detail={state.doctorLink?.display_name || t.noDoctor}
+            icon={<Stethoscope className="w-5 h-5" />}
+            isLocked={!cgCareTeamAccess.allowed}
+            requiredPlan="pro"
             onClick={() => !cgCareTeamAccess.allowed ? triggerGate("Doctor Telehealth & Care Team", "pro") : setView("care-team")}
-          >
-            {!cgCareTeamAccess.allowed && (
-              <span className="locked-corner-pill pro">
-                <Lock style={{ width: 10, height: 10 }} /> Pro (₹3)
-              </span>
-            )}
-            <span className="launch-icon"><Stethoscope /></span>
-            <span>
-              <small>{!cgCareTeamAccess.allowed ? "🔒 Requires Pro Plan" : t.careTeam}</small>
-              <b>{t.selectDoctor}</b>
-              <em>{state.doctorLink?.display_name || t.noDoctor}</em>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className={`launch-card safety ${!cgSafetyAccess.allowed ? "card-locked" : ""}`}
-            data-index="05"
+          />
+          <FeatureTile
+            title={t.setSafetyZone || "Safety zones & GPS"}
+            detail={state.safetyZone?.enabled ? t.boundaryActive : t.notConfigured}
+            icon={<MapPin className="w-5 h-5" />}
+            isLocked={!cgSafetyAccess.allowed}
+            requiredPlan="lite"
             onClick={() => !cgSafetyAccess.allowed ? triggerGate("Live GPS Safety Zone & Boundary Alerts", "lite") : setView("safety")}
-          >
-            {!cgSafetyAccess.allowed && (
-              <span className="locked-corner-pill lite">
-                <Lock style={{ width: 10, height: 10 }} /> Lite (₹2)
-              </span>
-            )}
-            <span className="launch-icon"><MapPin /></span>
-            <span>
-              <small>{!cgSafetyAccess.allowed ? "🔒 Requires Lite Plan" : t.safety}</small>
-              <b>{t.setSafetyZone}</b>
-              <em>{state.safetyZone?.enabled ? t.boundaryActive : t.notConfigured}</em>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className={`launch-card burnout ${!cgBurnoutAccess.allowed ? "card-locked" : ""}`}
-            data-index="06"
+          />
+          <FeatureTile
+            title="Caregiver check-in"
+            detail={state.burnoutAssessments?.length ? `${state.burnoutAssessments[0].risk_level.toUpperCase()} strain` : "Evaluate burnout (2 mins)"}
+            icon={<HeartHandshake className="w-5 h-5" />}
+            isLocked={!cgBurnoutAccess.allowed}
+            requiredPlan="pro"
             onClick={() => !cgBurnoutAccess.allowed ? triggerGate("Zarit Caregiver Burnout Assessment", "pro") : setView("burnout")}
-          >
-            {!cgBurnoutAccess.allowed && (
-              <span className="locked-corner-pill pro">
-                <Lock style={{ width: 10, height: 10 }} /> Pro (₹3)
-              </span>
-            )}
-            <span className="launch-icon">❤️</span>
-            <span>
-              <small>{!cgBurnoutAccess.allowed ? "🔒 Requires Pro Plan" : "Wellbeing"}</small>
-              <b>Caregiver Check-in</b>
-              <em>{state.burnoutAssessments?.length ? `${state.burnoutAssessments[0].risk_level.toUpperCase()} strain` : "Evaluate burnout (2 mins)"}</em>
-            </span>
-            <ChevronRight />
-          </button>
+          />
         </div>
         <div className="mt-8">
           <NotificationPreferences
@@ -4111,10 +4011,10 @@ function SafetyZonePanel({ state, role, t, save, reload }: { state: State; role:
       if (disposed || !mapHost.current) return;
       map = L.map(mapHost.current, { zoomControl: true, attributionControl: true }).setView([latitude, longitude], 15);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
-      const boundary = L.circle([latitude, longitude], { radius, color: "#6558f5", fillColor: "#bdb6ff", fillOpacity: 0.16, weight: 3 }).addTo(map);
+      const boundary = L.circle([latitude, longitude], { radius, color: "#0099FF", fillColor: "#DFF2FF", fillOpacity: 0.16, weight: 3 }).addTo(map);
       const pin = L.marker([latitude, longitude], { draggable: role === "caregiver", icon: L.divIcon({ className: "zone-centre-marker", html: "<span></span>", iconSize: [34, 42], iconAnchor: [17, 40] }) }).bindTooltip(role === "caregiver" ? "Drag to move the boundary centre" : "Safety-zone centre").addTo(map);
       if (role === "caregiver") pin.on("dragend", () => { const point = pin.getLatLng(); setLatitude(point.lat); setLongitude(point.lng); setZoneSaved(false); setConfirmDistantCentre(false); });
-      if (state.lastLocation) L.circleMarker([state.lastLocation.latitude, state.lastLocation.longitude], { radius: 8, color: "#fff", weight: 3, fillColor: inside === false ? "#b91c1c" : "#1d4ed8", fillOpacity: 1 }).bindTooltip("Patient's latest location").addTo(map);
+      if (state.lastLocation) L.circleMarker([state.lastLocation.latitude, state.lastLocation.longitude], { radius: 8, color: "#fff", weight: 3, fillColor: inside === false ? "#B3261E" : "#0099FF", fillOpacity: 1 }).bindTooltip("Patient's latest location").addTo(map);
       if (role === "caregiver") map.on("click", (event: import("leaflet").LeafletMouseEvent) => { setLatitude(event.latlng.lat); setLongitude(event.latlng.lng); setZoneSaved(false); setConfirmDistantCentre(false); });
       setTimeout(() => { map?.invalidateSize(); map?.fitBounds(boundary.getBounds(), { padding: [24, 24], maxZoom: 17 }); }, 80);
     });
@@ -4597,9 +4497,9 @@ function ClinicalRiskDashboard({
               <Line
                 type="monotone"
                 dataKey="riskScore"
-                stroke="#5c52e8"
+                stroke="#0099FF"
                 strokeWidth={3}
-                dot={{ r: 5, fill: "#5c52e8" }}
+                dot={{ r: 5, fill: "#0099FF" }}
                 activeDot={{ r: 7 }}
                 name={t.riskScore || "Risk Score"}
               />
@@ -4736,8 +4636,8 @@ function CognitiveDashboard({
                 <Tooltip formatter={(value, name) => [value, name === "memoryScore" ? (t.memoryGames || "Memory games") : name === "attentionScore" ? (t.attentionGames || "Attention games") : name === "score" ? (t.overallScore || "Overall score") : (t.sevenDayTrend || "7-day trend")]} />
                 <Line connectNulls type="monotone" dataKey="memoryScore" stroke="#2f76d2" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                 <Line connectNulls type="monotone" dataKey="attentionScore" stroke="#d9822b" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-                <Line type="monotone" dataKey="score" stroke="#6558f5" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
-                <Line type="monotone" dataKey="movingAverage" stroke="#7651b5" strokeWidth={3} strokeDasharray="8 5" dot={false} />
+                <Line type="monotone" dataKey="score" stroke="#0099FF" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                <Line type="monotone" dataKey="movingAverage" stroke="#0F2A44" strokeWidth={3} strokeDasharray="8 5" dot={false} />
               </LineChart>
             </ResponsiveContainer>
           ) : (

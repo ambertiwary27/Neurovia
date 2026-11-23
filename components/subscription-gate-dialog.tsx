@@ -37,18 +37,18 @@ export function SubscriptionGateDialog({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1a1612]/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={() => onOpenChange(false)}
     >
       <div
-        className="w-full max-w-md bg-[#fffdfa] rounded-3xl border border-[#ded5c6] p-6 sm:p-7 shadow-2xl space-y-5 text-[#29231d] relative"
+        className="w-full max-w-md bg-surface rounded-3xl border border-line p-6 sm:p-7 shadow-2xl space-y-5 text-ink relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#f4ede2] hover:bg-[#eae0d2] text-[#5c4e3f] flex items-center justify-center transition"
+          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-sky-50 hover:bg-sky-100 text-ink-soft hover:text-ink flex items-center justify-center transition border border-line focus-visible:outline-focus"
           aria-label="Close dialog"
         >
           <X className="w-4 h-4" />
@@ -56,58 +56,58 @@ export function SubscriptionGateDialog({
 
         {/* Lock Icon Header */}
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#efe7db] text-[#5c4e3f] flex items-center justify-center shadow-xs">
-            <Lock className="w-6 h-6 text-[#7a5c2e]" />
+          <div className="w-12 h-12 rounded-2xl bg-sky-100 text-link flex items-center justify-center shadow-xs">
+            <Lock className="w-6 h-6 text-link" />
           </div>
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#faedd9] text-[#82541a] border border-[#e8d2b0]">
-              Subscription Required
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 text-ink border border-line">
+              Plan Upgrade Required
             </span>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#29231d] pt-0.5">
+            <h2 className="font-heading text-xl sm:text-2xl font-bold text-ink pt-1">
               {featureTitle}
             </h2>
           </div>
         </div>
 
         {/* Status Explanation */}
-        <div className="p-3.5 rounded-2xl bg-[#f7f2ea] border border-[#ded5c6]/80 text-xs sm:text-sm text-[#5c4e3f] leading-relaxed">
+        <div className="p-3.5 rounded-2xl bg-sky-50 border border-line text-xs sm:text-sm text-ink-soft leading-relaxed">
           {currentTier === "none" ? (
             <p>
-              You are currently viewing Neurovia <strong>without an active subscription</strong>. All features are locked until an introductory plan is activated starting at just <strong>₹1</strong>.
+              You are currently viewing Neurovia <strong className="text-ink">without an active subscription</strong>. All features are locked until an introductory plan is activated starting at just <strong className="text-ink">₹1</strong>.
             </p>
           ) : (
             <p>
-              Your active plan is <strong>{PRICING_PLANS[currentTier]?.name} ({formatINR(PRICING_PLANS[currentTier]?.monthlyPrice)}/mo)</strong>. This feature requires the <strong>{targetPlan.name} Plan</strong> ({monthlyCost}/mo).
+              Your active plan is <strong className="text-ink">{PRICING_PLANS[currentTier]?.name} ({formatINR(PRICING_PLANS[currentTier]?.monthlyPrice)}/mo)</strong>. This feature requires the <strong className="text-ink">{targetPlan.name} Plan</strong> ({monthlyCost}/mo).
             </p>
           )}
         </div>
 
         {/* Target Tier Card Preview */}
-        <div className="p-4 rounded-2xl bg-[#ffffff] border-2 border-[#806c57] shadow-xs space-y-3">
+        <div className="p-4 rounded-2xl bg-surface border-2 border-focus shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              {requiredTier === "normal" && <Sparkles className="w-4 h-4 text-[#857159]" />}
-              {requiredTier === "lite" && <Zap className="w-4 h-4 text-[#7a5c2e]" />}
-              {requiredTier === "pro" && <ShieldCheck className="w-4 h-4 text-[#29231d]" />}
-              <span className="font-serif font-bold text-base text-[#29231d]">
+              {requiredTier === "normal" && <Sparkles className="w-4 h-4 text-link" />}
+              {requiredTier === "lite" && <Zap className="w-4 h-4 text-link" />}
+              {requiredTier === "pro" && <ShieldCheck className="w-4 h-4 text-link" />}
+              <span className="font-heading font-bold text-base text-ink">
                 {targetPlan.name} Plan
               </span>
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="font-serif text-2xl font-extrabold text-[#29231d]">
+              <span className="font-heading text-2xl font-extrabold text-ink">
                 {monthlyCost}
               </span>
-              <span className="text-[11px] text-[#786b59]">/ month</span>
+              <span className="text-xs text-ink-soft">/ month</span>
             </div>
           </div>
-          <p className="text-[11px] text-[#665846] leading-snug">
+          <p className="text-xs text-ink-soft leading-snug">
             {targetPlan.tagline}
           </p>
-          <ul className="text-[11px] text-[#524433] space-y-1 pt-1 border-t border-[#eee8dc]">
+          <ul className="text-xs text-ink-soft space-y-1.5 pt-1.5 border-t border-line">
             {targetPlan.features.slice(0, 3).map((f, idx) => (
               <li key={idx} className="flex items-center gap-1.5">
-                <Check className="w-3.5 h-3.5 text-[#5c4e3f] shrink-0" />
-                <span>{f.text}</span>
+                <Check className="w-3.5 h-3.5 text-success shrink-0" />
+                <span className="text-ink">{f.text}</span>
               </li>
             ))}
           </ul>
@@ -118,14 +118,14 @@ export function SubscriptionGateDialog({
           <Link
             href="/pricing"
             onClick={() => onOpenChange(false)}
-            className="w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm bg-[#29231d] hover:bg-[#1a1612] text-[#faf8f5] shadow-md transition flex items-center justify-center gap-2"
+            className="w-full min-h-[48px] py-3 px-4 rounded-xl font-bold text-base bg-accent hover:bg-accent-hover active:bg-accent-pressed text-on-accent shadow-md transition flex items-center justify-center gap-2 focus-visible:outline-focus"
           >
-            <span>View All Plans & Subscribe (From ₹1)</span>
+            <span>View All Plans & Subscribe</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
 
           {onInstantTestActivate && (
-            <div className="pt-2 border-t border-[#ede7db] flex items-center justify-between text-[11px] text-[#786b59]">
+            <div className="pt-2 border-t border-line flex items-center justify-between text-xs text-ink-soft">
               <span>Test feature instantly:</span>
               <button
                 type="button"
@@ -133,7 +133,7 @@ export function SubscriptionGateDialog({
                   onInstantTestActivate(requiredTier);
                   onOpenChange(false);
                 }}
-                className="px-2.5 py-1 rounded-lg bg-[#efe8de] hover:bg-[#e4dcce] text-[#29231d] font-bold transition border border-[#d6cbba]"
+                className="px-3 py-1.5 min-h-[36px] rounded-lg bg-sky-100 hover:bg-sky-200 text-ink font-semibold transition border border-line focus-visible:outline-focus"
               >
                 Activate {targetPlan.name} ({monthlyCost})
               </button>
