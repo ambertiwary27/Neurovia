@@ -1,4 +1,5 @@
 "use client";
+import "./dashboard-legacy.css";
 import dynamic from "next/dynamic";
 import { clearLocalUserData, saveDisplayPreferences } from "@/lib/storage";
 import { CareLinkApprovals } from "@/components/care-link-approvals";

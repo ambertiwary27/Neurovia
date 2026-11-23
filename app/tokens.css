@@ -1,0 +1,201 @@
+/**
+ * Neurovia Public Design System Tokens
+ * Strictly adheres to Section 3 of the design specification.
+ * No hardcoded hex values permitted outside this file.
+ */
+
+:root {
+  /* Core Surface & Text Palette */
+  --paper: #F1F3EF;       /* Page background: faintly green-grey neutral */
+  --surface: #FAFBF9;     /* Raised panels, form fields, cards */
+  --ink: #14211F;         /* Primary text: tinted, not pure black */
+  --ink-soft: #4B5B58;    /* Secondary text: meets 6:1 contrast ratio on --paper */
+  --line: #CBD3CE;        /* Borders, dividers, subtle boundaries */
+
+  /* Purpose-Driven Accents */
+  --teal: #0F5C5A;        /* Sole interactive accent: buttons, links, focus ring (7.5:1 on --paper) */
+  --teal-hover: #0c4947;  /* Hover state for primary accent */
+  --teal-deep: #153F45;   /* Footer, authoritative bands, matches theme-color */
+  --teal-contrast: #FAFBF9; /* Text color over teal background */
+  --alert: #B3261E;       /* Reserved strictly for SOS and real validation errors */
+
+  /* Structural Radii */
+  --radius-interactive: 4px; /* Buttons, inputs, interactive controls */
+  --radius-screenshot: 12px;  /* Product screenshots only */
+  --radius-full-band: 0px;    /* Full-width container bands */
+
+  /* Shadows (Screenshots only) */
+  --shadow-screenshot: 0 16px 36px rgba(20, 33, 31, 0.09);
+
+  /* Typography Scale */
+  --font-newsreader: var(--font-newsreader-family, "Newsreader", Georgia, serif);
+  --font-atkinson: var(--font-atkinson-family, "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif);
+
+  /* Accessibility & Tap Targets */
+  --tap-target-min: 48px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+}
+
+/* Base Marketing Reset & Accessibility Overrides */
+.marketing-root {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-atkinson);
+  font-size: 1.125rem; /* 18px minimum base text */
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.marketing-root h1,
+.marketing-root h2,
+.marketing-root h3,
+.marketing-root h4 {
+  font-family: var(--font-newsreader);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+
+/* Dark Authority Bands (Full contrast on dark backgrounds) */
+.marketing-band-dark,
+.marketing-band-dark h1,
+.marketing-band-dark h2,
+.marketing-band-dark h3,
+.marketing-band-dark h4 {
+  color: #FAFBF9 !important;
+}
+
+.marketing-band-dark p {
+  color: #CBD3CE !important;
+}
+
+/* Indic Script Line-Height Accommodation */
+[lang="hi"] .marketing-root,
+[lang="as"] .marketing-root,
+[lang="bn"] .marketing-root,
+[lang="mni"] .marketing-root {
+  line-height: 1.8;
+}
+
+/* Focus Visibility & Rings */
+.marketing-root :focus-visible {
+  outline: var(--focus-ring-width) solid var(--teal) !important;
+  outline-offset: var(--focus-ring-offset) !important;
+}
+
+/* Skip Link */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  background-color: var(--teal-deep);
+  color: var(--teal-contrast);
+  padding: 0.75rem 1.5rem;
+  z-index: 9999;
+  border-radius: var(--radius-interactive);
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  transition: top 0.2s ease-in-out;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Button & Tap Target Rules */
+.marketing-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target-min);
+  padding: 0.75rem 1.5rem;
+  background-color: var(--teal);
+  color: var(--teal-contrast);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  border-radius: var(--radius-interactive);
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.marketing-btn-primary:hover {
+  background-color: var(--teal-hover);
+}
+
+.marketing-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target-min);
+  padding: 0.75rem 1.5rem;
+  background-color: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  border-radius: var(--radius-interactive);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.marketing-btn-outline:hover {
+  border-color: var(--ink-soft);
+  background-color: var(--surface);
+}
+
+.marketing-link {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target-min);
+}
+
+.marketing-link:hover {
+  color: var(--teal-hover);
+}
+
+/* Product Screenshot Presentation */
+.marketing-screenshot {
+  border-radius: var(--radius-screenshot);
+  box-shadow: var(--shadow-screenshot);
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Hero Entrance Animation (Calm Reveal: opacity + 12px rise over 400ms) */
+@keyframes heroReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-media-reveal {
+  animation: heroReveal 400ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-media-reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
