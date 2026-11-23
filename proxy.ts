@@ -88,11 +88,18 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
 
+  // Logged-in root redirect: authenticated users opening / are routed to /dashboard
+  if (user && pathname === "/") {
+    const redirect = NextResponse.redirect(new URL("/dashboard", request.url));
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
+
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/api/:path*"],
+  matcher: ["/", "/dashboard/:path*", "/api/:path*"],
 };
 

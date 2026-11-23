@@ -84,8 +84,8 @@
 | Plan Identifier | Name | Badge | Billing Options | Features & Limits |
 | :--- | :--- | :--- | :--- | :--- |
 | `normal` | Normal | Token Access | ₹1 / month, ₹1 / year | 3 core games, 5 autobiographical memories, manual SOS, 1 caregiver, English & Hindi. Designed for identity verification and spam prevention. |
-| `lite` | Lite | Family Peace of Mind | ₹2 / month, ₹4 / year (Save 33%) | All 12 adaptive cognitive games, unlimited memory vault, live GPS geofencing with boundary alerts, WhatsApp pin sharing, 7 regional languages, up to 3 caregivers. *(Owner Recommended Plan)*. |
-| `pro` | Pro | Clinical & Telehealth | ₹3 / month, ₹6 / year (Save 33%) | Everything in Lite + Cognitive Trend Insights with regression slopes, explainable trend factors, 1-click doctor-ready PDF summary, doctor portal integration & video rooms, Zarit burnout tracking, unlimited clinician links. |
+| `lite` | Lite | Family Peace of Mind | ₹199 / month, ₹1,999 / year (Save 17%) | All 10+ adaptive cognitive games, unlimited memory vault, live GPS geofencing with boundary alerts, WhatsApp pin sharing, 9 languages, up to 3 caregivers. *(Owner Recommended Plan)*. |
+| `pro` | Pro | Clinical & Telehealth | ₹599 / month, ₹5,999 / year (Save 17%) | Everything in Lite + Cognitive Trend Insights with regression slopes, explainable trend factors, 1-click doctor-ready PDF summary, doctor portal integration & video rooms, Zarit burnout tracking, unlimited clinician links. |
 
 ---
 

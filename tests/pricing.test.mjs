@@ -18,22 +18,24 @@ test("PRICING_PLANS defines Normal tier at 1 rupee for monthly and yearly", () =
   assert.equal(getPrice("normal", "yearly"), 1);
 });
 
-test("PRICING_PLANS defines Lite tier at 2/mo and 4/yr", () => {
+test("PRICING_PLANS defines Lite tier at 199/mo and 1999/yr", () => {
   const lite = PRICING_PLANS.lite;
   assert.equal(lite.id, "lite");
-  assert.equal(lite.monthlyPrice, 2);
-  assert.equal(lite.yearlyPrice, 4);
-  assert.equal(getPrice("lite", "monthly"), 2);
-  assert.equal(getPrice("lite", "yearly"), 4);
+  assert.equal(lite.monthlyPrice, 199);
+  assert.equal(lite.yearlyPrice, 1999);
+  assert.equal(getPrice("lite", "monthly"), 199);
+  assert.equal(getPrice("lite", "yearly"), 1999);
+  assert.ok(lite.monthlyPrice >= 50, "Monthly price must be >= 50");
 });
 
-test("PRICING_PLANS defines Pro tier at 3/mo and 6/yr", () => {
+test("PRICING_PLANS defines Pro tier at 599/mo and 5999/yr", () => {
   const pro = PRICING_PLANS.pro;
   assert.equal(pro.id, "pro");
-  assert.equal(pro.monthlyPrice, 3);
-  assert.equal(pro.yearlyPrice, 6);
-  assert.equal(getPrice("pro", "monthly"), 3);
-  assert.equal(getPrice("pro", "yearly"), 6);
+  assert.equal(pro.monthlyPrice, 599);
+  assert.equal(pro.yearlyPrice, 5999);
+  assert.equal(getPrice("pro", "monthly"), 599);
+  assert.equal(getPrice("pro", "yearly"), 5999);
+  assert.ok(pro.monthlyPrice >= 50, "Monthly price must be >= 50");
 });
 
 test("formatINR formats prices in Indian Rupees currency format", () => {
@@ -80,7 +82,7 @@ test("Normal tier users (₹1) can only use core games and basic features", () =
   assert.equal(canAccessFeature("doctor_portal", "normal").allowed, false);
 });
 
-test("Lite tier users (₹2) can use all games and safety features, but not clinical Pro tools", () => {
+test("Lite tier users can use all games and safety features, but not clinical Pro tools", () => {
   assert.equal(canAccessFeature("game_core", "lite").allowed, true);
   assert.equal(canAccessFeature("game_advanced", "lite").allowed, true);
   assert.equal(canAccessFeature("memories_unlimited", "lite").allowed, true);
@@ -94,7 +96,7 @@ test("Lite tier users (₹2) can use all games and safety features, but not clin
   assert.equal(canAccessFeature("doctor_portal", "lite").allowed, false);
 });
 
-test("Pro tier users (₹3) can use all features without restriction", () => {
+test("Pro tier users can use all features without restriction", () => {
   assert.equal(canAccessFeature("game_core", "pro").allowed, true);
   assert.equal(canAccessFeature("game_advanced", "pro").allowed, true);
   assert.equal(canAccessFeature("geofence_sms", "pro").allowed, true);

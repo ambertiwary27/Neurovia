@@ -9,15 +9,15 @@ export function MarketingFooter() {
   return (
     <footer className="border-t border-slate-200">
       {/* 1. Ambient Closing Call-to-Action Band with Sky Blue Ambient Glow */}
-      <section className="bg-gradient-to-b from-[#0F172A] to-[#0B1320] text-white py-16 sm:py-24 px-6 sm:px-8 relative overflow-hidden">
+      <section className="bg-gradient-to-b from-navy to-navy text-white py-16 sm:py-24 px-6 sm:px-8 relative overflow-hidden">
         {/* Ambient Sky Blue Glow Orb */}
         <div
           aria-hidden="true"
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[320px] bg-[#0099FF]/15 blur-3xl rounded-full pointer-events-none animate-pulse-glow"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[320px] bg-sky/15 blur-3xl rounded-full pointer-events-none animate-pulse-glow"
         />
 
         <div className="max-w-[1240px] mx-auto text-center space-y-6 relative z-10">
-          <h2 className="text-3xl sm:text-5xl font-bold max-w-2xl mx-auto leading-tight tracking-tight text-[#FDFDFE]">
+          <h2 className="text-3xl sm:text-5xl font-bold max-w-2xl mx-auto leading-tight tracking-tight text-surface">
             {closing.headline}
           </h2>
           <p className="text-lg sm:text-xl max-w-xl mx-auto leading-relaxed text-slate-300">
@@ -35,32 +35,32 @@ export function MarketingFooter() {
       </section>
 
       {/* 2. Structured Quiet Footer in Cloudy White */}
-      <div className="bg-[#FDFDFE] py-12 px-6 sm:px-8 text-[#475569] text-sm">
+      <div className="bg-surface py-12 px-6 sm:px-8 text-ink-soft text-sm">
         <div className="max-w-[1240px] mx-auto space-y-8">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
             <div>
               <Link
                 href="/"
-                className="text-xl font-bold text-[#0F172A] inline-flex items-center gap-1 hover:opacity-90 transition"
+                className="text-xl font-bold text-ink inline-flex items-center gap-1 hover:opacity-90 transition"
               >
                 <span>Neurovia</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#E8250E] inline-block mb-0.5" />
+                <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block mb-0.5" />
               </Link>
-              <p className="text-sm text-[#475569] max-w-md mt-1 leading-relaxed">
+              <p className="text-sm text-ink-soft max-w-md mt-1 leading-relaxed">
                 {t.brandDescription}
               </p>
             </div>
 
             {/* Navigation Links */}
             <nav
-              className="flex flex-wrap gap-x-6 gap-y-3 font-semibold text-[#0F172A]"
+              className="flex flex-wrap gap-x-6 gap-y-3 font-semibold text-ink"
               aria-label="Footer Navigation"
             >
               {t.links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="hover:text-[#E8250E] min-h-[48px] inline-flex items-center transition-colors"
+                  className="hover:text-accent min-h-[48px] inline-flex items-center transition-colors"
                 >
                   {link.label}
                 </Link>
@@ -68,9 +68,9 @@ export function MarketingFooter() {
             </nav>
           </div>
 
-          <div className="pt-6 border-t border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-xs text-[#64748B]">
+          <div className="pt-6 border-t border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-xs text-ink-soft">
             <p className="max-w-3xl leading-relaxed">
-              <strong className="text-[#0F172A]">Non-diagnostic care notice:</strong>{" "}
+              <strong className="text-ink">Non-diagnostic care notice:</strong>{" "}
               {t.disclaimer}
             </p>
             <p className="shrink-0 font-medium">

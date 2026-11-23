@@ -9,7 +9,8 @@ import {
   getPrice,
   formatINR,
 } from "@/lib/pricing";
-import { CheckIcon } from "@/components/marketing/icons";
+import { CheckIcon, ArrowRightIcon } from "@/components/marketing/icons";
+import { ShieldCheck } from "lucide-react";
 
 declare global {
   interface Window {
@@ -19,42 +20,68 @@ declare global {
 
 const comparisonFeatures = [
   {
-    name: "Daily Routine & Hydration Reminders",
-    lite: "Unlimited schedule with voice note support",
-    pro: "Unlimited schedule with voice note support",
+    name: "Cognitive Memory & Word Games",
+    normal: "3 Core games",
+    lite: "All 12 adaptive games",
+    pro: "All 12 adaptive games",
   },
   {
-    name: "Cognitive Memory & Word Games",
-    lite: "All 12 adaptive stimulation games",
-    pro: "All 12 adaptive stimulation games",
+    name: "Adaptive Difficulty Tuning",
+    normal: "Standard baseline",
+    lite: "50 Dynamic levels",
+    pro: "50 Dynamic levels",
   },
   {
     name: "Family Vault (Photos & Voice)",
-    lite: "Unlimited uploads & recordings",
-    pro: "Unlimited uploads & recordings",
+    normal: "5 Photo cards",
+    lite: "Unlimited uploads & audio",
+    pro: "Unlimited uploads & audio",
   },
   {
     name: "Location Safety Zone & Alerts",
-    lite: "1 Active zone with GPS monitoring",
-    pro: "Multiple zones with priority dispatch",
+    normal: "Manual SOS only",
+    lite: "Automated SMS & WhatsApp",
+    pro: "Automated SMS & WhatsApp",
+  },
+  {
+    name: "Spoken Voice Prompts & Languages",
+    normal: "English & Hindi",
+    lite: "9 Supported languages",
+    pro: "9 Supported languages",
   },
   {
     name: "Care Circle Access",
-    lite: "Up to 5 family members",
+    normal: "Up to 2 caregivers",
+    lite: "Up to 5 caregivers",
     pro: "Unlimited family + verified clinicians",
   },
   {
-    name: "Doctor Consultation Summaries",
-    lite: "Standard adherence log",
-    pro: "Doctor-ready PDF reports & longitudinal trends",
+    name: "Clinical CDR Trajectory Engine",
+    normal: "—",
+    lite: "—",
+    pro: "Included",
   },
   {
-    name: "Clinical Burnout Check-ins",
-    lite: "Not included",
-    pro: "Monthly caregiver wellness assessments",
+    name: "TreeSHAP Explainable Diagnostics",
+    normal: "—",
+    lite: "—",
+    pro: "Included",
+  },
+  {
+    name: "Doctor-Ready PDF Summaries",
+    normal: "—",
+    lite: "—",
+    pro: "1-Click PDF export",
+  },
+  {
+    name: "Caregiver Burnout Check-ins",
+    normal: "—",
+    lite: "—",
+    pro: "Monthly wellness assessments",
   },
   {
     name: "Support Channel",
+    normal: "Community FAQ",
     lite: "Standard email assistance",
     pro: "Priority response from care specialists",
   },
@@ -63,11 +90,27 @@ const comparisonFeatures = [
 const faqs = [
   {
     q: "Can I try Neurovia before paying?",
-    a: "Yes. Basic memory tools, simple reminders, and manual SOS are accessible for all registered families. You can upgrade to Lite or Pro whenever you need adaptive games, automated boundary alerts, or clinical summaries.",
+    a: "Yes. Basic memory tools, simple reminders, and manual SOS are accessible for all registered families under the Normal tier (₹1). You can upgrade to Lite or Pro whenever you need adaptive games, automated boundary alerts, or clinical summaries.",
   },
   {
     q: "How does the annual billing discount work?",
-    a: "When you select annual billing, you pay for the entire year upfront at a discounted rate (e.g. ₹4/year for Lite instead of ₹2/month, saving you roughly 33%).",
+    a: "When you select annual billing, you pay for the entire year upfront at a discounted rate (e.g. ₹1,999/year for Lite instead of ₹199/month, saving you roughly 17%).",
+  },
+  {
+    q: "Where does my payment go?",
+    a: "All payments are processed securely through Razorpay and settled directly into the platform's registered Indian bank account via NEFT/IMPS settlement.",
+  },
+  {
+    q: "Which payment methods are supported?",
+    a: "We accept all major Indian payment methods: UPI (Google Pay, PhonePe, Paytm, BHIM), Indian RuPay/Visa/MasterCard Debit & Credit cards, and NetBanking across 50+ banks.",
+  },
+  {
+    q: "Why is the Normal tier ₹1?",
+    a: "The ₹1 nominal token fee verifies the digital identity of the registered care account, preventing automated spam bots while keeping essential cognitive exercises accessible to every family.",
+  },
+  {
+    q: "Can I cancel or change plans anytime?",
+    a: "Yes. You can cancel anytime directly from your dashboard or switch between Monthly and Yearly billing. Your existing memory records and gameplay logs are never deleted upon tier change.",
   },
   {
     q: "Can other family members use the app without paying separately?",
@@ -200,14 +243,14 @@ export default function PricingPage() {
       {/* Page Title & Intro */}
       <section className="pt-12 sm:pt-20 max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="max-w-3xl space-y-4">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
-            <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+            <span className="w-2 h-2 rounded-full bg-sky" />
             Subscription & Pricing
           </span>
-          <h1 className="text-3xl sm:text-5xl font-bold text-[#0F172A] leading-[1.15] tracking-tight">
+          <h1 className="text-3xl sm:text-5xl font-bold text-ink leading-[1.15] tracking-tight">
             Clear, honest pricing for families.
           </h1>
-          <p className="text-lg sm:text-xl text-[#475569] leading-relaxed max-w-[62ch]">
+          <p className="text-lg sm:text-xl text-ink-soft leading-relaxed max-w-[62ch]">
             Every plan includes our core safety and memory tools. Choose Lite for complete daily family care, or Pro when you need clinical summaries for your doctor.
           </p>
         </div>
@@ -218,10 +261,10 @@ export default function PricingPage() {
             <button
               type="button"
               onClick={() => setInterval("monthly")}
-              className={`px-5 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer ${
+              className={`min-h-[48px] px-5 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer inline-flex items-center justify-center ${
                 interval === "monthly"
-                  ? "bg-[#0F172A] text-white shadow-xs"
-                  : "text-[#475569] hover:text-[#0F172A]"
+                  ? "bg-ink text-white shadow-xs"
+                  : "text-ink-soft hover:text-ink"
               }`}
             >
               Billed monthly
@@ -229,21 +272,21 @@ export default function PricingPage() {
             <button
               type="button"
               onClick={() => setInterval("yearly")}
-              className={`px-5 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer ${
+              className={`min-h-[48px] px-5 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer inline-flex items-center justify-center ${
                 interval === "yearly"
-                  ? "bg-[#0F172A] text-white shadow-xs"
-                  : "text-[#475569] hover:text-[#0F172A]"
+                  ? "bg-ink text-white shadow-xs"
+                  : "text-ink-soft hover:text-ink"
               }`}
             >
               Billed yearly
               <span
-                className={`ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded ${
+                className={`ml-1.5 text-xs font-bold px-2 py-0.5 rounded-full ${
                   interval === "yearly"
                     ? "text-emerald-300 bg-white/10"
-                    : "text-[#0F172A] bg-slate-100"
+                    : "text-ink bg-slate-100"
                 }`}
               >
-                Save ~33%
+                Save 17%
               </span>
             </button>
           </div>
@@ -270,45 +313,45 @@ export default function PricingPage() {
                 key={planId}
                 className={`p-8 sm:p-10 rounded-3xl border transition-all duration-300 ${
                   isLite
-                    ? "bg-gradient-to-b from-white via-white to-[#F0F8FF] border-2 border-[#0099FF] ring-4 ring-[#0099FF]/10 shadow-xl shadow-[#0099FF]/10"
+                    ? "bg-gradient-to-b from-white via-white to-sky-50 border-2 border-sky ring-4 ring-sky/10 shadow-xl shadow-sky/10"
                     : "bg-white border-slate-200 hover:border-slate-300 shadow-sm hover:shadow-md"
                 } flex flex-col justify-between space-y-8`}
               >
                 <div className="space-y-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">
+                      <h2 className="text-2xl sm:text-3xl font-bold text-ink">
                         {plan.name}
                       </h2>
-                      <p className="text-xs text-[#475569] mt-1">{plan.badge || "Subscription Plan"}</p>
+                      <p className="text-xs text-ink-soft mt-1">{plan.badge || "Subscription Plan"}</p>
                     </div>
                     {isLite ? (
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#0F172A] bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
+                      <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-sky" />
                         Recommended for families
                       </span>
                     ) : null}
                   </div>
 
                   <div className="pt-2">
-                    <span className="text-4xl font-bold text-[#0F172A]">
+                    <span className="text-4xl font-bold text-ink">
                       {formatINR(price)}
                     </span>
-                    <span className="text-sm text-[#475569] ml-2 font-medium">
+                    <span className="text-sm text-ink-soft ml-2 font-medium">
                       / {interval === "yearly" ? "year" : "month"}
                     </span>
                   </div>
 
-                  <p className="text-sm text-[#475569] leading-relaxed border-t border-slate-200 pt-4">
+                  <p className="text-sm text-ink-soft leading-relaxed border-t border-slate-200 pt-4">
                     {plan.tagline}
                   </p>
 
-                  <ul className="space-y-3 pt-2 text-sm text-[#0F172A]">
+                  <ul className="space-y-3 pt-2 text-sm text-ink">
                     {plan.features
                       .filter((f) => f.included)
                       .map((feature, fIdx) => (
                         <li key={fIdx} className="flex items-start gap-2.5">
-                          <span className="text-[#0099FF] shrink-0 mt-0.5">
+                          <span className="text-sky shrink-0 mt-0.5">
                             <CheckIcon />
                           </span>
                           <span>{feature.text}</span>
@@ -349,10 +392,10 @@ export default function PricingPage() {
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="border-t border-slate-200/80 pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
               Compare plan features
             </h2>
-            <p className="text-base text-[#475569] leading-relaxed">
+            <p className="text-base text-ink-soft leading-relaxed">
               A detailed breakdown of capabilities across Lite and Pro subscriptions.
             </p>
           </div>
@@ -360,23 +403,27 @@ export default function PricingPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse border border-slate-200 bg-white rounded-2xl overflow-hidden shadow-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-gradient-to-r from-[#EBF5FF] to-white text-sm">
-                  <th className="p-4 sm:p-5 font-bold text-[#0F172A] min-w-[260px]">Feature</th>
-                  <th className="p-4 sm:p-5 font-bold text-[#0F172A] min-w-[180px]">
+                <tr className="border-b border-slate-200 bg-gradient-to-r from-sky-50 to-white text-sm">
+                  <th className="p-4 sm:p-5 font-bold text-ink min-w-[240px]">Capability</th>
+                  <th className="p-4 sm:p-5 font-bold text-ink min-w-[140px] text-center">Normal (₹1)</th>
+                  <th className="p-4 sm:p-5 font-bold text-ink min-w-[170px] text-center bg-sky-50/60 rounded-t-xl">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
-                      Lite
+                      <span className="w-2 h-2 rounded-full bg-sky" />
+                      Lite ({formatINR(getPrice("lite", interval))})
                     </span>
                   </th>
-                  <th className="p-4 sm:p-5 font-bold text-[#0F172A] min-w-[180px]">Pro</th>
+                  <th className="p-4 sm:p-5 font-bold text-ink min-w-[170px] text-center bg-sky-100/40 rounded-t-xl">
+                    Pro ({formatINR(getPrice("pro", interval))})
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 text-sm text-[#0F172A]">
+              <tbody className="divide-y divide-slate-200 text-sm text-ink">
                 {comparisonFeatures.map((row, idx) => (
                   <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
                     <td className="p-4 sm:p-5 font-medium">{row.name}</td>
-                    <td className="p-4 sm:p-5 text-[#475569]">{row.lite}</td>
-                    <td className="p-4 sm:p-5 text-[#0F172A] font-semibold">{row.pro}</td>
+                    <td className="p-4 sm:p-5 text-ink-soft text-center">{row.normal}</td>
+                    <td className="p-4 sm:p-5 text-ink font-semibold text-center bg-sky-50/30">{row.lite}</td>
+                    <td className="p-4 sm:p-5 text-ink font-semibold text-center bg-sky-100/20">{row.pro}</td>
                   </tr>
                 ))}
               </tbody>
@@ -389,7 +436,7 @@ export default function PricingPage() {
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="border-t border-slate-200/80 pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
               Frequently asked questions
             </h2>
           </div>
@@ -398,27 +445,49 @@ export default function PricingPage() {
             {faqs.map((faq, idx) => (
               <div
                 key={idx}
-                className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 space-y-2.5 shadow-xs hover:border-[#BAE6FD] transition-colors"
+                className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 space-y-2.5 shadow-xs hover:border-sky-200 transition-colors"
               >
-                <h3 className="font-bold text-lg text-[#0F172A]">
+                <h3 className="font-bold text-lg text-ink">
                   {faq.q}
                 </h3>
-                <p className="text-sm text-[#475569] leading-relaxed">
+                <p className="text-sm text-ink-soft leading-relaxed">
                   {faq.a}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="pt-8 text-sm text-[#475569]">
+          <div className="pt-8 text-sm text-ink-soft">
             Have other questions? Read our{" "}
-            <Link href="/refund-policy" className="text-[#0F172A] underline font-bold hover:text-[#E8250E]">
+            <Link href="/refund-policy" className="text-ink underline font-bold hover:text-accent">
               refund policy
             </Link>{" "}
             or{" "}
-            <Link href="/contact" className="text-[#0F172A] underline font-bold hover:text-[#E8250E]">
+            <Link href="/contact" className="text-ink underline font-bold hover:text-accent">
               contact our team
             </Link>.
+          </div>
+
+          {/* Security & Compliance Banner */}
+          <div className="mt-8 p-6 sm:p-8 rounded-3xl bg-surface border border-line shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky flex items-center justify-center shrink-0 border border-sky-100">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div>
+                <strong className="text-ink block font-bold text-base">256-Bit Encrypted Transactions</strong>
+                <span className="text-sm text-ink-soft">
+                  All checkout flows adhere to RBI tokenization and PCI-DSS compliance standards through Razorpay.
+                </span>
+              </div>
+            </div>
+            <Link
+              href="/overview"
+              className="text-accent hover:text-accent-hover font-bold text-sm flex items-center gap-1.5 shrink-0 min-h-[48px]"
+            >
+              <span>Learn about clinical standards</span>
+              <ArrowRightIcon />
+            </Link>
           </div>
         </div>
       </section>
@@ -432,29 +501,29 @@ export default function PricingPage() {
         >
           <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6 animate-fadeIn">
             <div className="space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0F172A] bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
+              <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
                 Development Sandbox Mode
               </span>
-              <h3 className="text-2xl font-bold text-[#0F172A] mt-2">
+              <h3 className="text-2xl font-bold text-ink mt-2">
                 Confirm Subscription Test
               </h3>
-              <p className="text-sm text-[#475569]">
+              <p className="text-sm text-ink-soft">
                 Razorpay test keys are active. Simulate a successful transaction or cancel.
               </p>
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-[#475569]">Plan:</span>
-                <span className="font-bold text-[#0F172A]">{PRICING_PLANS[simulatedModal.planId].name}</span>
+                <span className="text-ink-soft">Plan:</span>
+                <span className="font-bold text-ink">{PRICING_PLANS[simulatedModal.planId].name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#475569]">Interval:</span>
-                <span className="font-bold text-[#0F172A] capitalize">{simulatedModal.interval}</span>
+                <span className="text-ink-soft">Interval:</span>
+                <span className="font-bold text-ink capitalize">{simulatedModal.interval}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#475569]">Amount:</span>
-                <span className="font-bold text-[#0F172A]">{formatINR(simulatedModal.amount)}</span>
+                <span className="text-ink-soft">Amount:</span>
+                <span className="font-bold text-ink">{formatINR(simulatedModal.amount)}</span>
               </div>
             </div>
 

@@ -30,15 +30,15 @@ export default function MarketingHomePage() {
   return (
     <div className="space-y-24 sm:space-y-36 pb-28 overflow-hidden">
       {/* 1. HERO SECTION: Sky Blue ambient gradient + Clean Cloudy White + Floating visual cards */}
-      <div className="relative bg-gradient-to-b from-[#EBF5FF] via-[#F4F9FE] to-[#FDFDFE] pt-12 sm:pt-20 pb-16 sm:pb-24 border-b border-slate-200/60">
+      <div className="relative bg-gradient-to-b from-sky-50 via-surface to-surface pt-12 sm:pt-20 pb-16 sm:pb-24 border-b border-slate-200/60">
         {/* Ambient Sky Blue Radial Glow Effects */}
         <div
           aria-hidden="true"
-          className="absolute top-10 right-1/4 w-[500px] h-[400px] bg-[#0099FF]/12 blur-3xl rounded-full pointer-events-none animate-pulse-glow"
+          className="absolute top-10 right-1/4 w-[500px] h-[400px] bg-sky/12 blur-3xl rounded-full pointer-events-none animate-pulse-glow"
         />
         <div
           aria-hidden="true"
-          className="absolute -top-10 left-10 w-[350px] h-[350px] bg-[#0099FF]/8 blur-3xl rounded-full pointer-events-none"
+          className="absolute -top-10 left-10 w-[350px] h-[350px] bg-sky/8 blur-3xl rounded-full pointer-events-none"
         />
 
         <section className="relative max-w-[1240px] mx-auto px-4 sm:px-8">
@@ -46,16 +46,16 @@ export default function MarketingHomePage() {
             {/* Left Column: Headline, Copy, Primary CTA in Amber Red */}
             <div className="lg:col-span-6 space-y-6 z-10">
               {/* Category Pill */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-[#0F172A]">
-                <span className="w-2 h-2 rounded-full bg-[#E8250E]" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-ink">
+                <span className="w-2 h-2 rounded-full bg-accent" />
                 <span>Cognitive Care Platform</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-bold text-[#0F172A] leading-[1.12] tracking-tight">
+              <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-bold text-ink leading-[1.12] tracking-tight">
                 {hero.headline}
               </h1>
 
-              <p className="text-lg sm:text-xl text-[#475569] leading-relaxed max-w-[54ch]">
+              <p className="text-lg sm:text-xl text-ink-soft leading-relaxed max-w-[54ch]">
                 {hero.subheadline}
               </p>
 
@@ -77,17 +77,17 @@ export default function MarketingHomePage() {
               </div>
 
               {/* Trust Signal Line */}
-              <div className="pt-2 flex items-center gap-6 text-xs text-[#475569] font-medium">
+              <div className="pt-2 flex items-center gap-6 text-xs text-ink-soft font-medium">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#0099FF]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky" />
                   <span>Private by design</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#0099FF]" />
-                  <span>North East India languages</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky" />
+                  <span>Available in 9 languages</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E8250E]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent" />
                   <span>1-Tap Family SOS</span>
                 </div>
               </div>
@@ -139,7 +139,7 @@ export default function MarketingHomePage() {
               </div>
 
               {/* Honest sample data caption */}
-              <p className="text-xs text-[#64748B] text-center mt-6">
+              <p className="text-xs text-ink-soft text-center mt-6">
                 {hero.caption}
               </p>
             </div>
@@ -151,19 +151,19 @@ export default function MarketingHomePage() {
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="pt-8">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
-              <span className="w-2 h-2 rounded-full bg-[#E8250E]" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+              <span className="w-2 h-2 rounded-full bg-accent" />
               {reminders.badge}
             </span>
-            <h2 className="text-2xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-bold text-ink tracking-tight">
               {reminders.headline}
             </h2>
-            <p className="text-lg text-[#475569] leading-relaxed max-w-[64ch]">
+            <p className="text-lg text-ink-soft leading-relaxed max-w-[64ch]">
               {reminders.description}
             </p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-[#0099FF]/20 to-transparent">
+          <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-sky/20 to-transparent">
             <Image
               src="/screenshots/reminders-feature.png"
               alt={reminders.screenshotAlt}
@@ -180,19 +180,19 @@ export default function MarketingHomePage() {
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
-              <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+              <span className="w-2 h-2 rounded-full bg-sky" />
               {activities.badge}
             </span>
-            <h2 className="text-2xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-bold text-ink tracking-tight">
               {activities.headline}
             </h2>
-            <p className="text-lg text-[#475569] leading-relaxed max-w-[64ch]">
+            <p className="text-lg text-ink-soft leading-relaxed max-w-[64ch]">
               {activities.description}
             </p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-[#0099FF]/20 to-transparent">
+          <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-sky/20 to-transparent">
             <Image
               src="/screenshots/activities-feature.png"
               alt={activities.screenshotAlt}
@@ -209,19 +209,19 @@ export default function MarketingHomePage() {
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
-              <span className="w-2 h-2 rounded-full bg-[#E8250E]" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+              <span className="w-2 h-2 rounded-full bg-accent" />
               {vault.badge}
             </span>
-            <h2 className="text-2xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-bold text-ink tracking-tight">
               {vault.headline}
             </h2>
-            <p className="text-lg text-[#475569] leading-relaxed max-w-[64ch]">
+            <p className="text-lg text-ink-soft leading-relaxed max-w-[64ch]">
               {vault.description}
             </p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-[#0099FF]/20 to-transparent">
+          <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-sky/20 to-transparent">
             <Image
               src="/screenshots/vault-feature.png"
               alt={vault.screenshotAlt}
@@ -238,19 +238,19 @@ export default function MarketingHomePage() {
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
-              <span className="w-2 h-2 rounded-full bg-[#E8250E]" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+              <span className="w-2 h-2 rounded-full bg-accent" />
               {safety.badge}
             </span>
-            <h2 className="text-2xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-bold text-ink tracking-tight">
               {safety.headline}
             </h2>
-            <p className="text-lg text-[#475569] leading-relaxed max-w-[64ch]">
+            <p className="text-lg text-ink-soft leading-relaxed max-w-[64ch]">
               {safety.description}
             </p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-[#0099FF]/20 to-transparent">
+          <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-sky/20 to-transparent">
             <Image
               src="/screenshots/safety-feature.png"
               alt={safety.screenshotAlt}
@@ -267,19 +267,19 @@ export default function MarketingHomePage() {
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
-              <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+              <span className="w-2 h-2 rounded-full bg-sky" />
               {careCircle.badge}
             </span>
-            <h2 className="text-2xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-bold text-ink tracking-tight">
               {careCircle.headline}
             </h2>
-            <p className="text-lg text-[#475569] leading-relaxed max-w-[64ch]">
+            <p className="text-lg text-ink-soft leading-relaxed max-w-[64ch]">
               {careCircle.description}
             </p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-[#0099FF]/20 to-transparent">
+          <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-sky/20 to-transparent">
             <Image
               src="/screenshots/circle-feature.png"
               alt={careCircle.screenshotAlt}
@@ -296,14 +296,14 @@ export default function MarketingHomePage() {
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
-              <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+              <span className="w-2 h-2 rounded-full bg-sky" />
               {languages.badge}
             </span>
-            <h2 className="text-2xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-bold text-ink tracking-tight">
               {languages.headline}
             </h2>
-            <p className="text-lg text-[#475569] leading-relaxed max-w-[64ch]">
+            <p className="text-lg text-ink-soft leading-relaxed max-w-[64ch]">
               {languages.description}
             </p>
           </div>
@@ -312,19 +312,14 @@ export default function MarketingHomePage() {
             {languages.list.map((lang) => (
               <div
                 key={lang.code}
-                className="p-5 bg-white border border-slate-200 rounded-2xl text-center space-y-1.5 transition-all duration-200 hover:border-[#0099FF] hover:shadow-md hover:-translate-y-0.5 group"
+                className="p-5 bg-white border border-slate-200 rounded-2xl text-center space-y-1.5 transition-all duration-200 hover:border-sky hover:shadow-md hover:-translate-y-0.5 group"
               >
-                <div className="font-bold text-lg text-[#0F172A] group-hover:text-[#0099FF] transition-colors">
-                  {"script" in lang ? lang.script : lang.name}
+                <div className="font-bold text-lg text-ink group-hover:text-sky transition-colors">
+                  {"script" in lang && lang.script ? lang.script : lang.name}
                 </div>
-                <div className="text-xs font-medium text-[#475569]">
+                <div className="text-xs font-medium text-ink-soft">
                   {lang.name}
                 </div>
-                {"region" in lang && lang.region ? (
-                  <div className="text-[10px] text-[#0F172A] font-bold bg-slate-100 px-2 py-0.5 rounded-full inline-block border border-slate-200">
-                    {lang.region}
-                  </div>
-                ) : null}
               </div>
             ))}
           </div>
@@ -336,14 +331,14 @@ export default function MarketingHomePage() {
         <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div className="max-w-2xl space-y-4">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
-                <span className="w-2 h-2 rounded-full bg-[#E8250E]" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+                <span className="w-2 h-2 rounded-full bg-accent" />
                 {pricingSummary.badge}
               </span>
-              <h2 className="text-2xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
+              <h2 className="text-2xl sm:text-4xl font-bold text-ink tracking-tight">
                 {pricingSummary.headline}
               </h2>
-              <p className="text-lg text-[#475569] leading-relaxed max-w-[64ch]">
+              <p className="text-lg text-ink-soft leading-relaxed max-w-[64ch]">
                 {pricingSummary.description}
               </p>
             </div>
@@ -363,39 +358,39 @@ export default function MarketingHomePage() {
                 key={plan.id}
                 className={`p-6 sm:p-8 rounded-3xl border transition-all duration-300 ${
                   plan.highlight
-                    ? "bg-white border-[#0099FF] shadow-xl shadow-[#0099FF]/10 ring-2 ring-[#0099FF]/20"
+                    ? "bg-white border-sky shadow-xl shadow-sky/10 ring-2 ring-sky/20"
                     : "bg-white border-slate-200 hover:border-slate-300 shadow-sm hover:shadow-md"
                 } flex flex-col justify-between space-y-6`}
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-2xl font-bold text-[#0F172A]">
+                      <h3 className="text-2xl font-bold text-ink">
                         {plan.name}
                       </h3>
-                      <p className="text-xs text-[#475569] mt-0.5">{plan.subtitle}</p>
+                      <p className="text-xs text-ink-soft mt-0.5">{plan.subtitle}</p>
                     </div>
                     {plan.recommended ? (
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#0F172A] bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
+                      <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-sky" />
                         Recommended
                       </span>
                     ) : null}
                   </div>
 
                   <div className="pt-2">
-                    <span className="text-3xl sm:text-4xl font-bold text-[#0F172A]">
+                    <span className="text-3xl sm:text-4xl font-bold text-ink">
                       {plan.priceMonthly}
                     </span>
-                    <span className="text-xs text-[#64748B] block mt-1">
+                    <span className="text-xs text-ink-soft block mt-1">
                       or {plan.priceYearly} billed annually
                     </span>
                   </div>
 
-                  <ul className="space-y-3 pt-4 border-t border-slate-200 text-sm text-[#0F172A]">
+                  <ul className="space-y-3 pt-4 border-t border-slate-200 text-sm text-ink">
                     {plan.features.map((feature, idx) => (
                       <li key={idx} className="flex items-start gap-2.5">
-                        <span className="text-[#0099FF] shrink-0 mt-0.5">
+                        <span className="text-sky shrink-0 mt-0.5">
                           <CheckIcon />
                         </span>
                         <span>{feature}</span>
@@ -425,15 +420,15 @@ export default function MarketingHomePage() {
       {/* 9. DATA HANDLING & PRIVACY PRINCIPLES */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
-          <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-br from-white via-white to-[#F0F8FF] border border-[#BAE6FD]/80 shadow-md space-y-6 max-w-4xl mx-auto">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] uppercase tracking-wider bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
-              <span className="w-2 h-2 rounded-full bg-[#0099FF]" />
+          <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-br from-white via-white to-sky-50 border border-sky-200/80 shadow-md space-y-6 max-w-4xl mx-auto">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+              <span className="w-2 h-2 rounded-full bg-sky" />
               {dataPrivacy.badge}
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
               {dataPrivacy.headline}
             </h2>
-            <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-[66ch]">
+            <p className="text-base sm:text-lg text-ink-soft leading-relaxed max-w-[66ch]">
               {dataPrivacy.description}
             </p>
             <div>

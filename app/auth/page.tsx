@@ -522,13 +522,13 @@ export default function AuthPage() {
                 <div
                   style={{
                     background: "rgba(14, 69, 71, 0.06)",
-                    border: "1px solid rgba(14, 69, 71, 0.2)",
+                    border: "1px solid var(--line)",
                     borderRadius: "14px",
                     padding: "14px",
                     margin: "14px 0",
                     fontSize: "13px",
                     lineHeight: "1.5",
-                    color: "#153f45",
+                    color: "var(--ink)",
                   }}
                 >
                   <b>📩 Two ways to reset your password:</b>
@@ -851,7 +851,7 @@ export default function AuthPage() {
               <button
                 type="button"
                 className="text-link"
-                style={{ fontWeight: 600, color: "#0e4547" }}
+                style={{ fontWeight: 600, color: "var(--link)" }}
                 onClick={() => {
                   setMode("new-password");
                   setError("");

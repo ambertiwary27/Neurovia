@@ -47,7 +47,7 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
       { text: "Continuous GPS Geofencing with Auto SMS", included: false },
       { text: "Cognitive Trend Insights & Longitudinal Analytics", included: false },
       { text: "Doctor Portal & Telehealth Appointments", included: false },
-      { text: "7 Regional Indian Languages (NER Focus)", included: false },
+      { text: "Support for 9 Languages (Worldwide Positioning)", included: false },
     ],
     limits: {
       gamesAllowed: "core",
@@ -66,15 +66,15 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
     name: "Lite",
     badge: "Family Peace of Mind",
     tagline: "Full adaptive cognitive exercises and automated safety alerts.",
-    monthlyPrice: 2,     // ₹2 / month
-    yearlyPrice: 4,      // ₹4 / year (Save 33%)
+    monthlyPrice: 199,   // ₹199 / month
+    yearlyPrice: 1999,   // ₹1,999 / year (Save 17%)
     popular: true,
     features: [
       { text: "All 10+ Adaptive Cognitive Games with AI Difficulty Progression", included: true, highlight: true },
       { text: "Unlimited Autobiographical Memory Vault & Audio Stories", included: true, highlight: true },
       { text: "Live GPS Geofencing + Automated Fast2SMS Boundary Alerts", included: true, highlight: true },
       { text: "Instant WhatsApp Location Pin Sharing", included: true },
-      { text: "All 7 Regional Indian Languages (Assamese, Bengali, Khasi, etc.)", included: true },
+      { text: "All 9 Languages (English, Hindi, Assamese, Bengali, Khasi, Meitei, etc.)", included: true },
       { text: "Voice-First Natural Language Navigation & Spoken Prompts", included: true },
       { text: "Up to 3 Linked Family Caregiver Accounts", included: true },
       { text: "Cognitive Trend Insights & Regression Analysis", included: false },
@@ -97,8 +97,8 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
     name: "Pro",
     badge: "Clinical & Telehealth",
     tagline: "Complete neurocognitive telemetry, doctor collaboration, and ML insights.",
-    monthlyPrice: 3,     // ₹3 / month
-    yearlyPrice: 6,      // ₹6 / year (Save 33%)
+    monthlyPrice: 599,   // ₹599 / month
+    yearlyPrice: 5999,   // ₹5,999 / year (Save 17%)
     features: [
       { text: "Everything included in the Lite plan", included: true, highlight: true },
       { text: "Cognitive Trend Insights with Longitudinal Regression Slopes", included: true, highlight: true },
