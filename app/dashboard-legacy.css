@@ -17,23 +17,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 16px clamp(16px, 4vw, 48px);
-  padding-top: max(16px, env(safe-area-inset-top));
-  padding-left: max(16px, env(safe-area-inset-left));
-  padding-right: max(16px, env(safe-area-inset-right));
+  gap: 12px;
+  padding: 12px clamp(12px, 3vw, 36px);
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 40;
 }
 
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+  margin-left: auto;
 }
 
 .main-wrap {
@@ -198,11 +199,54 @@
   }
 }
 
-@media (max-width: 520px) {
-  .top-actions {
+@media (max-width: 640px) {
+  .topbar {
+    padding: 8px 12px;
     gap: 8px;
-    width: 100%;
+  }
+  .top-actions {
+    gap: 5px;
+    width: auto;
+    flex-wrap: nowrap;
     justify-content: flex-end;
+  }
+  .brand b,
+  .brand small {
+    display: none;
+  }
+  .top-actions .secure {
+    display: none;
+  }
+  .top-actions .icon-text span {
+    display: none;
+  }
+  .top-actions .icon-text {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .top-actions .avatar {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .top-actions .language {
+    max-width: 95px;
+    height: 40px;
+    padding: 0 4px;
+  }
+  .top-actions .language select {
+    font-size: 12px;
+  }
+  .topbar-plan-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+    height: 34px;
+    white-space: nowrap;
   }
   .tool-tabs {
     display: flex;
@@ -227,5 +271,31 @@
   .date-card {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .top-actions {
+    gap: 3px;
+  }
+  .topbar-plan-pill {
+    padding: 3px 6px;
+    font-size: 10px;
+    max-width: 70px;
+    overflow: hidden;
+  }
+  .top-actions .language {
+    max-width: 55px;
+    padding: 0 2px;
+  }
+  .top-actions .icon-text,
+  .top-actions .avatar {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
   }
 }

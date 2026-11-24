@@ -52,9 +52,9 @@ export function LanguageSwitcher({
   };
 
   return (
-    <div className={`relative inline-flex items-center gap-1.5 ${className}`}>
+    <div className={`relative inline-flex items-center gap-1 sm:gap-1.5 shrink-0 ${className}`}>
       {showIcon && (
-        <Globe className="w-4 h-4 text-ink-soft shrink-0 pointer-events-none" aria-hidden="true" />
+        <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-ink-soft shrink-0 pointer-events-none" aria-hidden="true" />
       )}
       <label htmlFor="language-select" className="sr-only">
         Select Language
@@ -64,7 +64,7 @@ export function LanguageSwitcher({
         value={mounted ? currentLang : "en"}
         onChange={handleChange}
         aria-label="Select language"
-        className="bg-surface text-ink text-sm font-semibold border border-control-border rounded-xl px-2.5 py-1.5 h-10 max-w-[150px] sm:max-w-none text-ellipsis focus-visible:outline-focus cursor-pointer shadow-xs transition hover:border-focus"
+        className="bg-surface text-ink text-xs sm:text-sm font-semibold border border-control-border rounded-xl px-2 sm:px-2.5 py-1.5 h-9 sm:h-10 max-w-[105px] sm:max-w-none text-ellipsis focus-visible:outline-focus cursor-pointer shadow-xs transition hover:border-focus"
       >
         {SUPPORTED_LANGUAGES.map((code) => {
           const meta = LANGUAGES_META[code];

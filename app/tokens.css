@@ -164,62 +164,64 @@
   top: 1rem;
 }
 
-/* Primary Amber Red Button Standard */
-.marketing-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--tap-target-min);
-  padding: 0.75rem 1.75rem;
-  background-color: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
-  font-size: 1.1875rem; /* 19px bold -> WCAG AA large text >= 3:1 (actual 4.47:1) */
-  border-radius: var(--radius-interactive);
-  border: 1px solid transparent;
-  box-shadow: var(--shadow-button);
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.15s ease-out, background-color 0.15s ease-out, box-shadow 0.15s ease-out;
-}
+@layer components {
+  /* Primary Amber Red Button Standard */
+  .marketing-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap-target-min);
+    padding: 0.75rem 1.75rem;
+    background-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 700;
+    font-size: 1.1875rem; /* 19px bold -> WCAG AA large text >= 3:1 (actual 4.47:1) */
+    border-radius: var(--radius-interactive);
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-button);
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.15s ease-out, background-color 0.15s ease-out, box-shadow 0.15s ease-out;
+  }
 
-.marketing-btn-primary:hover {
-  background-color: var(--accent-hover);
-  box-shadow: var(--shadow-button-hover);
-  transform: translateY(-2px);
-}
+  .marketing-btn-primary:hover {
+    background-color: var(--accent-hover);
+    box-shadow: var(--shadow-button-hover);
+    transform: translateY(-2px);
+  }
 
-.marketing-btn-primary:active {
-  background-color: var(--accent-pressed);
-  transform: scale(0.98);
-}
+  .marketing-btn-primary:active {
+    background-color: var(--accent-pressed);
+    transform: scale(0.98);
+  }
 
-/* Outline Secondary Button */
-.marketing-btn-outline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--tap-target-min);
-  padding: 0.75rem 1.75rem;
-  background-color: var(--surface);
-  color: var(--link);
-  font-weight: 600;
-  font-size: 1.125rem;
-  border-radius: var(--radius-interactive);
-  border: 2px solid var(--control-border);
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.15s ease-out, border-color 0.15s ease-out, background-color 0.15s ease-out;
-}
+  /* Outline Secondary Button */
+  .marketing-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap-target-min);
+    padding: 0.75rem 1.75rem;
+    background-color: var(--surface);
+    color: var(--link);
+    font-weight: 600;
+    font-size: 1.125rem;
+    border-radius: var(--radius-interactive);
+    border: 2px solid var(--control-border);
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.15s ease-out, border-color 0.15s ease-out, background-color 0.15s ease-out;
+  }
 
-.marketing-btn-outline:hover {
-  border-color: var(--link);
-  background-color: var(--sky-50);
-  transform: translateY(-1px);
-}
+  .marketing-btn-outline:hover {
+    border-color: var(--link);
+    background-color: var(--sky-50);
+    transform: translateY(-1px);
+  }
 
-.marketing-btn-outline:active {
-  transform: scale(0.98);
+  .marketing-btn-outline:active {
+    transform: scale(0.98);
+  }
 }
 
 /* Accessible Interactive Text Link */

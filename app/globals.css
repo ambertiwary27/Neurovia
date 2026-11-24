@@ -3281,7 +3281,7 @@ html[data-mobile-device="true"] .detailed-result .big-action {
 
 /* Global voice accessibility */
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-.voice-access-root{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:120;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
+.voice-access-root{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:35;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
 .voice-access-root button,.voice-access-root select{pointer-events:auto}
 .voice-access-button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:112px;min-height:54px;padding:12px 18px;border:2px solid #fff;border-radius:999px;background:#0f766e;color:#fff;font-weight:800;box-shadow:0 10px 30px rgba(12,69,66,.3);cursor:pointer;transition:transform .18s ease,background .18s ease}
 .voice-access-button:hover{transform:translateY(-2px)}.voice-access-button:focus-visible,.voice-access-panel button:focus-visible,.voice-access-panel select:focus-visible{outline:4px solid #f3b43f;outline-offset:3px}.voice-access-button svg{width:21px}.voice-access-button.is-listening{background:#b73535;animation:voice-pulse 1.4s infinite}.voice-access-button.has-error{background:#8b3d2d}.voice-access-button:disabled{opacity:.8;cursor:wait}
@@ -3720,16 +3720,45 @@ button.icon-text:hover svg,
   position: fixed !important;
   right: max(18px, env(safe-area-inset-right)) !important;
   bottom: max(18px, env(safe-area-inset-bottom)) !important;
-  z-index: 9999 !important;
+  z-index: 35 !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-end !important;
   gap: 12px !important;
   pointer-events: none !important;
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
 }
 .voice-access-root button,
 .voice-access-root select {
   pointer-events: auto !important;
+}
+
+/* Modal Stacking & Floating Widget Suppression:
+   When ANY dialog, modal, or Radix portal is open, completely suppress all floating widgets
+   so they can NEVER overlap modal action buttons or obscure critical content */
+body:has([role="dialog"]),
+body:has([aria-modal="true"]),
+body:has([data-slot="dialog-content"]),
+body:has([data-slot="dialog-overlay"]),
+body:has([data-radix-portal]) {
+  .voice-access-root,
+  .voice-language-selector,
+  .voice-access-button,
+  .mobile-sticky-cta {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+    transform: scale(0.92) !important;
+  }
+}
+
+/* Mobile & Tablet Floating Hygiene:
+   On mobile/tablet screens (<768px), suppress redundant floating language pill
+   because language is already accessible via the topbar and the voice assistant overlay itself */
+@media (max-width: 768px) {
+  .voice-language-selector {
+    display: none !important;
+  }
 }
 .voice-language-selector {
   display: flex !important;
@@ -4273,7 +4302,25 @@ button.icon-text:hover svg,
 }
 
 /* Canonical Palette Rules */
-.brand-mark,
+.brand-mark {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+  display: grid !important;
+  place-items: center !important;
+  background: var(--sky-50) !important;
+  border: 1.5px solid var(--sky-200) !important;
+  color: var(--sky-deep, #0077CC) !important;
+  box-shadow: 0 2px 8px rgba(0, 153, 255, 0.12) !important;
+  flex-shrink: 0 !important;
+}
+.brand-mark svg {
+  width: 22px !important;
+  height: 22px !important;
+  color: var(--sky-deep, #0077CC) !important;
+  stroke: var(--sky-deep, #0077CC) !important;
+}
+
 .glow,
 .save-message,
 .code-card,

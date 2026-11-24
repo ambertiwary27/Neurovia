@@ -2263,7 +2263,8 @@ export default function NeuroviaApp({
               title="No active subscription. All features are locked. Click to view plans starting from ₹1."
             >
               <Lock style={{ width: 14, height: 14 }} />
-              <span>No Plan · Locked (From ₹1)</span>
+              <span className="hidden sm:inline">No Plan · Locked (From ₹1)</span>
+              <span className="sm:hidden">No Plan (₹1)</span>
             </a>
           ) : (
             <a

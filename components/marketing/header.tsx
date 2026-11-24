@@ -67,31 +67,32 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
         </nav>
 
         {/* Actions & Language Switcher */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Accessible Universal Language Switcher */}
           <LanguageSwitcher />
 
-          {/* Sign In Link (Desktop) */}
-          <Link
-            href="/auth"
-            className="hidden lg:inline-flex text-[0.95rem] font-semibold text-ink-soft hover:text-accent px-2 min-h-[48px] items-center transition-colors"
-          >
-            {t.signIn}
-          </Link>
+          {/* Desktop Auth & CTAs (strictly hidden below lg / 1024px) */}
+          <div className="hidden lg:flex items-center gap-3">
+            <Link
+              href="/auth"
+              className="text-[0.95rem] font-semibold text-ink-soft hover:text-accent px-2 min-h-[48px] inline-flex items-center transition-colors"
+            >
+              {t.signIn}
+            </Link>
 
-          {/* Primary CTA (Desktop) in Amber Red */}
-          <Link
-            href="/auth?mode=signup"
-            className="hidden lg:inline-flex marketing-btn-primary"
-          >
-            {t.getStarted}
-          </Link>
+            <Link
+              href="/auth?mode=signup"
+              className="marketing-btn-primary"
+            >
+              {t.getStarted}
+            </Link>
+          </div>
 
           {/* Mobile Menu Toggle Button */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden min-h-[48px] min-w-[48px] p-2 text-ink hover:text-accent hover:bg-sky-50 rounded-xl inline-flex items-center justify-center cursor-pointer transition-colors"
+            className="lg:hidden min-h-[44px] min-w-[44px] p-2 text-ink hover:text-accent hover:bg-sky-50 rounded-xl inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-focus"
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? t.menuClose : t.menuOpen}
           >

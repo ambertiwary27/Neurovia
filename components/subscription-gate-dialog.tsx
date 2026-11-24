@@ -37,18 +37,18 @@ export function SubscriptionGateDialog({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-ink/65 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={() => onOpenChange(false)}
     >
       <div
-        className="w-full max-w-md bg-surface rounded-3xl border border-line p-6 sm:p-7 shadow-2xl space-y-5 text-ink relative"
+        className="w-full max-w-md bg-surface rounded-3xl border border-line p-5 sm:p-7 shadow-2xl space-y-4 sm:space-y-5 text-ink relative max-h-[88dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-sky-50 hover:bg-sky-100 text-ink-soft hover:text-ink flex items-center justify-center transition border border-line focus-visible:outline-focus"
+          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-sky-50 hover:bg-sky-100 text-ink-soft hover:text-ink flex items-center justify-center transition border border-line focus-visible:outline-focus cursor-pointer"
           aria-label="Close dialog"
         >
           <X className="w-4 h-4" />
