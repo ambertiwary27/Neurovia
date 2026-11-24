@@ -11,16 +11,6 @@ export const metadata = {
 export default function RefundPolicyPage() {
   return (
     <div className="max-w-[900px] mx-auto px-4 sm:px-8 py-12 sm:py-20 space-y-12">
-      {/* Draft Notice */}
-      <div className="p-6 rounded-2xl border border-amber-300 bg-amber-50/80 text-amber-900 text-xs sm:text-sm leading-relaxed space-y-1 shadow-xs">
-        <div className="font-bold uppercase tracking-wider text-amber-800 text-xs">
-          Draft Document &bull; Legal Counsel Review Required
-        </div>
-        <p>
-          This cancellation and refund policy sets out our family satisfaction commitments and processing timelines. It is an engineering draft template subject to final legal and payment gateway compliance approval.
-        </p>
-      </div>
-
       <div className="space-y-4">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
           <span className="w-2 h-2 rounded-full bg-sky" />

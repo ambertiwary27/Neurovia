@@ -1,10 +1,15 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
-import { marketingContent } from "@/content/marketing.en";
+import { getMarketingContent } from "@/content/marketing";
+import { useCurrentLanguage } from "@/lib/i18n";
 
 export function MarketingFooter() {
-  const t = marketingContent.footer;
-  const closing = marketingContent.closingBand;
+  const lang = useCurrentLanguage();
+  const content = getMarketingContent(lang);
+  const t = content.footer;
+  const closing = content.closingBand;
 
   return (
     <footer className="border-t border-slate-200">

@@ -44,6 +44,7 @@ import {
 } from "@/lib/pricing";
 import { SubscriptionGateDialog } from "@/components/subscription-gate-dialog";
 import { LoadingScreen } from "@/components/ui/loading-screen";
+import { getClientLanguage, setLanguageCookie, type Language } from "@/lib/i18n";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -1828,10 +1829,30 @@ export default function NeuroviaApp({
     [error, setError] = useState("");
   const loadingRef = useRef(false);
   const inFlightPostsRef = useRef(new Map<string, Promise<Record<string, unknown>>>());
-  const [language, setLanguage] = useState("en"),
-    [setup, setSetup] = useState(false),
-    [role, setRole] = useState<"patient" | "caregiver" | "doctor">("patient"),
-    [consent, setConsent] = useState(false);
+  const [language, setLanguageState] = useState<Language>(() => (typeof window !== "undefined" ? getClientLanguage() : "en"));
+
+  const setLanguage = useCallback((newLang: string) => {
+    setLanguageState(newLang as Language);
+    if (typeof window !== "undefined") {
+      setLanguageCookie(newLang as Language);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleLangChange = (e: Event) => {
+      const customEvent = e as CustomEvent<string>;
+      const next = (customEvent.detail || getClientLanguage()) as Language;
+      if (next && next !== language) {
+        setLanguageState(next);
+      }
+    };
+    window.addEventListener("neurovia-lang-change", handleLangChange);
+    return () => window.removeEventListener("neurovia-lang-change", handleLangChange);
+  }, [language]);
+
+  const [setup, setSetup] = useState(false);
+  const [role, setRole] = useState<"patient" | "caregiver" | "doctor">("patient");
+  const [consent, setConsent] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false),
     [linkOpen, setLinkOpen] = useState(false),
     [profileOpen, setProfileOpen] = useState(false),

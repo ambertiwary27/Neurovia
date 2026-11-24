@@ -2,10 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { marketingContent } from "@/content/marketing.en";
+import { getMarketingContent } from "@/content/marketing";
+import { useCurrentLanguage } from "@/lib/i18n";
 
 export function MobileStickyCta() {
   const [show, setShow] = useState(false);
+  const lang = useCurrentLanguage();
+  const content = getMarketingContent(lang);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -34,7 +37,7 @@ export function MobileStickyCta() {
         href="/auth?mode=signup"
         className="w-full marketing-btn-primary flex items-center justify-center font-bold text-[1.1875rem]"
       >
-        {marketingContent.hero.primaryCta}
+        {content.hero.primaryCta}
       </Link>
     </div>
   );

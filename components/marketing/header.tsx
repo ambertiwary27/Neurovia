@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { marketingContent } from "@/content/marketing.en";
+import { getMarketingContent } from "@/content/marketing";
+import { useCurrentLanguage } from "@/lib/i18n";
 import { MenuIcon, CloseIcon } from "./icons";
 import { LanguageSwitcher } from "./language-switcher";
 
@@ -12,8 +13,9 @@ interface HeaderProps {
 
 export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const t = marketingContent.nav;
+  const lang = useCurrentLanguage();
+  const content = getMarketingContent(lang);
+  const t = content.nav;
 
   return (
     <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur-md border-b border-line transition-all">

@@ -16,10 +16,14 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { clearLocalUserData } from "@/lib/storage";
+import { useCurrentLanguage, authTranslations } from "@/lib/i18n";
+import { LanguageSwitcher } from "@/components/marketing/language-switcher";
 
 type Mode = "login" | "signup" | "forgot" | "verify" | "new-password";
 
 export default function AuthPage() {
+  const currentLang = useCurrentLanguage();
+  const tAuth = authTranslations[currentLang] || authTranslations.en;
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -450,9 +454,9 @@ export default function AuthPage() {
   };
 
   const titles: Record<Mode, string> = {
-    login: "Welcome back",
-    signup: "Create your care space",
-    forgot: "Recover your account",
+    login: tAuth.welcomeBack,
+    signup: tAuth.createAccountTitle,
+    forgot: tAuth.forgotPassword,
     verify: "Enter recovery code",
     "new-password": "Choose a new password",
   };
@@ -468,13 +472,10 @@ export default function AuthPage() {
         </Link>
         <div>
           <span className="privacy-pill">
-            <ShieldCheck /> Private by design
+            <ShieldCheck /> {tAuth.privateByDesign}
           </span>
-          <h1>Care that remembers what matters.</h1>
-          <p>
-            Your activities, reminders and care circle stay protected behind
-            your personal account.
-          </p>
+          <h1>{tAuth.careHeroTitle}</h1>
+          <p>{tAuth.careHeroSubtitle}</p>
         </div>
         <small>
           Supportive information only — not a substitute for medical care.
@@ -483,9 +484,12 @@ export default function AuthPage() {
 
       <section className="auth-panel">
         <div className="auth-box">
-          <Link href="/" className="back-link">
-            <ArrowLeft /> Back to home
-          </Link>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
+            <Link href="/" className="back-link" style={{ marginBottom: 0 }}>
+              <ArrowLeft /> {tAuth.backToHome}
+            </Link>
+            <LanguageSwitcher showIcon={true} />
+          </div>
 
           <div
             className="portal-switch"
@@ -499,7 +503,7 @@ export default function AuthPage() {
               className={portal === "care" ? "active" : ""}
               onClick={() => setPortal("care")}
             >
-              Patient / caregiver
+              {tAuth.patientCaregiver}
             </button>
             <button
               type="button"
@@ -508,7 +512,7 @@ export default function AuthPage() {
               className={portal === "doctor" ? "active" : ""}
               onClick={() => setPortal("doctor")}
             >
-              Doctor portal
+              {tAuth.doctorPortal}
             </button>
           </div>
 
@@ -803,9 +807,9 @@ export default function AuthPage() {
                 : backoffSeconds > 0
                 ? `Retry in ${backoffSeconds}s`
                 : mode === "login"
-                ? "Sign in"
+                ? tAuth.signIn
                 : mode === "signup"
-                ? "Create account"
+                ? tAuth.createAccount
                 : mode === "forgot"
                 ? "Send recovery code"
                 : mode === "verify"
@@ -817,7 +821,7 @@ export default function AuthPage() {
           {(mode === "login" || mode === "signup") && (
             <>
               <div className="auth-divider">
-                <span>or</span>
+                <span>{tAuth.or}</span>
               </div>
               <button
                 type="button"
@@ -832,7 +836,7 @@ export default function AuthPage() {
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                 </svg>
-                <span>Continue with Google</span>
+                <span>{tAuth.continueWithGoogle}</span>
               </button>
               <button
                 type="button"
@@ -844,7 +848,7 @@ export default function AuthPage() {
                 <svg className="facebook-icon" viewBox="0 0 24 24" width="20" height="20" fill="#1877F2" aria-hidden="true">
                   <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
                 </svg>
-                <span>Continue with Facebook</span>
+                <span>{tAuth.continueWithFacebook}</span>
               </button>
             </>
           )}
@@ -861,10 +865,10 @@ export default function AuthPage() {
                   setMessage("");
                 }}
               >
-                Forgot password?
+                {tAuth.forgotPassword}
               </button>
               <p className="auth-switch">
-                New to Neurovia?{" "}
+                {tAuth.newToNeurovia}{" "}
                 <button
                   type="button"
                   onClick={() => {
@@ -873,7 +877,7 @@ export default function AuthPage() {
                     setMessage("");
                   }}
                 >
-                  Create an account
+                  {tAuth.createAccount}
                 </button>
               </p>
             </>
@@ -912,7 +916,7 @@ export default function AuthPage() {
                 {busy ? "Sending…" : "Resend confirmation email"}
               </button>
               <p className="auth-switch">
-                Already registered?{" "}
+                {tAuth.alreadyRegistered}{" "}
                 <button
                   type="button"
                   onClick={() => {
@@ -921,7 +925,7 @@ export default function AuthPage() {
                     setMessage("");
                   }}
                 >
-                  Sign in
+                  {tAuth.signIn}
                 </button>
               </p>
             </>

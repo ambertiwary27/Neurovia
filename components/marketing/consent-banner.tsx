@@ -2,10 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { marketingContent } from "@/content/marketing.en";
+import { getMarketingContent } from "@/content/marketing";
+import { useCurrentLanguage } from "@/lib/i18n";
 
 export function ConsentBanner() {
   const [visible, setVisible] = useState(false);
+  const lang = useCurrentLanguage();
+  const content = getMarketingContent(lang);
+  const t = content.footer;
 
   useEffect(() => {
     try {
@@ -37,7 +41,7 @@ export function ConsentBanner() {
     >
       <div className="max-w-[1240px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <p className="text-sm leading-relaxed text-slate-300 max-w-3xl">
-          {marketingContent.footer.cookieNotice}{" "}
+          {t.cookieNotice}{" "}
           <Link
             href="/privacy"
             className="text-surface underline hover:text-sky min-h-[48px] inline-flex items-center transition-colors"

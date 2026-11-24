@@ -27,16 +27,27 @@ export function LanguageSwitcher({
   useEffect(() => {
     setCurrentLang(getClientLanguage());
     setMounted(true);
+
+    const onLangChange = (e: Event) => {
+      const customEvent = e as CustomEvent<Language>;
+      const next = customEvent.detail || getClientLanguage();
+      if (next) {
+        setCurrentLang(next);
+      }
+    };
+    window.addEventListener("neurovia-lang-change", onLangChange);
+    return () => window.removeEventListener("neurovia-lang-change", onLangChange);
   }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const nextLang = e.target.value as Language;
     setCurrentLang(nextLang);
     setLanguageCookie(nextLang);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("neurovia-lang-change", { detail: nextLang }));
+    }
     if (onLanguageChange) {
       onLanguageChange(nextLang);
-    } else {
-      window.location.reload();
     }
   };
 
