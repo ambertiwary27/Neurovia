@@ -184,14 +184,16 @@ export function MarketingHomeView() {
           </div>
 
           <div className="mt-8 overflow-hidden rounded-2xl p-1 bg-gradient-to-b from-sky/20 to-transparent">
-            <Image
-              src="/screenshots/activities-feature.png"
-              alt={activities.screenshotAlt}
-              width={1600}
-              height={900}
-              className="marketing-screenshot w-full"
-              sizes="(max-width: 1240px) 100vw, 1240px"
-            />
+            <div className="overflow-hidden rounded-xl -mb-10 sm:-mb-14">
+              <Image
+                src="/screenshots/activities-feature.png"
+                alt={activities.screenshotAlt}
+                width={1600}
+                height={772}
+                className="marketing-screenshot w-full object-cover object-top"
+                sizes="(max-width: 1240px) 100vw, 1240px"
+              />
+            </div>
           </div>
         </div>
       </section>

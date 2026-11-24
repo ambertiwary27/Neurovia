@@ -12,7 +12,7 @@ export function MarketingFooter() {
   const closing = content.closingBand;
 
   return (
-    <footer className="border-t border-slate-200">
+    <footer className="!block !w-full !p-0 !min-h-0 border-t border-slate-200">
       {/* 1. Ambient Closing Call-to-Action Band with Sky Blue Ambient Glow */}
       <section className="bg-gradient-to-b from-navy to-navy text-white py-16 sm:py-24 px-6 sm:px-8 relative overflow-hidden">
         {/* Ambient Sky Blue Glow Orb */}
@@ -22,7 +22,7 @@ export function MarketingFooter() {
         />
 
         <div className="max-w-[1240px] mx-auto text-center space-y-6 relative z-10">
-          <h2 className="text-3xl sm:text-5xl font-bold max-w-2xl mx-auto leading-tight tracking-tight text-surface">
+          <h2 className="text-3xl sm:text-5xl font-bold max-w-2xl mx-auto leading-tight tracking-tight !text-white">
             {closing.headline}
           </h2>
           <p className="text-lg sm:text-xl max-w-xl mx-auto leading-relaxed text-slate-300">

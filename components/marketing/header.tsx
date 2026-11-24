@@ -67,14 +67,14 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
         </nav>
 
         {/* Actions & Language Switcher */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-2 sm:gap-3">
           {/* Accessible Universal Language Switcher */}
           <LanguageSwitcher />
 
-          {/* Sign In Link */}
+          {/* Sign In Link (Desktop) */}
           <Link
             href="/auth"
-            className="text-[0.95rem] font-semibold text-ink-soft hover:text-accent px-2 min-h-[48px] inline-flex items-center transition-colors"
+            className="hidden lg:inline-flex text-[0.95rem] font-semibold text-ink-soft hover:text-accent px-2 min-h-[48px] items-center transition-colors"
           >
             {t.signIn}
           </Link>
@@ -82,7 +82,7 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
           {/* Primary CTA (Desktop) in Amber Red */}
           <Link
             href="/auth?mode=signup"
-            className="hidden sm:inline-flex marketing-btn-primary"
+            className="hidden lg:inline-flex marketing-btn-primary"
           >
             {t.getStarted}
           </Link>
