@@ -43,6 +43,7 @@ import {
   formatINR,
 } from "@/lib/pricing";
 import { SubscriptionGateDialog } from "@/components/subscription-gate-dialog";
+import { MobileForceUpdateDialog } from "@/components/mobile-force-update";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { getClientLanguage, setLanguageCookie, type Language } from "@/lib/i18n";
 
@@ -2652,6 +2653,7 @@ export default function NeuroviaApp({
         currentTier={activeTier}
         onInstantTestActivate={handleTestActivateTier}
       />
+      <MobileForceUpdateDialog />
     </div>
   );
 }
@@ -4076,8 +4078,36 @@ function SafetyZonePanel({ state, role, t, save, reload }: { state: State; role:
   }, []);
   useEffect(() => {
     if (role !== "caregiver") return;
-    const timer = window.setInterval(() => { void reload(); }, 15000);
-    return () => window.clearInterval(timer);
+    let timer: number | null = null;
+
+    const startPolling = () => {
+      if (timer) window.clearInterval(timer);
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        timer = window.setInterval(() => { void reload(); }, 15000);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        void reload(); // Refresh latest state immediately when tab becomes visible
+        startPolling();
+      } else if (timer) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    startPolling();
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+    }
+
+    return () => {
+      if (timer) window.clearInterval(timer);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+      }
+    };
   }, [role, reload]);
   useEffect(() => {
     if (!mapHost.current) return;
@@ -4161,7 +4191,7 @@ function SafetyZonePanel({ state, role, t, save, reload }: { state: State; role:
         <div className="radius-presets">{[100, 250, 500, 1000].map((metres) => <button key={metres} className={radius === metres ? "active" : ""} onClick={() => { setRadius(metres); setZoneSaved(false); }}>{metres >= 1000 ? `${metres / 1000} km` : `${metres} m`}</button>)}</div>
         <label><span>{t.customRadius}: {radius} {t.metres}</span><input type="range" min="100" max="3000" step="50" value={radius} onChange={(event) => { setRadius(Number(event.target.value)); setZoneSaved(false); }} /></label>
         <div className="boundary-step"><span className="step-number">3</span><div><b>{t.checkSave}</b><small>{t.consentRemains}</small></div></div>
-        {distantCentre && <label className="centre-warning"><input type="checkbox" checked={confirmDistantCentre} onChange={(event) => setConfirmDistantCentre(event.target.checked)} /><span><b>Check the centre</b>The chosen centre is about {Math.round(patientDistance || 0)} m from the patient's latest location. Tick only if this is intentional.</span></label>}
+        {distantCentre && <label className="centre-warning"><input type="checkbox" checked={confirmDistantCentre} onChange={(event) => setConfirmDistantCentre(event.target.checked)} /><span><b>Check the centre</b>The chosen centre is about {Math.round(patientDistance || 0)} m from the patient&apos;s latest location. Tick only if this is intentional.</span></label>}
         <button className={`primary zone-save-button ${zoneSaved ? "saved" : ""}`} disabled={zoneSaved || Boolean(pendingAction) || (distantCentre && !confirmDistantCentre)} aria-busy={pendingAction === "save-zone"} onClick={async () => { if (!beginAction("save-zone")) return; setStatus(""); try { await save({ action: "safety-zone:update", latitude, longitude, radiusMeters: radius, label, enabled: true }); setZoneSaved(true); setConfirmDistantCentre(false); await reload(); } catch (error) { setZoneSaved(false); setStatus(error instanceof Error ? error.message : "Could not save zone"); } finally { finishAction(); } }}>{pendingAction === "save-zone" ? "Saving zone…" : zoneSaved ? `✓ ${zoneButtonCopy.saved}` : state.safetyZone ? zoneButtonCopy.changes : t.saveSafetyZone}</button>
       </> : <>
         <h2>{t.locationSharing}</h2><p>{t.caregiverSetBoundary}</p>
@@ -7122,6 +7152,34 @@ function PhotoMemoryGame({ memories, accessToken, level, close, save, language, 
   const [mistakes, setMistakes] = useState(0), [locked, setLocked] = useState(false), [finishedScore, setFinishedScore] = useState<number | null>(null);
   const [started, setStarted] = useState(Date.now()), [streak, setStreak] = useState(currentDailyStreak);
 
+  const pictureSource = useMemo(() => {
+    return photos.map((item) => `photo:${item.id}`);
+  }, [photos]);
+  const pairCount = Math.min(pictureSource.length, Math.min(6, Math.max(2, Math.min(level + 1, photos.length))));
+
+  useEffect(() => {
+    if (photos.length < 2) return;
+    let active = true;
+    const urls: string[] = [];
+    Promise.all(photos.map(async (item) => {
+      const response = await fetch(`/api/media?id=${item.id}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!response.ok) return null;
+      const url = URL.createObjectURL(await response.blob());
+      urls.push(url);
+      return [item.id, url] as const;
+    })).then((entries) => {
+      if (active) setPhotoUrls(Object.fromEntries(entries.filter(Boolean) as Array<readonly [number, string]>));
+    }).catch(() => undefined);
+    return () => { active = false; urls.forEach((url) => URL.revokeObjectURL(url)); };
+  }, [photos, accessToken]);
+
+  useEffect(() => {
+    if (photos.length < 2) return;
+    const chosen = shuffled(pictureSource, Date.now()).slice(0, pairCount);
+    setCards(shuffled(chosen.flatMap((item) => [item, item]), Date.now() + 97));
+    setOpen([]); setMatched([]); setMistakes(0); setLocked(false); setFinishedScore(null); setStarted(Date.now());
+  }, [level, pairCount, pictureSource, photos.length]);
+
   // If no personal photos uploaded, show warm and dignified empty state without fake AI or emoji fallback
   if (photos.length < 2) {
     const emptyUi = photoMemoriesUi[language] || photoMemoriesUi.en;
@@ -7155,32 +7213,6 @@ function PhotoMemoryGame({ memories, accessToken, level, close, save, language, 
       </Dialog>
     );
   }
-
-  const pictureSource = useMemo(() => {
-    return photos.map((item) => `photo:${item.id}`);
-  }, [photos]);
-  const pairCount = Math.min(pictureSource.length, Math.min(6, Math.max(2, Math.min(level + 1, photos.length))));
-
-  useEffect(() => {
-    let active = true;
-    const urls: string[] = [];
-    Promise.all(photos.map(async (item) => {
-      const response = await fetch(`/api/media?id=${item.id}`, { headers: { Authorization: `Bearer ${accessToken}` } });
-      if (!response.ok) return null;
-      const url = URL.createObjectURL(await response.blob());
-      urls.push(url);
-      return [item.id, url] as const;
-    })).then((entries) => {
-      if (active) setPhotoUrls(Object.fromEntries(entries.filter(Boolean) as Array<readonly [number, string]>));
-    }).catch(() => undefined);
-    return () => { active = false; urls.forEach((url) => URL.revokeObjectURL(url)); };
-  }, [photos, accessToken]);
-
-  useEffect(() => {
-    const chosen = shuffled(pictureSource, Date.now()).slice(0, pairCount);
-    setCards(shuffled(chosen.flatMap((item) => [item, item]), Date.now() + 97));
-    setOpen([]); setMatched([]); setMistakes(0); setLocked(false); setFinishedScore(null); setStarted(Date.now());
-  }, [level, pairCount, pictureSource]);
 
   const choose = (index: number) => {
     if (locked || open.includes(index) || matched.includes(index)) return;

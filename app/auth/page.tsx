@@ -18,6 +18,7 @@ import { supabase } from "@/lib/supabase";
 import { clearLocalUserData } from "@/lib/storage";
 import { useCurrentLanguage, authTranslations } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/marketing/language-switcher";
+import { Turnstile } from "@/components/turnstile";
 
 type Mode = "login" | "signup" | "forgot" | "verify" | "new-password";
 
@@ -37,7 +38,32 @@ export default function AuthPage() {
   const [message, setMessage] = useState("");
   const [portal, setPortal] = useState<"care" | "doctor">("care");
   const [backoffSeconds, setBackoffSeconds] = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [ageCategory, setAgeCategory] = useState<"adult_18_plus" | "guardian_assisted" | "minor_unassisted">("adult_18_plus");
+  const [guardianName, setGuardianName] = useState("");
+  const [guardianRelationship, setGuardianRelationship] = useState<"parent" | "legal_guardian" | "authorized_caregiver">("parent");
+  const [consentConfirmed, setConsentConfirmed] = useState(false);
   const busyRef = useRef(false);
+
+  const switchMode = (newMode: Mode) => {
+    setMode(newMode);
+    setError("");
+    setMessage("");
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (newMode === "login") {
+        url.searchParams.delete("mode");
+      } else {
+        url.searchParams.set("mode", newMode);
+      }
+      const newSearch = url.searchParams.toString();
+      window.history.replaceState(
+        null,
+        "",
+        url.pathname + (newSearch ? `?${newSearch}` : "") + url.hash
+      );
+    }
+  };
 
   useEffect(() => {
     if (backoffSeconds <= 0) return;
@@ -62,6 +88,7 @@ export default function AuthPage() {
     setPortal(doctor ? "doctor" : "care");
 
     const modeParam = params.get("mode") as Mode | null;
+    const isNewPassword = recovery || modeParam === "new-password";
     if (modeParam && ["login", "signup", "forgot", "verify", "new-password"].includes(modeParam)) {
       setMode(modeParam);
     }
@@ -94,7 +121,7 @@ export default function AuthPage() {
       supabase.auth.getSession().then(({ data }) => {
         if (!active) return;
         // Only redirect to dashboard if this is NOT a password recovery flow
-        if (data?.session && !recovery && mode !== "new-password") {
+        if (data?.session && !isNewPassword) {
           window.location.href = doctor ? "/dashboard?portal=doctor" : "/dashboard";
         }
       }).catch(() => {
@@ -120,7 +147,7 @@ export default function AuthPage() {
         err instanceof Error ? err.message : "Authentication is not configured"
       );
     }
-  }, [mode]);
+  }, []);
 
   const handleGoogleSignIn = async () => {
     if (busyRef.current) return;
@@ -210,7 +237,11 @@ export default function AuthPage() {
           const res = await fetch("/api/auth/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: submittedEmail, password: submittedPassword }),
+            body: JSON.stringify({
+              email: submittedEmail,
+              password: submittedPassword,
+              turnstileToken: turnstileToken || undefined,
+            }),
           });
 
           const data = await res.json().catch(() => ({}));
@@ -274,6 +305,19 @@ export default function AuthPage() {
         if (!submittedEmail) throw new Error("Please enter an email address.");
         if (submittedPassword.length < 8) throw new Error("Password must be at least 8 characters long.");
 
+        // Age Verification & DPDP / COPPA Compliance (Task H15)
+        if (ageCategory === "minor_unassisted") {
+          throw new Error(
+            "Under the DPDP Act (India) and COPPA, individuals under 18 cannot register independently. An adult parent or legal guardian must register and provide verifiable consent on behalf of the minor."
+          );
+        }
+        if (ageCategory === "guardian_assisted" && (!guardianName.trim() || guardianName.trim().length < 2)) {
+          throw new Error("Please enter the full legal name of the parent or guardian providing consent.");
+        }
+        if (!consentConfirmed) {
+          throw new Error("Please confirm your age eligibility and consent to privacy policies to create an account.");
+        }
+
         try {
           const res = await fetch("/api/auth/signup", {
             method: "POST",
@@ -283,6 +327,13 @@ export default function AuthPage() {
               password: submittedPassword,
               name: submittedName,
               portal,
+              turnstileToken: turnstileToken || undefined,
+              ageConfirmed: true,
+              ageCategory,
+              guardianName: ageCategory === "guardian_assisted" ? guardianName.trim() : undefined,
+              guardianRelationship: ageCategory === "guardian_assisted" ? guardianRelationship : undefined,
+              consentConfirmed: true,
+              consentVersion: "2026.1",
             }),
           });
 
@@ -341,7 +392,10 @@ export default function AuthPage() {
           const res = await fetch("/api/auth/reset-password", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: submittedEmail }),
+            body: JSON.stringify({
+              email: submittedEmail,
+              turnstileToken: turnstileToken || undefined,
+            }),
           });
 
           const data = await res.json().catch(() => ({}));
@@ -360,7 +414,7 @@ export default function AuthPage() {
           }
 
           setEmail(submittedEmail);
-          setMode("verify");
+          switchMode("verify");
           setMessage(
             `If an account exists with ${submittedEmail}, a recovery code has been sent. Check your inbox (or spam) and enter the code below.`
           );
@@ -379,7 +433,7 @@ export default function AuthPage() {
           }
 
           setEmail(submittedEmail);
-          setMode("verify");
+          switchMode("verify");
           setMessage(
             `If an account exists with ${submittedEmail}, a recovery code has been sent. Check your inbox (or spam) and enter the code below.`
           );
@@ -412,7 +466,7 @@ export default function AuthPage() {
         }
 
         // Code verified! Move to create new password
-        setMode("new-password");
+        switchMode("new-password");
         setOtp("");
         setMessage(
           "Code verified successfully! Please enter your new password below."
@@ -438,7 +492,7 @@ export default function AuthPage() {
         clearLocalUserData();
         await supabase.auth.signOut().catch(() => {});
 
-        setMode("login");
+        switchMode("login");
         setPassword("");
         setConfirmPassword("");
         setMessage(
@@ -750,6 +804,171 @@ export default function AuthPage() {
               </div>
             )}
 
+            {/* Age Verification & Verifiable Consent (Task H15 - DPDP Act / COPPA) */}
+            {mode === "signup" && (
+              <div
+                className="age-consent-section"
+                style={{
+                  background: "rgba(14, 69, 71, 0.04)",
+                  border: "1px solid var(--line)",
+                  borderRadius: "14px",
+                  padding: "16px",
+                  margin: "14px 0",
+                  fontSize: "13px",
+                  lineHeight: "1.4",
+                }}
+              >
+                <div style={{ fontWeight: 600, color: "var(--ink)", marginBottom: "8px", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                  <span>Age Eligibility & Verifiable Consent</span>
+                </div>
+                <p style={{ margin: "0 0 10px 0", color: "var(--muted)", fontSize: "12px" }}>
+                  In accordance with India&apos;s DPDP Act 2023 and COPPA regulations, please indicate your age eligibility category:
+                </p>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "12px" }}>
+                  <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", cursor: "pointer" }}>
+                    <input
+                      type="radio"
+                      name="ageCategory"
+                      value="adult_18_plus"
+                      checked={ageCategory === "adult_18_plus"}
+                      onChange={() => setAgeCategory("adult_18_plus")}
+                      style={{ marginTop: "2px" }}
+                    />
+                    <span>
+                      <b>Adult (18+)</b> — I am 18 years of age or older and consenting on my own behalf.
+                    </span>
+                  </label>
+
+                  <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", cursor: "pointer" }}>
+                    <input
+                      type="radio"
+                      name="ageCategory"
+                      value="guardian_assisted"
+                      checked={ageCategory === "guardian_assisted"}
+                      onChange={() => setAgeCategory("guardian_assisted")}
+                      style={{ marginTop: "2px" }}
+                    />
+                    <span>
+                      <b>Parent / Legal Guardian</b> — I am an adult registering and providing verifiable consent on behalf of a minor under 18.
+                    </span>
+                  </label>
+
+                  <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", cursor: "pointer" }}>
+                    <input
+                      type="radio"
+                      name="ageCategory"
+                      value="minor_unassisted"
+                      checked={ageCategory === "minor_unassisted"}
+                      onChange={() => setAgeCategory("minor_unassisted")}
+                      style={{ marginTop: "2px" }}
+                    />
+                    <span style={{ color: "var(--muted)" }}>
+                      <b>Minor under 18</b> (unassisted)
+                    </span>
+                  </label>
+                </div>
+
+                {ageCategory === "guardian_assisted" && (
+                  <div
+                    style={{
+                      background: "rgba(255, 255, 255, 0.7)",
+                      border: "1px solid var(--line)",
+                      borderRadius: "10px",
+                      padding: "12px",
+                      marginBottom: "12px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "10px",
+                    }}
+                  >
+                    <div>
+                      <label htmlFor="auth-guardian-name" style={{ display: "block", fontSize: "12px", fontWeight: 600, marginBottom: "4px" }}>
+                        Guardian Full Legal Name <span style={{ color: "#dc2626" }}>*</span>
+                      </label>
+                      <input
+                        id="auth-guardian-name"
+                        type="text"
+                        required
+                        value={guardianName}
+                        onChange={(e) => setGuardianName(e.target.value)}
+                        placeholder="e.g. Priya Sharma"
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          borderRadius: "8px",
+                          border: "1px solid var(--line)",
+                          fontSize: "13px",
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="auth-guardian-rel" style={{ display: "block", fontSize: "12px", fontWeight: 600, marginBottom: "4px" }}>
+                        Relationship to Minor <span style={{ color: "#dc2626" }}>*</span>
+                      </label>
+                      <select
+                        id="auth-guardian-rel"
+                        value={guardianRelationship}
+                        onChange={(e) => setGuardianRelationship(e.target.value as "parent" | "legal_guardian" | "authorized_caregiver")}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          borderRadius: "8px",
+                          border: "1px solid var(--line)",
+                          fontSize: "13px",
+                          background: "#fff",
+                        }}
+                      >
+                        <option value="parent">Parent</option>
+                        <option value="legal_guardian">Legal Guardian</option>
+                        <option value="authorized_caregiver">Authorized Caregiver Delegate</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {ageCategory === "minor_unassisted" && (
+                  <div
+                    style={{
+                      background: "#fef2f2",
+                      border: "1px solid #fecaca",
+                      color: "#991b1b",
+                      borderRadius: "10px",
+                      padding: "10px 12px",
+                      marginBottom: "12px",
+                      fontSize: "12px",
+                      lineHeight: "1.4",
+                    }}
+                  >
+                    ⚠️ <b>Registration Restriction:</b> Under India&apos;s DPDP Act 2023 and COPPA, individuals under 18 cannot register independently. An adult parent or legal guardian must register and provide verifiable consent.
+                  </div>
+                )}
+
+                <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", cursor: "pointer", marginTop: "8px" }}>
+                  <input
+                    type="checkbox"
+                    id="auth-consent-confirmed"
+                    checked={consentConfirmed}
+                    onChange={(e) => setConsentConfirmed(e.target.checked)}
+                    required
+                    style={{ marginTop: "2px" }}
+                  />
+                  <span style={{ fontSize: "12px", color: "var(--ink)" }}>
+                    I confirm my age eligibility and consent to the collection and processing of cognitive health data in accordance with Neurovia&apos;s <Link href="/privacy" target="_blank" style={{ textDecoration: "underline", color: "var(--primary)" }}>Privacy Policy</Link> and <Link href="/terms" target="_blank" style={{ textDecoration: "underline", color: "var(--primary)" }}>Terms</Link>.
+                  </span>
+                </label>
+              </div>
+            )}
+
+            {/* Cloudflare Turnstile Bot Protection (Task 6.3) */}
+            {(mode === "login" || mode === "signup" || mode === "forgot") && (
+              <Turnstile
+                onVerify={(token) => setTurnstileToken(token)}
+                onExpire={() => setTurnstileToken("")}
+              />
+            )}
+
             {error && (
               <div
                 className="auth-error-box"
@@ -861,26 +1080,21 @@ export default function AuthPage() {
               <button
                 type="button"
                 className="text-link"
-                onClick={() => {
-                  setMode("forgot");
-                  setError("");
-                  setMessage("");
-                }}
+                onClick={() => switchMode("forgot")}
               >
                 {tAuth.forgotPassword}
               </button>
               <p className="auth-switch">
                 {tAuth.newToNeurovia}{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("signup");
-                    setError("");
-                    setMessage("");
+                <a
+                  href={`/auth?mode=signup${portal === "doctor" ? "&portal=doctor" : ""}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    switchMode("signup");
                   }}
                 >
                   {tAuth.createAccount}
-                </button>
+                </a>
               </p>
             </>
           )}
@@ -919,45 +1133,42 @@ export default function AuthPage() {
               </button>
               <p className="auth-switch">
                 {tAuth.alreadyRegistered}{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("login");
-                    setError("");
-                    setMessage("");
+                <a
+                  href={`/auth${portal === "doctor" ? "?portal=doctor" : ""}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    switchMode("login");
                   }}
                 >
                   {tAuth.signIn}
-                </button>
+                </a>
               </p>
             </>
           )}
 
           {mode === "forgot" && (
             <>
-              <button
-                type="button"
+              <a
+                href={`/auth?mode=verify${portal === "doctor" ? "&portal=doctor" : ""}`}
                 className="text-link"
-                onClick={() => {
-                  setMode("verify");
-                  setError("");
-                  setMessage("");
+                onClick={(e) => {
+                  e.preventDefault();
+                  switchMode("verify");
                 }}
               >
                 Already have a recovery code? Enter code
-              </button>
+              </a>
               <p className="auth-switch">
                 Remember your password?{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("login");
-                    setError("");
-                    setMessage("");
+                <a
+                  href={`/auth${portal === "doctor" ? "?portal=doctor" : ""}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    switchMode("login");
                   }}
                 >
                   Sign in
-                </button>
+                </a>
               </p>
             </>
           )}
@@ -969,8 +1180,7 @@ export default function AuthPage() {
                 className="text-link"
                 style={{ fontWeight: 600, color: "var(--link)" }}
                 onClick={() => {
-                  setMode("new-password");
-                  setError("");
+                  switchMode("new-password");
                   setMessage("Create your new password below.");
                 }}
               >
@@ -1005,11 +1215,7 @@ export default function AuthPage() {
                 Want to try another email?{" "}
                 <button
                   type="button"
-                  onClick={() => {
-                    setMode("forgot");
-                    setError("");
-                    setMessage("");
-                  }}
+                  onClick={() => switchMode("forgot")}
                 >
                   Back
                 </button>
@@ -1021,11 +1227,7 @@ export default function AuthPage() {
             <button
               type="button"
               className="text-link"
-              onClick={() => {
-                setMode("login");
-                setError("");
-                setMessage("");
-              }}
+              onClick={() => switchMode("login")}
             >
               Cancel & return to sign in
             </button>

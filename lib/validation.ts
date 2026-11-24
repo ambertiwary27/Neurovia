@@ -83,6 +83,16 @@ export const billingIntervalSchema = z.enum(["monthly", "yearly"], {
 // 2. Authentication Schemas
 // ==========================================
 
+export const ageCategorySchema = z.enum(
+  ["adult_18_plus", "guardian_assisted", "minor_unassisted"],
+  { message: "Age category must be 'adult_18_plus', 'guardian_assisted', or 'minor_unassisted'" }
+);
+
+export const guardianRelationshipSchema = z.enum(
+  ["parent", "legal_guardian", "authorized_caregiver"],
+  { message: "Guardian relationship must be 'parent', 'legal_guardian', or 'authorized_caregiver'" }
+);
+
 export const loginInputSchema = z
   .object({
     email: emailSchema,
@@ -90,6 +100,7 @@ export const loginInputSchema = z
       .string({ message: "Password is required" })
       .min(1, "Password is required")
       .max(128, "Password cannot exceed 128 characters"),
+    turnstileToken: z.string().optional(),
   })
   .strict();
 
@@ -103,12 +114,61 @@ export const signupInputSchema = z
       .max(100, "Name cannot exceed 100 characters")
       .optional(),
     portal: z.enum(["care", "doctor"]).optional().default("care"),
+    turnstileToken: z.string().optional(),
+    // Age Verification & DPDP / COPPA Consent (Task H15)
+    ageConfirmed: z.boolean().optional(),
+    ageCategory: ageCategorySchema.optional().default("adult_18_plus"),
+    guardianName: z.string().trim().max(100).optional(),
+    guardianRelationship: guardianRelationshipSchema.optional(),
+    consentConfirmed: z.boolean().optional(),
+    consentVersion: z.string().trim().max(20).optional().default("2026.1"),
   })
-  .strict();
+  .strict()
+  .refine(
+    (data) => {
+      // Unassisted minors (under 18 without guardian consent) are strictly prohibited
+      if (data.ageCategory === "minor_unassisted") {
+        return false;
+      }
+      return true;
+    },
+    {
+      message:
+        "Under the DPDP Act (India) and COPPA regulations, individuals under 18 cannot register independently. An adult parent or legal guardian must register and provide verifiable consent on behalf of the minor.",
+      path: ["ageCategory"],
+    }
+  )
+  .refine(
+    (data) => {
+      // If guardian_assisted, guardianName and guardianRelationship are required
+      if (data.ageCategory === "guardian_assisted") {
+        return Boolean(data.guardianName && data.guardianName.length >= 2 && data.guardianRelationship);
+      }
+      return true;
+    },
+    {
+      message:
+        "Guardian-assisted registration requires the full name and legal relationship of the parent or legal guardian.",
+      path: ["guardianName"],
+    }
+  )
+  .refine(
+    (data) => {
+      if (data.ageConfirmed === false || data.consentConfirmed === false) {
+        return false;
+      }
+      return true;
+    },
+    {
+      message: "You must confirm age eligibility and consent to privacy policies.",
+      path: ["ageConfirmed"],
+    }
+  );
 
 export const resetPasswordInputSchema = z
   .object({
     email: emailSchema,
+    turnstileToken: z.string().optional(),
   })
   .strict();
 

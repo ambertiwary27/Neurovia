@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   PRICING_PLANS,
   BillingInterval,
@@ -12,9 +13,45 @@ import {
 import { CheckIcon, ArrowRightIcon } from "@/components/marketing/icons";
 import { ShieldCheck } from "lucide-react";
 
+interface RazorpayResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayFailureEvent {
+  error: {
+    code: string;
+    description: string;
+    source: string;
+    step: string;
+    reason: string;
+  };
+}
+
+interface RazorpayOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  handler: (response: RazorpayResponse) => void | Promise<void>;
+  theme?: {
+    color?: string;
+  };
+}
+
+interface RazorpayInstance {
+  new (options: RazorpayOptions): {
+    open: () => void;
+    on: (event: string, callback: (response: RazorpayFailureEvent) => void) => void;
+  };
+}
+
 declare global {
   interface Window {
-    Razorpay: any;
+    Razorpay?: RazorpayInstance;
   }
 }
 
@@ -143,6 +180,7 @@ const loadRazorpay = (): Promise<boolean> => {
 };
 
 export default function PricingPage() {
+  const router = useRouter();
   const [interval, setInterval] = useState<BillingInterval>("monthly");
   const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
   const [simulatedModal, setSimulatedModal] = useState<{
@@ -173,7 +211,7 @@ export default function PricingPage() {
       });
 
       if (res.status === 401) {
-        window.location.href = `/auth?redirect=/pricing&plan=${planId}`;
+        router.push(`/auth?redirect=/pricing&plan=${planId}`);
         return;
       }
 
@@ -194,14 +232,14 @@ export default function PricingPage() {
         return;
       }
 
-      const options = {
+      const options: RazorpayOptions = {
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
         name: "Neurovia Care",
         description: `${PRICING_PLANS[planId].name} Plan (${interval === "yearly" ? "Yearly" : "Monthly"})`,
         order_id: orderData.orderId,
-        handler: async function (response: any) {
+        handler: async function (response: RazorpayResponse) {
           await verifyPayment({
             razorpay_order_id: response.razorpay_order_id,
             razorpay_payment_id: response.razorpay_payment_id,
@@ -216,18 +254,25 @@ export default function PricingPage() {
       };
 
       const rzp = new window.Razorpay(options);
-      rzp.on("payment.failed", function (response: any) {
+      rzp.on("payment.failed", function (response: RazorpayFailureEvent) {
         alert(`Payment could not be completed: ${response.error.description}`);
       });
       rzp.open();
-    } catch (e: any) {
-      alert("Error initiating subscription: " + e.message);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Error initiating subscription";
+      alert("Error initiating subscription: " + msg);
     } finally {
       setLoadingPlan(null);
     }
   };
 
-  const verifyPayment = async (payload: any) => {
+  const verifyPayment = async (payload: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+    planId: PlanTier;
+    interval: BillingInterval;
+  }) => {
     try {
       const res = await fetch("/api/subscription/verify", {
         method: "POST",
@@ -236,7 +281,7 @@ export default function PricingPage() {
       });
 
       if (res.status === 401) {
-        window.location.href = "/auth";
+        router.push("/auth");
         return;
       }
 
@@ -254,8 +299,9 @@ export default function PricingPage() {
       } else {
         alert(data.error || "Payment verification failed.");
       }
-    } catch (err: any) {
-      alert("Verification error: " + err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Verification error";
+      alert("Verification error: " + msg);
     }
   };
 

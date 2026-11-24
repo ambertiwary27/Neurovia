@@ -316,7 +316,9 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
   }, [announce, context.language, context.role, context.view, converse, execute, executeFrontend, handleParsedCommand, pendingConfirmation, pendingFrontendConfirmation, pendingSuggestion]);
 
   const processTranscriptRef = useRef(processTranscript);
-  processTranscriptRef.current = processTranscript;
+  useEffect(() => {
+    processTranscriptRef.current = processTranscript;
+  }, [processTranscript]);
 
   const closeVoiceSession = useCallback(() => {
     continuousRef.current = false;

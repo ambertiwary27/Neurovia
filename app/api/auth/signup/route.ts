@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { checkAuthRateLimit, getClientIp, recordAuthFailure, recordAuthSuccess } from "@/lib/rate-limit";
 import { signupInputSchema, validateStrict } from "@/lib/validation";
 import { serverSupabase } from "@/lib/supabase/server";
+import { verifyTurnstileToken } from "@/lib/server/turnstile";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
   }
 
-  // Strict schema validation (type, length, format)
+  // Strict schema validation (type, length, format, age confirmation, DPDP/COPPA consent)
   const validation = validateStrict(signupInputSchema, rawBody);
   if (!validation.success) {
     return NextResponse.json(
@@ -24,7 +25,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const { email, password, name, portal } = validation.data;
+  const {
+    email,
+    password,
+    name,
+    portal,
+    turnstileToken,
+    ageCategory,
+    guardianName,
+    guardianRelationship,
+    consentVersion,
+  } = validation.data;
+
+  // Cloudflare Turnstile bot verification (Task 6.3)
+  const turnstileCheck = await verifyTurnstileToken(turnstileToken, ip);
+  if (!turnstileCheck.success) {
+    return NextResponse.json(
+      { error: turnstileCheck.error || "Bot verification challenge failed." },
+      { status: 403 }
+    );
+  }
 
   // Rate limiting with exponential backoff on auth routes
   const rateLimitCheck = checkAuthRateLimit({ ip, account: email });
@@ -48,11 +68,19 @@ export async function POST(request: Request) {
   }
 
   const origin = new URL(request.url).origin;
+  const consentTimestamp = new Date().toISOString();
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
     options: {
-      data: { full_name: (name || "").trim() },
+      data: {
+        full_name: (name || "").trim(),
+        age_category: ageCategory || "adult_18_plus",
+        guardian_name: guardianName || null,
+        guardian_relationship: guardianRelationship || null,
+        consent_timestamp: consentTimestamp,
+        consent_version: consentVersion || "2026.1",
+      },
       emailRedirectTo: `${origin}/auth/callback${portal === "doctor" ? "?portal=doctor" : ""}`,
     },
   });

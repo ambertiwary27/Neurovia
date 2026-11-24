@@ -173,7 +173,7 @@ export function EmotionRecognitionGame({ level, close, save, language, t }: Prop
                 {currentItem.face}
               </div>
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                "{currentItem.scenario}"
+                &ldquo;{currentItem.scenario}&rdquo;
               </p>
             </div>
 

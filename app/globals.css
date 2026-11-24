@@ -77,6 +77,7 @@
 html {
   background: var(--paper);
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 body {
   margin: 0;
@@ -85,6 +86,9 @@ body {
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.5;
+  overflow-x: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 @layer base {
   button,
@@ -3104,7 +3108,8 @@ html[data-mobile-device="true"] .detailed-result .big-action {
   color: var(--ink-soft);
   margin: 24px 0 0;
 }
-.auth-switch button {
+.auth-switch button,
+.auth-switch a {
   border: 0;
   background: transparent;
   color: var(--link);
@@ -3115,6 +3120,7 @@ html[data-mobile-device="true"] .detailed-result .big-action {
   justify-content: center;
   padding: 4px 8px;
   cursor: pointer;
+  text-decoration: none;
 }
 .auth-error,
 .auth-message {

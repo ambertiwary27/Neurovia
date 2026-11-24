@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { checkAuthRateLimit, getClientIp, recordAuthFailure, recordAuthSuccess } from "@/lib/rate-limit";
 import { resetPasswordInputSchema, validateStrict } from "@/lib/validation";
 import { serverSupabase } from "@/lib/supabase/server";
+import { verifyTurnstileToken } from "@/lib/server/turnstile";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const { email } = validation.data;
+  const { email, turnstileToken } = validation.data;
+
+  // Cloudflare Turnstile bot verification (Task 6.3)
+  const turnstileCheck = await verifyTurnstileToken(turnstileToken, ip);
+  if (!turnstileCheck.success) {
+    return NextResponse.json(
+      { error: turnstileCheck.error || "Bot verification challenge failed." },
+      { status: 403 }
+    );
+  }
 
   // Rate limiting with exponential backoff on password reset
   const rateLimitCheck = checkAuthRateLimit({ ip, account: email });

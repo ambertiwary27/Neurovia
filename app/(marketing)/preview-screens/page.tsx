@@ -12,9 +12,9 @@ export const metadata = {
  */
 export default function PreviewScreensPage() {
   return (
-    <div className="bg-surface p-8 space-y-16 max-w-6xl mx-auto font-sans text-ink">
+    <div className="bg-surface p-4 sm:p-8 space-y-16 max-w-6xl mx-auto font-sans text-ink overflow-x-hidden">
       {/* 1. Patient Today Mobile Screen (Phone Container: 390x780) */}
-      <div id="patient-phone-frame" className="w-[390px] h-[780px] bg-surface rounded-[48px] border-[8px] border-navy p-5 flex flex-col justify-between shadow-2xl relative overflow-hidden select-none">
+      <div id="patient-phone-frame" className="max-w-[390px] w-full min-h-[720px] bg-surface rounded-[48px] border-[8px] border-navy p-5 flex flex-col justify-between shadow-2xl relative overflow-hidden select-none mx-auto">
         {/* Dynamic Island / Speaker notch */}
         <div className="w-32 h-5 bg-navy rounded-full mx-auto mb-3" />
 
@@ -90,7 +90,7 @@ export default function PreviewScreensPage() {
       </div>
 
       {/* 2. Caregiver Laptop Screen (Laptop Frame: 760x480) */}
-      <div id="caregiver-laptop-frame" className="w-[760px] h-[480px] bg-surface rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden select-none">
+      <div id="caregiver-laptop-frame" className="max-w-[760px] w-full min-h-[480px] bg-surface rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden select-none mx-auto">
         {/* App Nav / Topbar */}
         <div className="h-12 border-b border-slate-200 bg-gradient-to-r from-sky-50 to-white px-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -205,18 +205,18 @@ export default function PreviewScreensPage() {
       </div>
 
       {/* 3. Detailed Reminders Section Card (Width: 800px) */}
-      <div id="reminders-detail-frame" className="w-[800px] bg-white border border-slate-200 rounded-2xl p-6 shadow-md select-none space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+      <div id="reminders-detail-frame" className="max-w-[800px] w-full mx-auto bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-md select-none space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-sky">Real Patient Interface</span>
             <h3 className="text-xl font-bold text-ink tracking-tight">Scheduled Care Prompt</h3>
           </div>
-          <span className="text-xs bg-sky-50 text-sky font-semibold px-3 py-1 rounded-full border border-sky-200">
+          <span className="text-xs bg-sky-50 text-sky font-semibold px-3 py-1 rounded-full border border-sky-200 self-start sm:self-auto">
             Spoken voice prompt enabled
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="p-5 bg-gradient-to-br from-white via-white to-sky-50 rounded-xl border border-slate-200 space-y-2 shadow-xs">
             <span className="text-xs font-semibold text-ink-soft">2:30 PM &bull; Afternoon</span>
             <div className="text-lg font-bold text-ink">Hydration Reminder</div>
@@ -250,64 +250,64 @@ export default function PreviewScreensPage() {
       </div>
 
       {/* 4. Memory Activities Feature Card (Width: 800px) */}
-      <div id="activities-detail-frame" className="w-[800px] bg-white border border-slate-200 rounded-2xl p-6 shadow-md select-none space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+      <div id="activities-detail-frame" className="max-w-[800px] w-full mx-auto bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-md select-none space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-sky">Adaptive Cognitive Session</span>
             <h3 className="text-xl font-bold text-ink tracking-tight">Color & Word Association</h3>
           </div>
-          <span className="text-xs bg-sky-50 text-sky font-semibold px-3 py-1 rounded-full border border-sky-200">
+          <span className="text-xs bg-sky-50 text-sky font-semibold px-3 py-1 rounded-full border border-sky-200 self-start sm:self-auto">
             Difficulty: Level 2 (Gentle)
           </span>
         </div>
 
-        <div className="p-6 bg-gradient-to-br from-white via-white to-sky-50 rounded-xl border border-slate-200 space-y-4 text-center">
+        <div className="p-4 sm:p-6 bg-gradient-to-br from-white via-white to-sky-50 rounded-xl border border-slate-200 space-y-4 text-center">
           <p className="text-sm text-ink-soft">Match the word with the corresponding color disc:</p>
           <div className="text-2xl font-bold text-ink py-2 tracking-tight">
             &ldquo;Marigold Flower&rdquo;
           </div>
-          <div className="grid grid-cols-3 gap-4 max-w-md mx-auto pt-2">
-            <button className="h-16 rounded-xl border-2 border-slate-200 bg-white flex items-center justify-center gap-2 hover:border-sky transition shadow-xs">
-              <span className="w-6 h-6 rounded-full bg-sky inline-block" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-md mx-auto pt-2">
+            <button className="h-14 sm:h-16 rounded-xl border-2 border-slate-200 bg-white flex items-center justify-center gap-2 hover:border-sky transition shadow-xs px-3">
+              <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-sky inline-block shrink-0" />
               <span className="text-sm font-bold text-ink">Sky Blue</span>
             </button>
-            <button className="h-16 rounded-xl border-2 border-sky bg-white shadow-md flex items-center justify-center gap-2 ring-2 ring-sky/20">
-              <span className="w-6 h-6 rounded-full bg-amber-500 inline-block" />
+            <button className="h-14 sm:h-16 rounded-xl border-2 border-sky bg-white shadow-md flex items-center justify-center gap-2 ring-2 ring-sky/20 px-3">
+              <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-500 inline-block shrink-0" />
               <span className="text-sm font-bold text-ink">Golden Yellow</span>
             </button>
-            <button className="h-16 rounded-xl border-2 border-slate-200 bg-white flex items-center justify-center gap-2 hover:border-sky transition shadow-xs">
-              <span className="w-6 h-6 rounded-full bg-emerald-600 inline-block" />
+            <button className="h-14 sm:h-16 rounded-xl border-2 border-slate-200 bg-white flex items-center justify-center gap-2 hover:border-sky transition shadow-xs px-3">
+              <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-600 inline-block shrink-0" />
               <span className="text-sm font-bold text-ink">Leaf Green</span>
             </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-ink-soft px-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-ink-soft px-1 gap-1">
           <span>Self-paced &bull; No countdown timer &bull; Positive encouragement on every choice</span>
           <span className="text-sky font-semibold">12 adaptive activities available</span>
         </div>
       </div>
 
       {/* 5. Family Vault Feature Card (Width: 800px) */}
-      <div id="vault-detail-frame" className="w-[800px] bg-white border border-slate-200 rounded-2xl p-6 shadow-md select-none space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+      <div id="vault-detail-frame" className="max-w-[800px] w-full mx-auto bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-md select-none space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-sky">Familiar Faces & Voices</span>
             <h3 className="text-xl font-bold text-ink tracking-tight">Family Voice & Photo Vault</h3>
           </div>
-          <span className="text-xs bg-slate-100 text-ink-soft font-medium px-3 py-1 rounded-full border border-slate-200">
+          <span className="text-xs bg-slate-100 text-ink-soft font-medium px-3 py-1 rounded-full border border-slate-200 self-start sm:self-auto">
             Private & Encrypted
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="p-4 bg-gradient-to-br from-white via-white to-sky-50 rounded-xl border border-slate-200 flex items-center gap-4 shadow-xs">
-            <div className="w-20 h-20 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-2xl font-bold text-sky shrink-0">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-xl sm:text-2xl font-bold text-sky shrink-0">
               MV
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="text-xs font-semibold text-sky">Daughter</span>
-              <h4 className="text-base font-bold text-ink">Maya Verma</h4>
+              <h4 className="text-base font-bold text-ink truncate">Maya Verma</h4>
               <p className="text-xs text-ink-soft">Lives in Guwahati &bull; Calls daily</p>
               <button className="mt-1 px-3 py-1.5 bg-navy text-white rounded-lg text-xs font-bold flex items-center gap-1.5">
                 <span>Play Voice Note (12s)</span>
@@ -316,12 +316,12 @@ export default function PreviewScreensPage() {
           </div>
 
           <div className="p-4 bg-gradient-to-br from-white via-white to-sky-50 rounded-xl border border-slate-200 flex items-center gap-4 shadow-xs">
-            <div className="w-20 h-20 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-2xl font-bold text-sky shrink-0">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-xl sm:text-2xl font-bold text-sky shrink-0">
               RV
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="text-xs font-semibold text-sky">Grandson</span>
-              <h4 className="text-base font-bold text-ink">Rohan Verma (Age 8)</h4>
+              <h4 className="text-base font-bold text-ink truncate">Rohan Verma (Age 8)</h4>
               <p className="text-xs text-ink-soft">Loves playing chess with Dadaji</p>
               <button className="mt-1 px-3 py-1.5 bg-navy text-white rounded-lg text-xs font-bold flex items-center gap-1.5">
                 <span>Play Voice Note (8s)</span>
@@ -336,19 +336,19 @@ export default function PreviewScreensPage() {
       </div>
 
       {/* 6. Safety Zones Feature Card (Width: 800px) */}
-      <div id="safety-detail-frame" className="w-[800px] bg-white border border-slate-200 rounded-2xl p-6 shadow-md select-none space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+      <div id="safety-detail-frame" className="max-w-[800px] w-full mx-auto bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-md select-none space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-sky">Location Safety & SOS</span>
             <h3 className="text-xl font-bold text-ink tracking-tight">Active Safety Perimeter</h3>
           </div>
-          <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full">
+          <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full self-start sm:self-auto">
             Safe Inside Zone
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
-          <div className="col-span-2 h-44 bg-gradient-to-br from-sky-50 to-sky-200/40 rounded-xl border border-sky-200 relative overflow-hidden flex items-center justify-center shadow-xs">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-2 h-44 bg-gradient-to-br from-sky-50 to-sky-200/40 rounded-xl border border-sky-200 relative overflow-hidden flex items-center justify-center shadow-xs">
             <div className="w-36 h-36 rounded-full bg-emerald-500/20 border-2 border-emerald-600 flex items-center justify-center">
               <div className="w-4 h-4 rounded-full bg-emerald-700 ring-4 ring-white" />
             </div>
@@ -381,18 +381,18 @@ export default function PreviewScreensPage() {
       </div>
 
       {/* 7. Care Circle Feature Card (Width: 800px) */}
-      <div id="circle-detail-frame" className="w-[800px] bg-white border border-slate-200 rounded-2xl p-6 shadow-md select-none space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+      <div id="circle-detail-frame" className="max-w-[800px] w-full mx-auto bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-md select-none space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-sky">Care Coordination</span>
             <h3 className="text-xl font-bold text-ink tracking-tight">Shared Family & Clinician Circle</h3>
           </div>
-          <span className="text-xs bg-sky-50 text-sky font-semibold px-3 py-1 rounded-full border border-sky-200">
+          <span className="text-xs bg-sky-50 text-sky font-semibold px-3 py-1 rounded-full border border-sky-200 self-start sm:self-auto">
             3 Active Members
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="p-4 bg-gradient-to-br from-white via-white to-sky-50 rounded-xl border border-slate-200 space-y-2 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-sky">Primary Caregiver</span>

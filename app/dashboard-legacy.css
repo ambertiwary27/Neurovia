@@ -6,9 +6,11 @@
 
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   font-family: var(--dashboard-font);
   color: var(--ink);
+  overflow-x: hidden;
 }
 
 .topbar {
@@ -17,6 +19,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 16px clamp(16px, 4vw, 48px);
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   position: sticky;
@@ -88,7 +93,7 @@
 
 .activity-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 20px;
 }
 
@@ -190,5 +195,37 @@
   }
   .tool-tabs {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .top-actions {
+    gap: 8px;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .tool-tabs {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 6px;
+  }
+  .tool-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tool-tabs button {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    font-size: 0.875rem;
+  }
+  .reminder-tabs {
+    grid-template-columns: 1fr;
+  }
+  .date-card {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

@@ -398,3 +398,64 @@ test("familyMemberAddSchema strictly validates required relations and text limit
   assert.equal(longNotes.success, false);
   assert.match(longNotes.error, /Notes cannot exceed 300 characters/i);
 });
+
+test("signupInputSchema enforces age verification and verifiable consent under DPDP Act & COPPA", () => {
+  // Adult 18+ registration
+  const adult = validateStrict(signupInputSchema, {
+    email: "adult@example.com",
+    password: "StrongPassword890!",
+    name: "Aarav Sharma",
+    portal: "care",
+    ageCategory: "adult_18_plus",
+    consentConfirmed: true,
+  });
+  assert.equal(adult.success, true);
+
+  // Guardian-assisted minor registration with valid guardian details
+  const guardianAssisted = validateStrict(signupInputSchema, {
+    email: "child_care@example.com",
+    password: "StrongPassword890!",
+    name: "Child User",
+    portal: "care",
+    ageCategory: "guardian_assisted",
+    guardianName: "Sunita Sharma",
+    guardianRelationship: "parent",
+    consentConfirmed: true,
+  });
+  assert.equal(guardianAssisted.success, true);
+
+  // Reject guardian-assisted if guardian name is missing
+  const missingGuardian = validateStrict(signupInputSchema, {
+    email: "child_care@example.com",
+    password: "StrongPassword890!",
+    name: "Child User",
+    portal: "care",
+    ageCategory: "guardian_assisted",
+    guardianRelationship: "parent",
+    consentConfirmed: true,
+  });
+  assert.equal(missingGuardian.success, false);
+  assert.match(missingGuardian.error, /Guardian-assisted registration requires/i);
+
+  // Strictly block unassisted minors
+  const unassistedMinor = validateStrict(signupInputSchema, {
+    email: "minor@example.com",
+    password: "StrongPassword890!",
+    name: "Minor User",
+    portal: "care",
+    ageCategory: "minor_unassisted",
+    consentConfirmed: true,
+  });
+  assert.equal(unassistedMinor.success, false);
+  assert.match(unassistedMinor.error, /DPDP Act \(India\) and COPPA/i);
+
+  // Reject when consent is explicitly false
+  const unconfirmedConsent = validateStrict(signupInputSchema, {
+    email: "adult2@example.com",
+    password: "StrongPassword890!",
+    portal: "care",
+    ageCategory: "adult_18_plus",
+    consentConfirmed: false,
+  });
+  assert.equal(unconfirmedConsent.success, false);
+});

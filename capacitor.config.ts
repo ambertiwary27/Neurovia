@@ -3,11 +3,11 @@ import type { CapacitorConfig } from '@capacitor/cli';
 /**
  * Neurovia Capacitor Mobile App Configuration
  * 
- * Supports both Live-Server Mode (loads production Netlify app with live updates)
- * and Local Development Mode (loads from local dev server e.g. http://172.19.4.252:3000).
+ * Supports both Live-Server Mode (loads production Vercel app at neurovia-care.vercel.app)
+ * and Local Development Mode (loads from local dev server e.g. http://localhost:3000).
  * 
- * To switch target URL, you can set CAPACITOR_SERVER_URL before syncing:
- *   CAPACITOR_SERVER_URL=https://neurovia.netlify.app npx cap copy
+ * To switch target URL, set CAPACITOR_SERVER_URL before syncing:
+ *   CAPACITOR_SERVER_URL=https://neurovia-care.vercel.app npx cap copy
  */
 const serverUrl = process.env.CAPACITOR_SERVER_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://neurovia-care.vercel.app';
 
@@ -19,7 +19,7 @@ const config: CapacitorConfig = {
     url: serverUrl,
     cleartext: false,
     androidScheme: 'https',
-    allowNavigation: ['neurovia-care.vercel.app', 'neurovia.netlify.app'],
+    allowNavigation: ['neurovia-care.vercel.app'],
   },
   plugins: {
     SplashScreen: {

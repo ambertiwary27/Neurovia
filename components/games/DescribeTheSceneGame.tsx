@@ -174,7 +174,7 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
                   Listening to your voice... Speak freely
                 </span>
-                {interimText && <span className="italic text-slate-500 truncate max-w-[180px]">"{interimText}"</span>}
+                {interimText && <span className="italic text-slate-500 truncate max-w-[180px]">&ldquo;{interimText}&rdquo;</span>}
               </div>
             )}
 

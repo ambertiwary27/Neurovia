@@ -190,7 +190,7 @@ export function CaregiverBurnoutAssessment({
           {/* Question text */}
           <div className="py-2">
             <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">
-              "{ZBI_QUESTIONS[currentStep]}"
+              &ldquo;{ZBI_QUESTIONS[currentStep]}&rdquo;
             </h4>
           </div>
 

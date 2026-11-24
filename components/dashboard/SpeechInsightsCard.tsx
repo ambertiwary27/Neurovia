@@ -123,7 +123,7 @@ export function SpeechInsightsCard({
           <Volume2 className="w-3.5 h-3.5" /> Spoken Transcript Sample
         </div>
         <p className="text-xs text-slate-700 dark:text-slate-300 italic">
-          "{latest.transcript.slice(0, 180)}{latest.transcript.length > 180 ? "…" : ""}"
+          &ldquo;{latest.transcript.slice(0, 180)}{latest.transcript.length > 180 ? "…" : ""}&rdquo;
         </p>
       </div>
     </section>
