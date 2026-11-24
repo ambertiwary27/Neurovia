@@ -362,7 +362,7 @@ export default function AuthPage() {
           setEmail(submittedEmail);
           setMode("verify");
           setMessage(
-            `A recovery code has been sent to ${submittedEmail}. Check your inbox (or spam) and enter the code below.`
+            `If an account exists with ${submittedEmail}, a recovery code has been sent. Check your inbox (or spam) and enter the code below.`
           );
         } catch (fetchErr) {
           if (fetchErr instanceof Error && fetchErr.message.includes("Too many")) {
@@ -374,12 +374,14 @@ export default function AuthPage() {
               redirectTo: `${window.location.origin}/auth/callback?recovery=1`,
             }
           );
-          if (resetErr) throw resetErr;
+          if (resetErr) {
+            console.warn("Client reset fallback error:", resetErr.message);
+          }
 
           setEmail(submittedEmail);
           setMode("verify");
           setMessage(
-            `A recovery code has been sent to ${submittedEmail}. Check your inbox (or spam) and enter the code below.`
+            `If an account exists with ${submittedEmail}, a recovery code has been sent. Check your inbox (or spam) and enter the code below.`
           );
         }
       }

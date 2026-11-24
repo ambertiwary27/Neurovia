@@ -13,19 +13,19 @@ import { z } from "zod";
 // ==========================================
 
 export const emailSchema = z
-  .string({ required_error: "Email is required", invalid_type_error: "Email must be a string" })
+  .string({ message: "Email is required" })
   .trim()
   .min(3, "Email must be at least 3 characters")
   .max(255, "Email cannot exceed 255 characters")
   .email("Invalid email address format");
 
 export const passwordSchema = z
-  .string({ required_error: "Password is required", invalid_type_error: "Password must be a string" })
+  .string({ message: "Password is required" })
   .min(8, "Password must be at least 8 characters long")
   .max(128, "Password cannot exceed 128 characters");
 
 export const dateStringSchema = z
-  .string({ required_error: "Date is required", invalid_type_error: "Date must be a string" })
+  .string({ message: "Date is required" })
   .trim()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format")
   .refine((dateStr) => {
@@ -39,19 +39,19 @@ export const dateStringSchema = z
   }, "Invalid calendar date");
 
 export const phoneSchema = z
-  .string({ required_error: "Phone number is required", invalid_type_error: "Phone must be a string" })
+  .string({ message: "Phone number is required" })
   .trim()
   .min(7, "Phone number must have at least 7 digits")
   .max(30, "Phone number cannot exceed 30 characters")
   .regex(/^[+]?[0-9\s\-()]{7,30}$/, "Invalid phone number format");
 
 export const latitudeSchema = z
-  .number({ required_error: "Latitude is required", invalid_type_error: "Latitude must be a number" })
+  .number({ message: "Latitude is required" })
   .min(-90, "Latitude must be between -90 and 90")
   .max(90, "Latitude must be between -90 and 90");
 
 export const longitudeSchema = z
-  .number({ required_error: "Longitude is required", invalid_type_error: "Longitude must be a number" })
+  .number({ message: "Longitude is required" })
   .min(-180, "Longitude must be between -180 and 180")
   .max(180, "Longitude must be between -180 and 180");
 
@@ -68,17 +68,15 @@ export const SUPPORTED_LANGUAGES = [
 ] as const;
 
 export const languageSchema = z.enum(SUPPORTED_LANGUAGES, {
-  errorMap: () => ({
-    message: `Language must be one of: ${SUPPORTED_LANGUAGES.join(", ")}`,
-  }),
+  message: `Language must be one of: ${SUPPORTED_LANGUAGES.join(", ")}`,
 });
 
 export const planTierSchema = z.enum(["normal", "lite", "pro"], {
-  errorMap: () => ({ message: "Plan tier must be one of: normal, lite, pro" }),
+  message: "Plan tier must be one of: normal, lite, pro",
 });
 
 export const billingIntervalSchema = z.enum(["monthly", "yearly"], {
-  errorMap: () => ({ message: "Billing interval must be 'monthly' or 'yearly'" }),
+  message: "Billing interval must be 'monthly' or 'yearly'",
 });
 
 // ==========================================
@@ -89,30 +87,30 @@ export const loginInputSchema = z
   .object({
     email: emailSchema,
     password: z
-      .string({ required_error: "Password is required", invalid_type_error: "Password must be a string" })
+      .string({ message: "Password is required" })
       .min(1, "Password is required")
       .max(128, "Password cannot exceed 128 characters"),
   })
-  .strict({ message: "Unknown fields detected in login payload" });
+  .strict();
 
 export const signupInputSchema = z
   .object({
     email: emailSchema,
     password: passwordSchema,
     name: z
-      .string({ invalid_type_error: "Name must be a string" })
+      .string({ message: "Name must be a string" })
       .trim()
       .max(100, "Name cannot exceed 100 characters")
       .optional(),
     portal: z.enum(["care", "doctor"]).optional().default("care"),
   })
-  .strict({ message: "Unknown fields detected in signup payload" });
+  .strict();
 
 export const resetPasswordInputSchema = z
   .object({
     email: emailSchema,
   })
-  .strict({ message: "Unknown fields detected in password recovery payload" });
+  .strict();
 
 // ==========================================
 // 3. Subscription Schemas
@@ -123,18 +121,18 @@ export const createOrderInputSchema = z
     planId: planTierSchema,
     interval: billingIntervalSchema.optional().default("monthly"),
   })
-  .strict({ message: "Unknown fields detected in order creation payload" });
+  .strict();
 
 export const verifyPaymentInputSchema = z
   .object({
     razorpay_order_id: z
-      .string({ required_error: "Order ID is required" })
+      .string({ message: "Order ID is required" })
       .trim()
       .min(5, "Order ID is too short")
       .max(100, "Order ID is too long")
       .regex(/^(order_[a-zA-Z0-9]+|order_sim_[a-zA-Z0-9_]+)$/, "Invalid Razorpay order ID format"),
     razorpay_payment_id: z
-      .string({ required_error: "Payment ID is required" })
+      .string({ message: "Payment ID is required" })
       .trim()
       .min(5, "Payment ID is too short")
       .max(100, "Payment ID is too long")
@@ -148,7 +146,7 @@ export const verifyPaymentInputSchema = z
     planId: planTierSchema,
     interval: billingIntervalSchema.optional().default("monthly"),
   })
-  .strict({ message: "Unknown fields detected in payment verification payload" });
+  .strict();
 
 // ==========================================
 // 4. Assistant & SLM Schemas
@@ -157,32 +155,32 @@ export const verifyPaymentInputSchema = z
 export const assistantInputSchema = z
   .object({
     question: z
-      .string({ required_error: "Question is required", invalid_type_error: "Question must be a string" })
+      .string({ message: "Question is required" })
       .trim()
       .min(1, "Question cannot be empty")
       .max(800, "Question cannot exceed 800 characters"),
     language: languageSchema.optional().default("en"),
   })
-  .strict({ message: "Unknown fields detected in assistant payload" });
+  .strict();
 
 // ==========================================
 // 5. Daily Activity Input Schema
 // ==========================================
 
 export const sleepQualitySchema = z.enum(["Very Poor", "Poor", "Average", "Good", "Very Good"], {
-  errorMap: () => ({ message: "Sleep quality must be: Very Poor, Poor, Average, Good, or Very Good" }),
+  message: "Sleep quality must be: Very Poor, Poor, Average, Good, or Very Good",
 });
 
 export const medicationStatusSchema = z.enum(["Taken", "Partially Taken", "Missed", "Not Applicable"], {
-  errorMap: () => ({ message: "Medication status must be: Taken, Partially Taken, Missed, or Not Applicable" }),
+  message: "Medication status must be: Taken, Partially Taken, Missed, or Not Applicable",
 });
 
 export const physicalActivityLevelSchema = z.enum(["None", "Low", "Moderate", "High"], {
-  errorMap: () => ({ message: "Physical activity must be: None, Low, Moderate, or High" }),
+  message: "Physical activity must be: None, Low, Moderate, or High",
 });
 
 export const routineCompletionSchema = z.enum(["Not Completed", "Partially Completed", "Mostly Completed", "Completed"], {
-  errorMap: () => ({ message: "Routine completion must be: Not Completed, Partially Completed, Mostly Completed, or Completed" }),
+  message: "Routine completion must be: Not Completed, Partially Completed, Mostly Completed, or Completed",
 });
 
 export const dailyActivitySchema = z
@@ -192,7 +190,7 @@ export const dailyActivitySchema = z
     activity_date: dateStringSchema,
     sleep_quality: sleepQualitySchema,
     sleep_duration_hours: z
-      .number({ required_error: "Sleep duration is required", invalid_type_error: "Sleep duration must be a number" })
+      .number({ message: "Sleep duration is required" })
       .min(0, "Sleep duration cannot be negative")
       .max(24, "Sleep duration cannot exceed 24 hours"),
     medication_status: medicationStatusSchema,
@@ -226,7 +224,7 @@ export const dailyActivitySchema = z
       .optional()
       .default(""),
   })
-  .strict({ message: "Unknown fields detected in daily activity payload" });
+  .strict();
 
 // ==========================================
 // 6. State Route Action Schemas
@@ -236,10 +234,10 @@ export const profileUpdateSchema = z
   .object({
     action: z.literal("profile"),
     role: z.enum(["patient", "caregiver", "doctor"], {
-      errorMap: () => ({ message: "Role must be 'patient', 'caregiver', or 'doctor'" }),
+      message: "Role must be 'patient', 'caregiver', or 'doctor'",
     }),
     language: languageSchema.optional().default("en"),
-    consent: z.boolean({ invalid_type_error: "Consent must be a boolean" }).optional().default(false),
+    consent: z.boolean({ message: "Consent must be a boolean" }).optional().default(false),
   })
   .passthrough();
 
@@ -247,7 +245,7 @@ export const linkRequestSchema = z
   .object({
     action: z.literal("link"),
     code: z
-      .string({ required_error: "Patient code is required", invalid_type_error: "Code must be a string" })
+      .string({ message: "Patient code is required" })
       .trim()
       .min(4, "Patient code is too short")
       .max(20, "Patient code cannot exceed 20 characters")
@@ -258,8 +256,8 @@ export const linkRequestSchema = z
 export const careLinkResponseSchema = z
   .object({
     action: z.literal("care-link:respond"),
-    id: z.number({ required_error: "Link ID is required" }).int().positive("Link ID must be a positive integer"),
-    approve: z.boolean({ required_error: "Approve flag is required" }),
+    id: z.number({ message: "Link ID is required" }).int().positive("Link ID must be a positive integer"),
+    approve: z.boolean({ message: "Approve flag is required" }),
   })
   .passthrough();
 
@@ -267,7 +265,7 @@ export const doctorProfileUpdateSchema = z
   .object({
     action: z.literal("doctor-profile:update"),
     registrationNumber: z
-      .string({ required_error: "Medical registration number is required" })
+      .string({ message: "Medical registration number is required" })
       .trim()
       .min(2, "Registration number must have at least 2 characters")
       .max(60, "Registration number cannot exceed 60 characters"),
@@ -285,7 +283,7 @@ export const doctorConnectSchema = z
   .object({
     action: z.literal("doctor:connect"),
     code: z
-      .string({ required_error: "Doctor code is required" })
+      .string({ message: "Doctor code is required" })
       .trim()
       .min(4, "Doctor code is too short")
       .max(20, "Doctor code cannot exceed 20 characters")
@@ -299,11 +297,11 @@ export const appointmentAddSchema = z
     doctorEmail: emailSchema.optional(),
     patientEmail: emailSchema.optional(),
     startsAt: z
-      .string({ required_error: "Start time is required" })
+      .string({ message: "Start time is required" })
       .trim()
       .refine((val) => !isNaN(Date.parse(val)), "startsAt must be a valid ISO date/time string"),
     durationMinutes: z
-      .number({ invalid_type_error: "Duration must be a number" })
+      .number({ message: "Duration must be a number" })
       .int("Duration must be an integer")
       .min(10, "Minimum appointment duration is 10 minutes")
       .max(180, "Maximum appointment duration is 180 minutes")
@@ -317,9 +315,9 @@ export const appointmentAddSchema = z
 export const appointmentStatusSchema = z
   .object({
     action: z.literal("appointment:status"),
-    id: z.number({ required_error: "Appointment ID is required" }).int().positive("Appointment ID must be a positive integer"),
+    id: z.number({ message: "Appointment ID is required" }).int().positive("Appointment ID must be a positive integer"),
     status: z.enum(["scheduled", "completed", "cancelled"], {
-      errorMap: () => ({ message: "Status must be 'scheduled', 'completed', or 'cancelled'" }),
+      message: "Status must be 'scheduled', 'completed', or 'cancelled'",
     }),
   })
   .passthrough();
@@ -330,7 +328,7 @@ export const safetyZoneUpdateSchema = z
     latitude: latitudeSchema,
     longitude: longitudeSchema,
     radiusMeters: z
-      .number({ required_error: "Radius is required", invalid_type_error: "Radius must be a number" })
+      .number({ message: "Radius is required" })
       .int("Radius must be an integer")
       .min(50, "Radius must be at least 50 meters")
       .max(5000, "Radius cannot exceed 5000 meters"),
@@ -364,12 +362,12 @@ export const reminderAddSchema = z
   .object({
     action: z.literal("reminder:add"),
     title: z
-      .string({ required_error: "Reminder title is required" })
+      .string({ message: "Reminder title is required" })
       .trim()
       .min(1, "Reminder title cannot be empty")
       .max(160, "Reminder title cannot exceed 160 characters"),
     time: z
-      .string({ required_error: "Reminder time is required" })
+      .string({ message: "Reminder time is required" })
       .trim()
       .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Time must be in HH:MM 24-hour format"),
     frequency: z.enum(["daily", "weekly", "weekdays", "once"]).optional().default("daily"),
@@ -381,25 +379,25 @@ export const sessionAddSchema = z
   .object({
     action: z.literal("session:add"),
     game: z
-      .string({ required_error: "Game name is required" })
+      .string({ message: "Game name is required" })
       .trim()
       .min(1, "Game name cannot be empty")
       .max(60, "Game name cannot exceed 60 characters"),
     domain: z
-      .string({ required_error: "Domain is required" })
+      .string({ message: "Domain is required" })
       .trim()
       .min(1, "Domain cannot be empty")
       .max(50, "Domain cannot exceed 50 characters"),
     score: z
-      .number({ required_error: "Score is required" })
+      .number({ message: "Score is required" })
       .min(0, "Score cannot be negative")
       .max(10000, "Score exceeds allowed bound"),
     durationSeconds: z
-      .number({ required_error: "Duration is required" })
+      .number({ message: "Duration is required" })
       .min(0, "Duration cannot be negative")
       .max(86400, "Duration exceeds maximum bound"),
     level: z.number().int().min(1).max(100).optional().default(1),
-    rawMetrics: z.record(z.unknown()).optional(),
+    rawMetrics: z.record(z.string(), z.unknown()).optional(),
   })
   .passthrough();
 
@@ -407,12 +405,12 @@ export const familyMemberAddSchema = z
   .object({
     action: z.literal("family:add"),
     name: z
-      .string({ required_error: "Name is required" })
+      .string({ message: "Name is required" })
       .trim()
       .min(1, "Name cannot be empty")
       .max(100, "Name cannot exceed 100 characters"),
     relationship: z
-      .string({ required_error: "Relationship is required" })
+      .string({ message: "Relationship is required" })
       .trim()
       .min(1, "Relationship cannot be empty")
       .max(80, "Relationship cannot exceed 80 characters"),
@@ -423,7 +421,7 @@ export const familyMemberAddSchema = z
       .optional()
       .default(""),
   })
-  .strict({ message: "Unknown fields detected in family member payload" });
+  .strict();
 
 export const speechAnalysisSchema = z
   .object({
@@ -474,17 +472,32 @@ export type ValidationResult<T> =
   | { success: true; data: T }
   | { success: false; error: string; errors: ValidationErrorDetail[] };
 
-export function validateStrict<T>(schema: z.ZodType<T>, input: unknown): ValidationResult<T> {
+export function validateStrict<T>(
+  schema: { safeParse(data: unknown): { success: true; data: T } | { success: false; error: z.ZodError } },
+  input: unknown
+): ValidationResult<T> {
   const result = schema.safeParse(input);
   if (result.success) {
     return { success: true, data: result.data };
   }
 
-  const errors: ValidationErrorDetail[] = result.error.issues.map((issue) => ({
-    field: issue.path.join(".") || "root",
-    message: issue.message,
-    code: issue.code,
-  }));
+  const errors: ValidationErrorDetail[] = result.error.issues.map((issue) => {
+    let msg = issue.message;
+    if (
+      issue.code === "unrecognized_keys" ||
+      issue.message.toLowerCase().includes("unrecognized key")
+    ) {
+      const keys = "keys" in issue && Array.isArray((issue as any).keys)
+        ? (issue as any).keys.join(", ")
+        : issue.message;
+      msg = `Unknown fields detected: ${keys}`;
+    }
+    return {
+      field: issue.path.join(".") || "root",
+      message: msg,
+      code: issue.code,
+    };
+  });
 
   const errorMessages = errors.map((e) =>
     e.field !== "root" ? `'${e.field}': ${e.message}` : e.message

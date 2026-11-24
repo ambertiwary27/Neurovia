@@ -80,7 +80,7 @@ test("privacy: clearLocalUserData completely purges sensitive patient data from 
   assert.equal(prefs?.theme, "beige");
 });
 
-test("security headers: next.config.ts configures HSTS, X-Frame-Options, nosniff, and CSP-Report-Only", async () => {
+test("security headers: next.config.ts configures HSTS, X-Frame-Options, nosniff, CSP enforcement, and API CORS", async () => {
   assert.ok(typeof nextConfig.headers === "function", "headers function must be defined");
   const headersConfig = await nextConfig.headers();
   assert.ok(headersConfig.length > 0);
@@ -100,10 +100,22 @@ test("security headers: next.config.ts configures HSTS, X-Frame-Options, nosniff
   // X-Frame-Options
   assert.equal(headerMap.get("X-Frame-Options"), "SAMEORIGIN");
 
-  // Content-Security-Policy-Report-Only
-  const csp = headerMap.get("Content-Security-Policy-Report-Only");
-  assert.ok(csp, "CSP-Report-Only header must be present");
+  // X-Permitted-Cross-Domain-Policies
+  assert.equal(headerMap.get("X-Permitted-Cross-Domain-Policies"), "none");
+
+  // Content-Security-Policy (Enforced)
+  const csp = headerMap.get("Content-Security-Policy");
+  assert.ok(csp, "Enforced Content-Security-Policy header must be present");
   assert.match(csp, /checkout\.razorpay\.com/);
   assert.match(csp, /tile\.openstreetmap\.org/);
+  assert.match(csp, /nominatim\.openstreetmap\.org/);
   assert.match(csp, /fonts\.googleapis\.com/);
+
+  // API Route CORS Rules
+  const apiRule = headersConfig.find((h) => h.source === "/api/:path*");
+  assert.ok(apiRule, "API CORS header rule must exist");
+  const apiHeaderMap = new Map(apiRule.headers.map((h) => [h.key, h.value]));
+  assert.ok(apiHeaderMap.has("Access-Control-Allow-Origin"));
+  assert.equal(apiHeaderMap.get("Access-Control-Allow-Methods"), "GET, POST, PUT, DELETE, OPTIONS");
+  assert.equal(apiHeaderMap.get("Access-Control-Allow-Headers"), "Content-Type, Authorization, Idempotency-Key");
 });

@@ -53,25 +53,28 @@ export async function POST(request: Request) {
   });
 
   if (error) {
+    // Log the error internally for server observability, but never leak account existence to clients
+    console.warn("Password reset error for requested address:", error.message);
     const failure = recordAuthFailure(email, ip);
-    return NextResponse.json(
-      {
-        error: error.message,
-        retryAfter: failure.retryAfterSeconds,
-      },
-      {
-        status: failure.backoffActive ? 429 : 400,
-        headers: failure.backoffActive && failure.retryAfterSeconds
-          ? { "Retry-After": String(failure.retryAfterSeconds) }
-          : {},
-      }
-    );
+    if (failure.backoffActive && failure.retryAfterSeconds) {
+      return NextResponse.json(
+        {
+          error: "Too many attempts. Please try again later.",
+          retryAfter: failure.retryAfterSeconds,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(failure.retryAfterSeconds) },
+        }
+      );
+    }
+  } else {
+    recordAuthSuccess(email, ip);
   }
 
-  recordAuthSuccess(email, ip);
-
+  // Consistent generic response preventing account enumeration (OWASP ASVS / Auth Cheat Sheet)
   return NextResponse.json({
     success: true,
-    message: `A recovery code has been sent to ${email}.`,
+    message: `If an account exists with ${email}, password reset instructions have been sent.`,
   });
 }

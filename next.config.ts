@@ -6,8 +6,8 @@ const cspHeader = `
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com;
   img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://*.supabase.co https://checkout.razorpay.com;
   font-src 'self' https://fonts.gstatic.com data:;
-  connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://api.callmebot.com https://www.fast2sms.com;
-  frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com;
+  connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://api.callmebot.com https://www.fast2sms.com https://nominatim.openstreetmap.org;
+  frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://meet.jit.si;
   worker-src 'self' blob:;
   media-src 'self' blob: data:;
   object-src 'none';
@@ -39,7 +39,11 @@ const securityHeaders = [
     value: "camera=(self), microphone=(self), geolocation=(self), payment=(self 'https://checkout.razorpay.com')",
   },
   {
-    key: "Content-Security-Policy-Report-Only",
+    key: "X-Permitted-Cross-Domain-Policies",
+    value: "none",
+  },
+  {
+    key: "Content-Security-Policy",
     value: cspHeader,
   },
 ];
@@ -59,7 +63,26 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
+    const allowedOrigin =
+      process.env.NEXT_PUBLIC_APP_URL || "https://neurovia-care.vercel.app";
     return [
+      {
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Access-Control-Allow-Origin",
+            value: allowedOrigin,
+          },
+          {
+            key: "Access-Control-Allow-Methods",
+            value: "GET, POST, PUT, DELETE, OPTIONS",
+          },
+          {
+            key: "Access-Control-Allow-Headers",
+            value: "Content-Type, Authorization, Idempotency-Key",
+          },
+        ],
+      },
       {
         source: "/(.*)",
         headers: securityHeaders,
