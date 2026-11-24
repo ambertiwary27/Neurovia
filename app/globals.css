@@ -6044,3 +6044,37 @@ html[data-mobile-device="true"] [data-slot="dialog-content"] {
   height: 20px;
   flex-shrink: 0;
 }
+.facebook-auth-button {
+  width: 100%;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--cloudy-white, #FDFDFE);
+  color: var(--deep-navy, #172B3A);
+  border: 1.5px solid var(--line, #e2e8f0);
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(23, 43, 58, 0.06);
+  transition: all 0.2s ease;
+  margin-top: 10px;
+}
+.facebook-auth-button:hover {
+  background: #ffffff;
+  border-color: #1877F2;
+  box-shadow: 0 4px 14px rgba(24, 119, 242, 0.2);
+  transform: translateY(-1px);
+}
+.facebook-auth-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+.facebook-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
