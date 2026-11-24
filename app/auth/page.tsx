@@ -62,8 +62,22 @@ export default function AuthPage() {
       setMode(modeParam);
     }
 
-    if (params.has("error")) {
+    const hash = typeof window !== "undefined" ? window.location.hash.replace(/^#/, "") : "";
+    const hashParams = hash ? new URLSearchParams(hash) : null;
+    const errorDesc = params.get("error_description") || hashParams?.get("error_description");
+    const errorParam = params.get("error") || hashParams?.get("error");
+
+    if (errorDesc) {
+      const decoded = decodeURIComponent(errorDesc.replace(/\+/g, " "));
+      if (decoded.toLowerCase().includes("user profile")) {
+        setError("Could not retrieve your profile from this provider. If your account was originally registered with Google, please click 'Continue with Google'.");
+      } else {
+        setError(decoded);
+      }
+    } else if (errorParam === "confirmation") {
       setError("Confirmation failed or link expired. Request a fresh recovery code.");
+    } else if (errorParam) {
+      setError(decodeURIComponent(errorParam.replace(/\+/g, " ")));
     }
 
     if (recovery) {
