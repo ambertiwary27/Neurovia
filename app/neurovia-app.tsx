@@ -2278,10 +2278,10 @@ export default function NeuroviaApp({
               <span>{PRICING_PLANS[activeTier].name} ({formatINR(PRICING_PLANS[activeTier].monthlyPrice)})</span>
             </a>
           )}
-          <span className="secure">
+          <span className="secure hidden md:inline-flex">
             <ShieldCheck /> {t.privacy}
           </span>
-          <label className="language">
+          <label className="language hidden md:inline-flex">
             <Languages />
             <select
               aria-label="Language"
@@ -2304,7 +2304,7 @@ export default function NeuroviaApp({
               ))}
             </select>
           </label>
-          <button className="icon-text" onClick={speak} aria-label="Read a summary of the current page">
+          <button className="icon-text hidden md:inline-flex" onClick={speak} aria-label="Read a summary of the current page">
             <Volume2 /> <span>{t.listen}</span>
           </button>
           <button

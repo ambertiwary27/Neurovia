@@ -467,7 +467,6 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
         onSelectSuggestion={(text) => void processTranscript(text)}
         onLanguageChange={changeLanguage}
       />
-      <VoiceLanguageSelector language={context.language} onChange={changeLanguage} />
       <VoiceButton state={voiceState} language={context.language} onActivate={() => void activate()} />
     </div>
   );
