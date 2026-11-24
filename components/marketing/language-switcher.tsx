@@ -64,7 +64,7 @@ export function LanguageSwitcher({
         value={mounted ? currentLang : "en"}
         onChange={handleChange}
         aria-label="Select language"
-        className="bg-surface text-ink text-sm font-semibold border border-control-border rounded-xl px-3 py-2 min-h-[48px] focus-visible:outline-focus cursor-pointer shadow-xs transition hover:border-focus"
+        className="bg-surface text-ink text-sm font-semibold border border-control-border rounded-xl px-2.5 py-1.5 h-10 max-w-[150px] sm:max-w-none text-ellipsis focus-visible:outline-focus cursor-pointer shadow-xs transition hover:border-focus"
       >
         {SUPPORTED_LANGUAGES.map((code) => {
           const meta = LANGUAGES_META[code];

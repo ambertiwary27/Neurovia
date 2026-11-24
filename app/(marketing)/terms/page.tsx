@@ -20,7 +20,7 @@ export default function TermsOfServicePage() {
           Terms of Service
         </h1>
         <p className="text-sm text-ink-soft">
-          Last updated: November 22, 2026 &bull; Version 1.0 (Draft)
+          Last updated: November 24, 2026 &bull; Version 1.0
         </p>
       </div>
 

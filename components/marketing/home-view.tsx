@@ -6,10 +6,7 @@ import Link from "next/link";
 import { getMarketingContent } from "@/content/marketing";
 import { useCurrentLanguage } from "@/lib/i18n";
 import { ArrowRightIcon, CheckIcon } from "@/components/marketing/icons";
-import {
-  FloatingColorSwatches,
-  CaregiverFeaturePill,
-} from "@/components/marketing/floating-swatches";
+import { CaregiverFeaturePill } from "@/components/marketing/floating-swatches";
 
 export function MarketingHomeView() {
   const lang = useCurrentLanguage();
@@ -92,15 +89,10 @@ export function MarketingHomeView() {
               </div>
             </div>
 
-            {/* Right Column: Two-device hero screenshot showcase with floating cards */}
+            {/* Right Column: Two-device hero screenshot showcase */}
             <div className="lg:col-span-6 hero-media-reveal relative">
-              {/* Floating Color Swatches (Inspired by the Reel) */}
-              <div className="hidden xl:block absolute -top-8 -right-4 z-20">
-                <FloatingColorSwatches />
-              </div>
-
               {/* Floating Feature Status Pill */}
-              <div className="hidden sm:block absolute -bottom-6 left-6 z-20 animate-float-slow">
+              <div className="hidden sm:block absolute -top-4 right-2 sm:right-6 z-20 animate-float-slow">
                 <CaregiverFeaturePill
                   title="Afternoon Medicine"
                   subtitle="Confirmed by Maa at 2:15 PM"
@@ -108,37 +100,37 @@ export function MarketingHomeView() {
                 />
               </div>
 
-              {/* Device Showcase Pair */}
-              <div className="relative mx-auto flex flex-col sm:flex-row items-center justify-center gap-4 lg:gap-6">
+              {/* Clean Device Showcase Pair */}
+              <div className="relative mx-auto flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-8 pt-4">
                 {/* Device 1: Phone (Patient Today view) */}
-                <div className="w-[260px] sm:w-[280px] shrink-0 z-10 transition-transform duration-300 hover:scale-[1.02]">
+                <div className="w-[240px] sm:w-[260px] shrink-0 z-10 transition-transform duration-300 hover:scale-[1.02]">
                   <Image
                     src="/screenshots/hero-patient-phone.png"
                     alt={hero.patientScreenAlt}
                     width={560}
                     height={1120}
                     priority
-                    className="marketing-screenshot rounded-3xl"
-                    sizes="(max-width: 640px) 260px, 280px"
+                    className="marketing-screenshot rounded-3xl shadow-xl shadow-slate-900/10"
+                    sizes="(max-width: 640px) 240px, 260px"
                   />
                 </div>
 
                 {/* Device 2: Laptop (Caregiver Overview) */}
-                <div className="w-full sm:w-[380px] lg:w-[440px] shrink-0 sm:-ml-12 lg:-ml-16 mt-4 sm:mt-12 transition-transform duration-300 hover:scale-[1.01]">
+                <div className="w-full sm:w-[380px] lg:w-[420px] shrink-0 transition-transform duration-300 hover:scale-[1.01]">
                   <Image
                     src="/screenshots/hero-caregiver-laptop.png"
                     alt={hero.caregiverScreenAlt}
                     width={880}
                     height={560}
                     priority
-                    className="marketing-screenshot rounded-2xl"
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 380px, 440px"
+                    className="marketing-screenshot rounded-2xl shadow-xl shadow-slate-900/10"
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 380px, 420px"
                   />
                 </div>
               </div>
 
-              {/* Honest sample data caption */}
-              <p className="text-xs text-ink-soft text-center mt-6">
+              {/* Honest sample data caption with clean margin */}
+              <p className="text-xs text-ink-soft text-center mt-8">
                 {hero.caption}
               </p>
             </div>
