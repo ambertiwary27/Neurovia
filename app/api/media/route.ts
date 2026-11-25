@@ -19,6 +19,13 @@ async function handleGET(request: Request){
     const object=await env.BUCKET.get(row.profile_photo_key); if(!object)return new Response("Not found",{status:404});
     return new Response(object.body,{headers:{"content-type":row.profile_photo_content_type||"image/jpeg","cache-control":"private, max-age=300","x-content-type-options":"nosniff"}});
   }
+  const familyId=Number(url.searchParams.get("familyId"));
+  if(familyId){
+    const row=await env.DB.prepare("SELECT photo_key,photo_content_type FROM family_members WHERE id=? AND patient_email=?").bind(familyId,auth.patientEmail).first<{photo_key:string|null;photo_content_type:string|null}>();
+    if(!row?.photo_key)return new Response("Not found",{status:404});
+    const object=await env.BUCKET.get(row.photo_key); if(!object)return new Response("Not found",{status:404});
+    return new Response(object.body,{headers:{"content-type":row.photo_content_type||"image/jpeg","cache-control":"private, max-age=300","x-content-type-options":"nosniff"}});
+  }
   const id=Number(url.searchParams.get("id"));
   if(id){
     const row=await env.DB.prepare("SELECT object_key,content_type FROM memory_items WHERE id=? AND patient_email=?").bind(id,auth.patientEmail).first<{object_key:string;content_type:string}>();
@@ -26,7 +33,7 @@ async function handleGET(request: Request){
     return new Response(object.body,{headers:{"content-type":row.content_type,"cache-control":"private, max-age=300","x-content-type-options":"nosniff"}});
   }
   const memories=await env.DB.prepare("SELECT id,kind,title,description,happened_on,family_member,content_type,created_at FROM memory_items WHERE patient_email=? ORDER BY COALESCE(happened_on,created_at) DESC LIMIT 500").bind(auth.patientEmail).all();
-  const family=await env.DB.prepare("SELECT id,name,relationship,notes,created_at FROM family_members WHERE patient_email=? ORDER BY id DESC").bind(auth.patientEmail).all();
+  const family=await env.DB.prepare("SELECT id,name,relationship,notes,photo_key,photo_settings,created_at FROM family_members WHERE patient_email=? ORDER BY id DESC").bind(auth.patientEmail).all();
   return Response.json({memories:memories.results,family:family.results});
 }
 
@@ -40,12 +47,25 @@ async function handlePOST(request: Request){
     const contentType=media.contentType||file.type;
     if(String(form.get("kind"))==="profile"){
       if(!media.isImage)return Response.json({error:"Use a supported image (JPEG, PNG, WebP, GIF) up to 4 MB"},{status:400});
+      const cropSettings = form.get("cropSettings");
       const existing=await env.DB.prepare("SELECT profile_photo_key FROM patient_details WHERE patient_email=?").bind(auth.patientEmail).first<{profile_photo_key:string|null}>();
       const key=`${encodeURIComponent(auth.patientEmail)}/profile/${crypto.randomUUID()}`;
       await env.BUCKET.put(key,file.stream(),{httpMetadata:{contentType}});
-      await env.DB.prepare("INSERT INTO patient_details (patient_email,profile_photo_key,profile_photo_content_type,updated_at,updated_by) VALUES (?,?,?,?,?) ON CONFLICT(patient_email) DO UPDATE SET profile_photo_key=excluded.profile_photo_key,profile_photo_content_type=excluded.profile_photo_content_type,updated_at=excluded.updated_at,updated_by=excluded.updated_by").bind(auth.patientEmail,key,contentType,now,auth.profile.email).run();
+      await env.DB.prepare("INSERT INTO patient_details (patient_email,profile_photo_key,profile_photo_content_type,profile_photo_crop_settings,updated_at,updated_by) VALUES (?,?,?,?,?,?) ON CONFLICT(patient_email) DO UPDATE SET profile_photo_key=excluded.profile_photo_key,profile_photo_content_type=excluded.profile_photo_content_type,profile_photo_crop_settings=excluded.profile_photo_crop_settings,updated_at=excluded.updated_at,updated_by=excluded.updated_by").bind(auth.patientEmail,key,contentType,cropSettings ? String(cropSettings) : null,now,auth.profile.email).run();
       if(existing?.profile_photo_key&&existing.profile_photo_key!==key)await env.BUCKET.delete(existing.profile_photo_key);
       return Response.json({ok:true,updatedAt:now});
+    }
+    if(String(form.get("kind"))==="family_photo"){
+      if(!media.isImage)return Response.json({error:"Use a supported image (JPEG, PNG, WebP, GIF) up to 4 MB"},{status:400});
+      const familyId = Number(form.get("familyId"));
+      if(!familyId) return Response.json({error:"Missing family member ID"},{status:400});
+      const cropSettings = form.get("cropSettings");
+      const existing=await env.DB.prepare("SELECT photo_key FROM family_members WHERE id=? AND patient_email=?").bind(familyId,auth.patientEmail).first<{photo_key:string|null}>();
+      const key=`${encodeURIComponent(auth.patientEmail)}/family/${familyId}/${crypto.randomUUID()}`;
+      await env.BUCKET.put(key,file.stream(),{httpMetadata:{contentType}});
+      await env.DB.prepare("UPDATE family_members SET photo_key=?,photo_content_type=?,photo_settings=? WHERE id=? AND patient_email=?").bind(key,contentType,cropSettings ? String(cropSettings) : null,familyId,auth.patientEmail).run();
+      if(existing?.photo_key&&existing.photo_key!==key)await env.BUCKET.delete(existing.photo_key);
+      return Response.json({ok:true,photoKey:key});
     }
     const kind=String(form.get("kind"))==="voice"?"voice":"photo";
     const allowed=kind==="voice"?media.isAudio:media.isImage;
@@ -80,11 +100,44 @@ async function handlePOST(request: Request){
       );
     }
     const { name, relationship, notes } = validation.data;
-    await env.DB.prepare(
-      "INSERT INTO family_members (patient_email,name,relationship,notes,created_at) VALUES (?,?,?,?,?)"
+    const insertResult = await env.DB.prepare(
+      "INSERT INTO family_members (patient_email,name,relationship,notes,created_at) VALUES (?,?,?,?,?) RETURNING id"
     )
       .bind(auth.patientEmail, name, relationship, notes, now)
+      .first<{ id: number }>();
+    return Response.json({ ok: true, id: insertResult?.id });
+  }
+
+  if (body.action === "family:update") {
+    const id = Number(body.id);
+    if (!id) return Response.json({ error: "Missing family member ID" }, { status: 400 });
+    const name = String(body.name || "").trim().slice(0, 80);
+    const relationship = String(body.relationship || "").trim().slice(0, 80);
+    const notes = String(body.notes || "").slice(0, 500);
+    const cropSettings = body.photo_settings ? JSON.stringify(body.photo_settings) : null;
+    await env.DB.prepare(
+      "UPDATE family_members SET name=?, relationship=?, notes=?, photo_settings=COALESCE(?, photo_settings) WHERE id=? AND patient_email=?"
+    )
+      .bind(name, relationship, notes, cropSettings, id, auth.patientEmail)
       .run();
+    return Response.json({ ok: true });
+  }
+
+  if (body.action === "family:delete") {
+    const id = Number(body.id);
+    if (!id) return Response.json({ error: "Missing family member ID" }, { status: 400 });
+    const existing = await env.DB.prepare("SELECT photo_key FROM family_members WHERE id=? AND patient_email=?").bind(id, auth.patientEmail).first<{photo_key: string|null}>();
+    if (existing?.photo_key) await env.BUCKET.delete(existing.photo_key);
+    await env.DB.prepare("DELETE FROM family_members WHERE id=? AND patient_email=?").bind(id, auth.patientEmail).run();
+    return Response.json({ ok: true });
+  }
+
+  if (body.action === "family:photo_remove") {
+    const id = Number(body.id);
+    if (!id) return Response.json({ error: "Missing family member ID" }, { status: 400 });
+    const existing = await env.DB.prepare("SELECT photo_key FROM family_members WHERE id=? AND patient_email=?").bind(id, auth.patientEmail).first<{photo_key: string|null}>();
+    if (existing?.photo_key) await env.BUCKET.delete(existing.photo_key);
+    await env.DB.prepare("UPDATE family_members SET photo_key=NULL, photo_content_type=NULL, photo_settings=NULL WHERE id=? AND patient_email=?").bind(id, auth.patientEmail).run();
     return Response.json({ ok: true });
   }
   return Response.json({ error: "Unknown action" }, { status: 400 });
@@ -98,6 +151,13 @@ async function handleDELETE(request: Request) {
     if(row?.profile_photo_key)await env.BUCKET.delete(row.profile_photo_key);
     await env.DB.prepare("UPDATE patient_details SET profile_photo_key=NULL,profile_photo_content_type=NULL,updated_at=?,updated_by=? WHERE patient_email=?").bind(new Date().toISOString(),auth.profile.email,auth.patientEmail).run();
     return Response.json({ok:true});
+  }
+  const familyId = Number(url.searchParams.get("familyId"));
+  if (familyId) {
+    const row = await env.DB.prepare("SELECT photo_key FROM family_members WHERE id=? AND patient_email=?").bind(familyId, auth.patientEmail).first<{photo_key: string|null}>();
+    if (row?.photo_key) await env.BUCKET.delete(row.photo_key);
+    await env.DB.prepare("UPDATE family_members SET photo_key=NULL, photo_content_type=NULL, photo_settings=NULL WHERE id=? AND patient_email=?").bind(familyId, auth.patientEmail).run();
+    return Response.json({ ok: true });
   }
   const id=Number(url.searchParams.get("id"));
   if(!id)return Response.json({error:"Memory not found"},{status:400});

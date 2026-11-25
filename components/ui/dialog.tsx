@@ -55,43 +55,16 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
-  // Some iOS in-app browsers expose a desktop CSS viewport and ignore the
-  // expected max-width media query. Resolve touch devices at render time and
-  // apply the mobile geometry directly to the portal content.
-  const touchDevice =
-    typeof window !== "undefined" &&
-    window.innerWidth < 640 &&
-    (("ontouchstart" in window) || navigator.maxTouchPoints > 0)
-  const mobileStyle: React.CSSProperties | undefined = touchDevice
-    ? {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: "auto",
-        bottom: "auto",
-        width: "100vw",
-        maxWidth: "100vw",
-        minWidth: 0,
-        height: "100dvh",
-        maxHeight: "100dvh",
-        transform: "none",
-        overflowX: "hidden",
-        overflowY: "auto",
-        borderRadius: 0,
-        boxSizing: "border-box",
-      }
-    : undefined
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-[50%] left-[50%] z-[100] grid w-full max-w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          "fixed top-[50%] left-[50%] z-[100] grid w-full max-w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 rounded-2xl border bg-background p-6 shadow-xl duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg max-sm:w-[calc(100%-1.25rem)] max-sm:max-h-[calc(100dvh-1.25rem)] max-sm:p-4",
           className
         )}
         {...props}
-        style={{ ...mobileStyle, ...props.style }}
       >
         {children}
         {showCloseButton && (

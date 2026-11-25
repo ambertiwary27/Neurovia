@@ -31,11 +31,13 @@ import { NotificationPreferences } from "@/components/dashboard/NotificationPref
 import { initializeNativeMobileUI, triggerHaptic } from "@/lib/mobile/nativeBridge";
 import {
   type ActiveTier,
+  type BillingInterval,
   type PlanTier,
   PRICING_PLANS,
   type FeatureKey,
   canAccessFeature,
   isGameAllowed,
+  getPrice,
   getStoredActiveTier,
   getStoredSubscription,
   saveStoredSubscription,
@@ -43,6 +45,10 @@ import {
   formatINR,
 } from "@/lib/pricing";
 import { SubscriptionGateDialog } from "@/components/subscription-gate-dialog";
+import { InAppPricingModal } from "@/components/in-app-pricing-modal";
+import { PhotoCustomizerModal, type CropSettings } from "@/components/photo-customizer-modal";
+import { SettingsDialog, type ThemeOption } from "@/components/settings-dialog";
+import { AppNavDrawer } from "@/components/app-nav-drawer";
 import { MobileForceUpdateDialog } from "@/components/mobile-force-update";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { getClientLanguage, setLanguageCookie, type Language } from "@/lib/i18n";
@@ -107,6 +113,9 @@ import {
   Volume2,
   Wifi,
   Zap,
+  Crop,
+  RotateCcw,
+  Settings,
 } from "lucide-react";
 import {
   Dialog,
@@ -220,6 +229,7 @@ type PatientDetails = {
   help_instructions: string;
   callmebot_api_key?: string;
   profile_photo_key: string | null;
+  profile_photo_crop_settings?: any;
   updated_at: string;
   updated_by: string;
 };
@@ -284,6 +294,9 @@ type FamilyMember = {
   name: string;
   relationship: string;
   notes: string;
+  photo_key?: string | null;
+  photo_settings?: any | null;
+  created_at?: string;
 };
 
 const copy: Record<string, Record<string, string>> = {
@@ -1814,6 +1827,91 @@ function translateClinicalRisk(text: string | null | undefined, language: string
   return text;
 }
 
+const DEFAULT_DEV_STATE: State = {
+  profile: {
+    display_name: "Simran Kaur",
+    role: "caregiver",
+    preferred_language: "en",
+    patient_code: "NV-TEST99",
+    linked_patient_email: "patient@neurovia.care",
+    consent_accepted: 1,
+  },
+  patient: {
+    display_name: "Harpreet Singh",
+    patient_code: "NV-TEST99",
+    preferred_language: "en",
+    consent_accepted: 1,
+  },
+  patientDetails: {
+    date_of_birth: "1954-05-12",
+    gender: "Male",
+    height_cm: 172,
+    weight_kg: 68,
+    blood_group: "O+",
+    home_address: "14 Sector 9, Chandigarh",
+    caregiver_name: "Simran Kaur",
+    caregiver_phone: "919876543210",
+    emergency_contact_name: "Simran Kaur",
+    emergency_contact_phone: "919876543210",
+    doctor_name: "Dr. A. Verma",
+    doctor_phone: "919876543211",
+    clinic_name: "Fortis Hospital",
+    last_appointment: "2026-11-10T10:00",
+    next_appointment: "2026-12-15T11:00",
+    medications: "Donepezil 5mg once daily",
+    allergies: "Penicillin",
+    medical_conditions: "Mild Cognitive Impairment",
+    accessibility_needs: "Reading glasses",
+    emergency_instructions: "Call primary caretaker",
+    favorite_activities: "Gardening, Morning walks",
+    favorite_food: "Dal and roti",
+    favorite_music: "Classical ragas",
+    daily_routine: "Wake up at 7am, walk at 8am",
+    comfort_notes: "Comfortable with family photos",
+    distress_triggers: "Loud sudden noises",
+    caregiver_notes: "Very cheerful in mornings",
+    help_instructions: "Speak slowly and clearly",
+    profile_photo_key: null,
+    updated_at: new Date().toISOString(),
+    updated_by: "caregiver",
+  },
+  reminders: [
+    {
+      id: 1,
+      title: "Morning Medicine",
+      due_at: new Date(Date.now() + 3600000).toISOString(),
+      note: "After breakfast",
+      type: "medicine",
+      completed: 0,
+    },
+  ],
+  sessions: [],
+  cognitive: {
+    score: 85,
+    level: 12,
+    trend: 3,
+    rating: "Steady",
+  },
+  gameLevels: {},
+  family: [
+    {
+      id: 1,
+      name: "Maya Singh",
+      relationship: "Daughter",
+      notes: "Lives in Chandigarh, visits on weekends",
+      photo_key: null,
+    },
+    {
+      id: 2,
+      name: "Arun Singh",
+      relationship: "Son",
+      notes: "Call on Wednesdays",
+      photo_key: null,
+    },
+  ],
+  memories: [],
+};
+
 export default function NeuroviaApp({
   protectedMode = false,
   initialToken = "",
@@ -1857,14 +1955,48 @@ export default function NeuroviaApp({
   const [reminderOpen, setReminderOpen] = useState(false),
     [linkOpen, setLinkOpen] = useState(false),
     [profileOpen, setProfileOpen] = useState(false),
+    [navDrawerOpen, setNavDrawerOpen] = useState(false),
+    [settingsOpen, setSettingsOpen] = useState(false),
     [game, setGame] = useState<string | null>(null),
     [toolkitOpen, setToolkitOpen] = useState(false),
     [toolkitTab, setToolkitTab] = useState<CareToolkitTab>("memories");
+  const [currentTheme, setCurrentTheme] = useState<ThemeOption>("system");
+
+  useEffect(() => {
+    try {
+      const saved = (localStorage.getItem("neurovia_theme") as ThemeOption) || "system";
+      setCurrentTheme(saved);
+      applyTheme(saved);
+    } catch {}
+  }, []);
+
+  const applyTheme = (theme: ThemeOption) => {
+    try {
+      localStorage.setItem("neurovia_theme", theme);
+      const resolved = theme === "system"
+        ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+        : theme;
+      document.documentElement.setAttribute("data-theme", resolved);
+      if (resolved === "dark") document.documentElement.classList.add("dark");
+      else document.documentElement.classList.remove("dark");
+    } catch {}
+  };
+
+  const handleThemeChange = (newTheme: ThemeOption) => {
+    setCurrentTheme(newTheme);
+    applyTheme(newTheme);
+  };
+
   const [dashboardView, setDashboardView] = useState<DashboardView>("overview");
   const [pendingReminderIds, setPendingReminderIds] = useState<Set<number>>(() => new Set());
   const [emergencySending, setEmergencySending] = useState(false);
   const [sosModalOpen, setSosModalOpen] = useState(false);
   const [activeTier, setActiveTier] = useState<ActiveTier>("none");
+  const [activeInterval, setActiveInterval] = useState<BillingInterval | null>(null);
+  const [subscriptionExpiresAt, setSubscriptionExpiresAt] = useState<string | null>(null);
+  const manualTestOverrideRef = useRef(false);
+  const [planModalOpen, setPlanModalOpen] = useState(false);
+  const [planModalTier, setPlanModalTier] = useState<PlanTier | undefined>(undefined);
   const [gateModal, setGateModal] = useState<{
     open: boolean;
     featureTitle: string;
@@ -1875,12 +2007,84 @@ export default function NeuroviaApp({
     requiredTier: "normal",
   });
 
-  useEffect(() => {
-    setActiveTier(getStoredActiveTier());
-    const onStorage = () => setActiveTier(getStoredActiveTier());
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+  const applyStoredSubscription = useCallback(() => {
+    const stored = getStoredSubscription();
+    if (stored) {
+      setActiveTier(stored.tier);
+      setActiveInterval(stored.interval);
+      setSubscriptionExpiresAt(stored.expiresAt || null);
+    } else {
+      setActiveTier("none");
+      setActiveInterval(null);
+      setSubscriptionExpiresAt(null);
+    }
   }, []);
+
+  const syncSubscription = useCallback(async (token?: string) => {
+    if (!protectedMode) return;
+    try {
+      let activeToken = typeof token === "string" && token ? token : accessToken;
+      if (!activeToken) {
+        const { data } = await supabase.auth.getSession();
+        activeToken = data?.session?.access_token || "";
+      }
+      const headers: Record<string, string> = activeToken
+        ? { Authorization: `Bearer ${activeToken}` }
+        : {};
+      const res = await fetch("/api/subscription/status", {
+        headers,
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.subscription) {
+        manualTestOverrideRef.current = false;
+        const sub = {
+          tier: data.subscription.tier as PlanTier,
+          interval: data.subscription.interval as BillingInterval,
+          expiresAt: String(data.subscription.expiresAt),
+        };
+        saveStoredSubscription(sub);
+        setActiveTier(sub.tier);
+        setActiveInterval(sub.interval);
+        setSubscriptionExpiresAt(sub.expiresAt);
+      } else if (!manualTestOverrideRef.current) {
+        clearStoredSubscription();
+        setActiveTier("none");
+        setActiveInterval(null);
+        setSubscriptionExpiresAt(null);
+      }
+    } catch {
+      // Keep current subscription on transient offline errors
+    }
+  }, [accessToken, protectedMode]);
+
+  useEffect(() => {
+    applyStoredSubscription();
+    window.addEventListener("storage", applyStoredSubscription);
+    const onFocus = () => {
+      if (protectedMode) void syncSubscription();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && protectedMode) {
+        void syncSubscription();
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("storage", applyStoredSubscription);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [applyStoredSubscription, protectedMode, syncSubscription]);
+
+  useEffect(() => {
+    if (protectedMode && accessToken) {
+      void syncSubscription(accessToken);
+    }
+  }, [accessToken, protectedMode, syncSubscription]);
 
   const triggerGate = useCallback((featureTitle: string, requiredTier: PlanTier = "normal") => {
     setGateModal({
@@ -1891,6 +2095,7 @@ export default function NeuroviaApp({
   }, []);
 
   const handleTestActivateTier = useCallback((tier: PlanTier) => {
+    manualTestOverrideRef.current = true;
     const sub = {
       tier,
       interval: "monthly" as const,
@@ -1898,11 +2103,16 @@ export default function NeuroviaApp({
     };
     saveStoredSubscription(sub);
     setActiveTier(tier);
+    setActiveInterval("monthly");
+    setSubscriptionExpiresAt(sub.expiresAt);
   }, []);
 
   const handleResetUnsubscribed = useCallback(() => {
+    manualTestOverrideRef.current = true;
     clearStoredSubscription();
     setActiveTier("none");
+    setActiveInterval(null);
+    setSubscriptionExpiresAt(null);
   }, []);
   const t = copy[language] || copy.en;
   useEffect(() => {
@@ -1940,17 +2150,34 @@ export default function NeuroviaApp({
     try {
       let activeToken =
         typeof token === "string" && token ? token : accessToken;
+      const isDev = typeof document !== "undefined" && document.cookie.includes("neurovia_dev_preview=1");
+      if (!activeToken && isDev) {
+        setState(DEFAULT_DEV_STATE);
+        setRole("caregiver");
+        return;
+      }
       if (!activeToken)
         throw new Error("Please sign in again to open your care space.");
       let r = await fetch("/api/state", {
         cache: "no-store",
         headers: { Authorization: `Bearer ${activeToken}` },
       });
+      if (r.status === 401 && isDev) {
+        setState(DEFAULT_DEV_STATE);
+        setRole("caregiver");
+        return;
+      }
       if (r.status === 401) {
         const { data, error: refreshError } =
           await supabase.auth.refreshSession();
-        if (refreshError || !data.session)
+        if (refreshError || !data.session) {
+          if (isDev) {
+            setState(DEFAULT_DEV_STATE);
+            setRole("caregiver");
+            return;
+          }
           throw new Error("Your session expired. Please sign in again.");
+        }
         activeToken = data.session.access_token;
         setAccessToken(activeToken);
         r = await fetch("/api/state", {
@@ -1958,12 +2185,18 @@ export default function NeuroviaApp({
           headers: { Authorization: `Bearer ${activeToken}` },
         });
       }
-      if (!r.ok)
+      if (!r.ok) {
+        if (isDev) {
+          setState(DEFAULT_DEV_STATE);
+          setRole("caregiver");
+          return;
+        }
         throw new Error(
           r.status === 401
             ? "Your session expired. Please sign in again."
             : "Your care space could not be loaded.",
         );
+      }
       const data = await r.json();
       setState(data);
       if (data.profile?.preferred_language) {
@@ -1984,8 +2217,8 @@ export default function NeuroviaApp({
     if (!protectedMode) return;
     let active = true;
 
-    // If initial token was passed from server, start loading state immediately
-    if (initialToken) {
+    const isDev = typeof document !== "undefined" && document.cookie.includes("neurovia_dev_preview=1");
+    if (initialToken || isDev) {
       load(initialToken);
     }
 
@@ -1995,15 +2228,25 @@ export default function NeuroviaApp({
 
     supabase.auth
       .getSession()
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (!active) return;
+        let session = data?.session;
+        if (!session) {
+          const { data: refreshed } = await supabase.auth.refreshSession().catch(() => ({ data: { session: null } }));
+          if (!active) return;
+          session = refreshed?.session ?? null;
+        }
         clearTimeout(authTimer);
-        const session = data?.session;
         if (session) {
           setAccessToken(session.access_token);
-          if (protectedMode && !initialToken) load(session.access_token);
+          if (protectedMode && (!initialToken || initialToken !== session.access_token)) {
+            load(session.access_token);
+          }
         } else if (protectedMode && !initialToken) {
-          window.location.replace("/auth");
+          const isDev = typeof document !== "undefined" && document.cookie.includes("neurovia_dev_preview=1");
+          if (!isDev) {
+            window.location.replace("/auth");
+          }
         }
         setAuthReady(true);
       })
@@ -2015,10 +2258,13 @@ export default function NeuroviaApp({
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      if (session) setAccessToken(session.access_token);
-      else if (protectedMode) window.location.replace("/auth");
+      if (session) {
+        setAccessToken(session.access_token);
+      } else if (protectedMode && event === "SIGNED_OUT") {
+        window.location.replace("/auth");
+      }
     });
     return () => {
       active = false;
@@ -2247,9 +2493,9 @@ export default function NeuroviaApp({
         <div className="brand-menu">
           <button
             className="menu-button"
-            onClick={() => setProfileOpen(true)}
-            aria-label={isDoctor ? "Open doctor profile" : "Open patient information"}
-            aria-expanded={profileOpen}
+            onClick={() => setNavDrawerOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={navDrawerOpen}
           >
             <Menu />
           </button>
@@ -2257,69 +2503,118 @@ export default function NeuroviaApp({
         </div>
         <div className="top-actions">
           {activeTier === "none" ? (
-            <a
-              href="/pricing"
-              className="topbar-plan-pill none"
+            <button
+              type="button"
+              onClick={() => {
+                setPlanModalTier(undefined);
+                setPlanModalOpen(true);
+              }}
+              className="topbar-plan-pill none cursor-pointer"
               title="No active subscription. All features are locked. Click to view plans starting from ₹1."
             >
               <Lock style={{ width: 14, height: 14 }} />
               <span className="hidden sm:inline">No Plan · Locked (From ₹1)</span>
               <span className="sm:hidden">No Plan (₹1)</span>
-            </a>
-          ) : (
-            <a
-              href="/pricing"
-              className={`topbar-plan-pill ${activeTier}`}
-              title={`Active Plan: ${PRICING_PLANS[activeTier].name} (${formatINR(PRICING_PLANS[activeTier].monthlyPrice)}/mo). Click to manage.`}
-            >
-              {activeTier === "normal" && <Sparkles style={{ width: 14, height: 14 }} />}
-              {activeTier === "lite" && <Zap style={{ width: 14, height: 14 }} />}
-              {activeTier === "pro" && <ShieldCheck style={{ width: 14, height: 14 }} />}
-              <span>{PRICING_PLANS[activeTier].name} ({formatINR(PRICING_PLANS[activeTier].monthlyPrice)})</span>
-            </a>
-          )}
+            </button>
+          ) : (() => {
+            const billingInterval = activeInterval || "monthly";
+            const planPrice = getPrice(activeTier, billingInterval);
+            const intervalSuffix = billingInterval === "yearly" ? "/yr" : "/mo";
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  setPlanModalTier(activeTier);
+                  setPlanModalOpen(true);
+                }}
+                className={`topbar-plan-pill ${activeTier} cursor-pointer`}
+                title={`Active Plan: ${PRICING_PLANS[activeTier].name} (${billingInterval === "yearly" ? "Yearly" : "Monthly"} · ${formatINR(planPrice)}${intervalSuffix}). Click to manage.`}
+              >
+                {activeTier === "normal" && <Sparkles style={{ width: 14, height: 14 }} />}
+                {activeTier === "lite" && <Zap style={{ width: 14, height: 14 }} />}
+                {activeTier === "pro" && <ShieldCheck style={{ width: 14, height: 14 }} />}
+                <span>{PRICING_PLANS[activeTier].name} ({formatINR(planPrice)}{intervalSuffix})</span>
+              </button>
+            );
+          })()}
           <span className="secure hidden md:inline-flex">
             <ShieldCheck /> {t.privacy}
           </span>
-          <label className="language hidden md:inline-flex">
-            <Languages />
-            <select
-              aria-label="Language"
-              value={language}
-              onChange={async (e) => {
-                const v = e.target.value;
-                setLanguage(v);
-                await post({
-                  action: "profile",
-                  role: state.profile.role,
-                  language: v,
-                  consent: true,
-                });
-              }}
-            >
-              {languages.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </label>
           <button className="icon-text hidden md:inline-flex" onClick={speak} aria-label="Read a summary of the current page">
             <Volume2 /> <span>{t.listen}</span>
           </button>
           <button
-            className="avatar"
-            onClick={async () => {
-              clearLocalUserData();
-              await supabase.auth.signOut();
-              window.location.replace("/");
-            }}
-            aria-label={t.signout}
+            className="avatar cursor-pointer"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Settings"
+            title="Open Settings (Appearance, Language, Plan, Logout)"
           >
-            <LogOut />
+            <Settings style={{ width: 18, height: 18 }} />
           </button>
         </div>
       </header>
+
+      {/* Navigation Drawer */}
+      <AppNavDrawer
+        open={navDrawerOpen}
+        onOpenChange={setNavDrawerOpen}
+        currentView={dashboardView}
+        onNavigate={(view) => setDashboardView(view as DashboardView)}
+        onOpenPatientProfile={() => setProfileOpen(true)}
+        onOpenMemories={() => {
+          setToolkitTab("memories");
+          setToolkitOpen(true);
+        }}
+        onOpenFamilyTree={() => {
+          setToolkitTab("family");
+          setToolkitOpen(true);
+        }}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenPlanModal={() => {
+          setPlanModalTier(activeTier !== "none" ? activeTier : undefined);
+          setPlanModalOpen(true);
+        }}
+        activeTier={activeTier}
+        patientName={state.patient?.display_name || state.profile?.display_name}
+        userRole={state.profile?.role}
+        isDoctor={isDoctor}
+      />
+
+      {/* Settings Dialog (Appearance, Language, Plan, Logout) */}
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        currentTheme={currentTheme}
+        onThemeChange={handleThemeChange}
+        currentLanguage={language}
+        languages={languages}
+        onLanguageChange={async (newLang) => {
+          setLanguage(newLang);
+          await post({
+            action: "profile",
+            role: state.profile.role,
+            language: newLang,
+            consent: true,
+          });
+        }}
+        activeTier={activeTier}
+        activeInterval={activeInterval}
+        subscriptionExpiresAt={subscriptionExpiresAt}
+        onOpenPricingModal={() => {
+          setPlanModalTier(activeTier !== "none" ? activeTier : undefined);
+          setPlanModalOpen(true);
+        }}
+        onTestActivateTier={handleTestActivateTier}
+        onResetUnsubscribed={handleResetUnsubscribed}
+        onLogout={async () => {
+          clearLocalUserData();
+          await supabase.auth.signOut();
+          window.location.replace("/");
+        }}
+        userEmail={state.profile?.patient_code ? `Patient Code: ${state.profile.patient_code}` : "Private Account"}
+        userName={state.profile?.display_name || state.patient?.display_name || "Neurovia User"}
+        userRole={state.profile?.role || "patient"}
+      />
       <main className={`main-wrap ${dashboardView === "overview" && !isDoctor ? `overview-composition ${isCaregiver ? "caregiver-overview" : "patient-overview"}` : ""}`}>
         {role === "patient" && <CareLinkApprovals links={state.careLinks || []} save={post} reload={() => load()} />}
         {dashboardView !== "overview" && (
@@ -2479,8 +2774,11 @@ export default function NeuroviaApp({
         }}
         reload={() => load()}
         activeTier={activeTier}
+        activeInterval={activeInterval}
+        subscriptionExpiresAt={subscriptionExpiresAt}
         onTestActivateTier={handleTestActivateTier}
         onResetUnsubscribed={handleResetUnsubscribed}
+        onOpenPlanModal={() => setPlanModalOpen(true)}
       />}
       <SosEmergencyModal
         open={sosModalOpen}
@@ -2653,6 +2951,25 @@ export default function NeuroviaApp({
         requiredTier={gateModal.requiredTier}
         currentTier={activeTier}
         onInstantTestActivate={handleTestActivateTier}
+        onOpenPlansModal={(tier) => {
+          setPlanModalTier(tier);
+          setPlanModalOpen(true);
+        }}
+      />
+      <InAppPricingModal
+        open={planModalOpen}
+        onOpenChange={setPlanModalOpen}
+        activeTier={activeTier}
+        activeInterval={activeInterval}
+        subscriptionExpiresAt={subscriptionExpiresAt}
+        token={accessToken}
+        initialSelectedTier={planModalTier}
+        onSubscriptionUpdated={(sub) => {
+          setActiveTier(sub.tier);
+          setActiveInterval(sub.interval);
+          setSubscriptionExpiresAt(sub.expiresAt || null);
+          void syncSubscription(accessToken);
+        }}
       />
       <MobileForceUpdateDialog />
     </div>
@@ -4941,8 +5258,11 @@ function PatientProfileSheet({
   save,
   reload,
   activeTier = "none",
+  activeInterval = null,
+  subscriptionExpiresAt = null,
   onTestActivateTier,
   onResetUnsubscribed,
+  onOpenPlanModal,
 }: {
   open: boolean;
   setOpen: (value: boolean) => void;
@@ -4956,8 +5276,11 @@ function PatientProfileSheet({
   save: (details: PatientDetailsForm) => Promise<void>;
   reload: () => Promise<void>;
   activeTier?: ActiveTier;
+  activeInterval?: BillingInterval | null;
+  subscriptionExpiresAt?: string | null;
   onTestActivateTier?: (tier: PlanTier) => void;
   onResetUnsubscribed?: () => void;
+  onOpenPlanModal?: () => void;
 }) {
   const [draft, setDraft] = useState<PatientDetailsForm>({
     ...details,
@@ -4967,7 +5290,44 @@ function PatientProfileSheet({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
+  const [photoCustomizerOpen, setPhotoCustomizerOpen] = useState(false);
+  const [customizerSource, setCustomizerSource] = useState<File | string | null>(null);
+  const [customizerSettings, setCustomizerSettings] = useState<Partial<CropSettings> | undefined>(undefined);
   const age = ageFromDate(draft.date_of_birth);
+
+  const startCustomizer = (source: File | string, settings?: any) => {
+    setCustomizerSource(source);
+    setCustomizerSettings(settings || details.profile_photo_crop_settings || undefined);
+    setPhotoCustomizerOpen(true);
+  };
+
+  const handleCustomizerApply = async (blob: Blob, croppedFile: File, settings: CropSettings) => {
+    if (photoPending.current) return;
+    photoPending.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      const optimized = await processImageFile(croppedFile);
+      const form = new FormData();
+      form.append("kind", "profile");
+      form.append("file", optimized);
+      form.append("cropSettings", JSON.stringify(settings));
+      const response = await fetch("/api/media", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": crypto.randomUUID() },
+        body: form,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not upload photo");
+      setMessage("Profile photo updated with custom crop.");
+      await reload();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not upload photo");
+    } finally {
+      photoPending.current = false;
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (open) {
@@ -5098,7 +5458,7 @@ function PatientProfileSheet({
                   <b>{patientName}</b>
                   <span>{role === "caregiver" ? "Linked patient" : "Patient account"}</span>
                   <div className="photo-actions">
-                    <label className="photo-button">
+                    <label className="photo-button cursor-pointer">
                       <Camera /> {photoUrl ? "Change photo" : "Add photo"}
                       <input
                         type="file"
@@ -5106,12 +5466,31 @@ function PatientProfileSheet({
                         disabled={busy}
                         onChange={(event) => {
                           const file = event.target.files?.[0];
-                          if (file) void uploadPhoto(file);
+                          if (file) startCustomizer(file);
                           event.currentTarget.value = "";
                         }}
                       />
                     </label>
-                    {photoUrl && <button type="button" className="photo-remove" disabled={busy} onClick={removePhoto}>Remove</button>}
+                    {photoUrl && (
+                      <button
+                        type="button"
+                        className="photo-button-secondary cursor-pointer"
+                        disabled={busy}
+                        onClick={() => startCustomizer(photoUrl, details.profile_photo_crop_settings)}
+                      >
+                        <Crop /> Crop & adjust
+                      </button>
+                    )}
+                    {photoUrl && (
+                      <button
+                        type="button"
+                        className="photo-remove cursor-pointer"
+                        disabled={busy}
+                        onClick={removePhoto}
+                      >
+                        Remove
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -5225,113 +5604,38 @@ function PatientProfileSheet({
                       }}
                     >Download my data</button>
                   </div>
-                  <div className="profile-privacy-card" style={{ marginTop: "14px", flexDirection: "column", alignItems: "stretch", gap: "12px" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <div className="profile-plan-card">
+                    <div className="plan-header-row">
+                      <div className="plan-info-group">
                         {activeTier === "none" ? <Lock style={{ color: "#b91c1c" }} /> : <Sparkles style={{ color: "#857159" }} />}
                         <div>
-                          <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 700 }}>Care plan & subscription</h3>
-                          <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#665846" }}>
+                          <h3>Care plan & subscription</h3>
+                          <p>
                             Active tier:{" "}
                             {activeTier === "none" ? (
                               <strong style={{ color: "#b91c1c" }}>None (Features Locked · Subscribe from ₹1)</strong>
                             ) : (
-                              <strong>{PRICING_PLANS[activeTier]?.name} ({formatINR(PRICING_PLANS[activeTier]?.monthlyPrice)}/mo)</strong>
+                              <strong>
+                                {PRICING_PLANS[activeTier]?.name} (
+                                {activeInterval === "yearly"
+                                  ? `${formatINR(PRICING_PLANS[activeTier]?.yearlyPrice)}/yr · Yearly`
+                                  : `${formatINR(PRICING_PLANS[activeTier]?.monthlyPrice)}/mo`}
+                                )
+                                {subscriptionExpiresAt
+                                  ? ` · Valid until ${new Date(subscriptionExpiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+                                  : ""}
+                              </strong>
                             )}
                           </p>
                         </div>
                       </div>
-                      <a
-                        href="/pricing"
-                        style={{
-                          padding: "8px 14px",
-                          background: "#29231d",
-                          color: "#fff",
-                          borderRadius: "12px",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                          textDecoration: "none",
-                          whiteSpace: "nowrap",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "6px",
-                        }}
+                      <button
+                        type="button"
+                        onClick={() => onOpenPlanModal?.()}
+                        className="plan-cta"
                       >
                         Manage & Upgrade
-                      </a>
-                    </div>
-
-                    {/* Instant testing switcher */}
-                    <div style={{ borderTop: "1px solid #ded5c6", paddingTop: "10px" }}>
-                      <span style={{ fontSize: "11px", fontWeight: 700, color: "#786b59", display: "block", marginBottom: "6px" }}>
-                        Quick Plan Switcher (Testing & Verification):
-                      </span>
-                      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                        <button
-                          type="button"
-                          onClick={onResetUnsubscribed}
-                          style={{
-                            padding: "4px 8px",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            borderRadius: "8px",
-                            border: "1px solid #fca5a5",
-                            background: activeTier === "none" ? "#fecaca" : "#fff",
-                            color: "#991b1b",
-                            cursor: "pointer",
-                          }}
-                        >
-                          🔒 No Plan (Locked)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onTestActivateTier?.("normal")}
-                          style={{
-                            padding: "4px 8px",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            borderRadius: "8px",
-                            border: "1px solid #d6cbba",
-                            background: activeTier === "normal" ? "#efe8de" : "#fff",
-                            color: "#29231d",
-                            cursor: "pointer",
-                          }}
-                        >
-                          ⭐ Normal (₹1)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onTestActivateTier?.("lite")}
-                          style={{
-                            padding: "4px 8px",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            borderRadius: "8px",
-                            border: "1px solid #c4b5fd",
-                            background: activeTier === "lite" ? "#ede9fe" : "#fff",
-                            color: "#5b21b6",
-                            cursor: "pointer",
-                          }}
-                        >
-                          ⚡ Lite (₹2)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onTestActivateTier?.("pro")}
-                          style={{
-                            padding: "4px 8px",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            borderRadius: "8px",
-                            border: "1px solid #1c1611",
-                            background: activeTier === "pro" ? "#29231d" : "#fff",
-                            color: activeTier === "pro" ? "#faf8f5" : "#1c1611",
-                            cursor: "pointer",
-                          }}
-                        >
-                          👑 Pro (₹3)
-                        </button>
-                      </div>
+                      </button>
                     </div>
                   </div>
                 </TabsContent>
@@ -5344,6 +5648,14 @@ function PatientProfileSheet({
             </div>
           </form>
         )}
+        <PhotoCustomizerModal
+          open={photoCustomizerOpen}
+          onOpenChange={setPhotoCustomizerOpen}
+          imageSource={customizerSource}
+          title="Customize Patient Profile Photo"
+          initialCropSettings={customizerSettings}
+          onApply={handleCustomizerApply}
+        />
       </SheetContent>
     </Sheet>
   );
@@ -6015,6 +6327,50 @@ function LinkDialog({
     </Dialog>
   );
 }
+function FamilyMemberPhotoAvatar({
+  familyId,
+  hasPhoto,
+  token,
+  name,
+}: {
+  familyId: number;
+  hasPhoto: boolean;
+  token: string;
+  name: string;
+}) {
+  const [src, setSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hasPhoto) {
+      setSrc(null);
+      return;
+    }
+    let active = true;
+    let objectUrl = "";
+
+    fetch(`/api/media?familyId=${familyId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((blob) => {
+        if (!blob || !active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setSrc(objectUrl);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [familyId, hasPhoto, token]);
+
+  if (src) {
+    return <img src={src} alt={name} className="family-member-photo-img" />;
+  }
+  return <CircleUserRound style={{ width: 28, height: 28, color: "var(--ink-soft)" }} />;
+}
+
 function CareToolkit({
   open,
   setOpen,
@@ -6055,6 +6411,111 @@ function CareToolkit({
   const [personName, setPersonName] = useState(""),
     [relationship, setRelationship] = useState(""),
     [notes, setNotes] = useState("");
+
+  // Family photo customization states
+  const [familyCustomizerOpen, setFamilyCustomizerOpen] = useState(false);
+  const [activeFamilyMemberForCrop, setActiveFamilyMemberForCrop] = useState<FamilyMember | null>(null);
+  const [familyCropSource, setFamilyCropSource] = useState<File | string | null>(null);
+  const [familyInitialCropSettings, setFamilyInitialCropSettings] = useState<Partial<CropSettings> | undefined>(undefined);
+  
+  // Staging photo for newly created family member
+  const [stagedNewMemberPhoto, setStagedNewMemberPhoto] = useState<{
+    file: File;
+    blob: Blob;
+    settings: CropSettings;
+    previewUrl: string;
+  } | null>(null);
+
+  const startNewMemberPhoto = (f: File) => {
+    setActiveFamilyMemberForCrop(null);
+    setFamilyCropSource(f);
+    setFamilyInitialCropSettings(undefined);
+    setFamilyCustomizerOpen(true);
+  };
+
+  const startExistingMemberPhoto = (member: FamilyMember, source: File | string, settings?: any) => {
+    setActiveFamilyMemberForCrop(member);
+    setFamilyCropSource(source);
+    setFamilyInitialCropSettings(settings || member.photo_settings || undefined);
+    setFamilyCustomizerOpen(true);
+  };
+
+  const handleFamilyCropApply = async (blob: Blob, croppedFile: File, settings: CropSettings) => {
+    if (activeFamilyMemberForCrop) {
+      setBusy(true);
+      setMessage("");
+      try {
+        const optimized = await processImageFile(croppedFile);
+        const form = new FormData();
+        form.append("kind", "family_photo");
+        form.append("familyId", String(activeFamilyMemberForCrop.id));
+        form.append("file", optimized);
+        form.append("cropSettings", JSON.stringify(settings));
+        const response = await fetch("/api/media", {
+          method: "POST",
+          headers: { ...headers, "Idempotency-Key": crypto.randomUUID() },
+          body: form,
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not upload family photo");
+        setMessage("Family member photo updated.");
+        await load();
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : "Could not upload family photo");
+      } finally {
+        setBusy(false);
+      }
+    } else {
+      const previewUrl = URL.createObjectURL(blob);
+      setStagedNewMemberPhoto({
+        file: croppedFile,
+        blob,
+        settings,
+        previewUrl,
+      });
+      setMessage("Photo cropped and ready to save with family member.");
+    }
+  };
+
+  const removeFamilyMemberPhoto = async (memberId: number) => {
+    if (!window.confirm("Remove this family member's photo?")) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/media", {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({ action: "family:photo_remove", id: memberId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not remove photo");
+      setMessage("Family photo removed.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not remove photo");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteFamilyMember = async (memberId: number, memberName: string) => {
+    if (!window.confirm(`Delete ${memberName} from the family tree?`)) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/media", {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({ action: "family:delete", id: memberId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not delete family member");
+      setMessage("Family member removed.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not delete family member");
+    } finally {
+      setBusy(false);
+    }
+  };
   const recorder = useRef<MediaRecorder | null>(null),
     chunks = useRef<Blob[]>([]);
   const [recording, setRecording] = useState(false);
@@ -6512,6 +6973,74 @@ function CareToolkit({
                   placeholder={t.detailsPlaceholder}
                 />
               </label>
+
+              {/* Photo Upload & Preview for New Member */}
+              <div className="field">
+                <span className="text-xs font-semibold text-[var(--ink)]">Photograph (Optional)</span>
+                <div className="flex items-center gap-3 mt-1.5">
+                  {stagedNewMemberPhoto ? (
+                    <div className="flex items-center gap-3 p-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--line)] w-full">
+                      <img
+                        src={stagedNewMemberPhoto.previewUrl}
+                        alt="Staged family member preview"
+                        className="w-12 h-12 rounded-lg object-cover border border-[var(--line)]"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-xs font-bold text-[var(--ink)] block truncate">
+                          {stagedNewMemberPhoto.file.name}
+                        </span>
+                        <span className="text-[10px] text-emerald-600 font-semibold block">
+                          ✓ Cropped & ready
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <label className="family-photo-btn cursor-pointer">
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>Change</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
+                            disabled={busy}
+                            className="sr-only"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) startNewMemberPhoto(f);
+                              e.currentTarget.value = "";
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className="family-photo-btn danger cursor-pointer"
+                          onClick={() => {
+                            URL.revokeObjectURL(stagedNewMemberPhoto.previewUrl);
+                            setStagedNewMemberPhoto(null);
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className="family-photo-btn cursor-pointer py-2 px-3">
+                      <Camera className="w-4 h-4" />
+                      <span>Choose and crop photograph</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
+                        disabled={busy}
+                        className="sr-only"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) startNewMemberPhoto(f);
+                          e.currentTarget.value = "";
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+
               <button
                 className="primary big-action"
                 disabled={!personName || !relationship || busy}
@@ -6529,6 +7058,23 @@ function CareToolkit({
                     });
                     const result = await response.json();
                     if (!response.ok) throw new Error(result.error || t.couldNotSave);
+
+                    if (stagedNewMemberPhoto && result.id) {
+                      const optimized = await processImageFile(stagedNewMemberPhoto.file);
+                      const form = new FormData();
+                      form.append("kind", "family_photo");
+                      form.append("familyId", String(result.id));
+                      form.append("file", optimized);
+                      form.append("cropSettings", JSON.stringify(stagedNewMemberPhoto.settings));
+                      await fetch("/api/media", {
+                        method: "POST",
+                        headers: { ...headers, "Idempotency-Key": crypto.randomUUID() },
+                        body: form,
+                      });
+                      URL.revokeObjectURL(stagedNewMemberPhoto.previewUrl);
+                      setStagedNewMemberPhoto(null);
+                    }
+
                     setPersonName("");
                     setRelationship("");
                     setNotes("");
@@ -6548,14 +7094,65 @@ function CareToolkit({
             <div className="family-tree">
               {family.length ? (
                 family.map((f) => (
-                  <article key={f.id}>
-                    <span>
-                      <CircleUserRound />
-                    </span>
-                    <div>
+                  <article key={f.id} className="family-member-card">
+                    <div className="family-member-photo-container">
+                      <FamilyMemberPhotoAvatar
+                        familyId={f.id}
+                        hasPhoto={Boolean(f.photo_key)}
+                        token={token}
+                        name={f.name}
+                      />
+                    </div>
+                    <div className="family-member-info">
                       <b>{f.name}</b>
                       <small>{f.relationship}</small>
-                      <p>{f.notes}</p>
+                      {f.notes && <p>{f.notes}</p>}
+                      <div className="family-member-controls">
+                        <label className="family-photo-btn cursor-pointer">
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>{f.photo_key ? "Change photo" : "Add photo"}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
+                            disabled={busy}
+                            className="sr-only"
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              if (file) startExistingMemberPhoto(f, file);
+                              event.currentTarget.value = "";
+                            }}
+                          />
+                        </label>
+                        {f.photo_key && (
+                          <button
+                            type="button"
+                            className="family-photo-btn cursor-pointer"
+                            disabled={busy}
+                            onClick={() => startExistingMemberPhoto(f, `/api/media?familyId=${f.id}`, f.photo_settings)}
+                          >
+                            <Crop className="w-3.5 h-3.5" />
+                            <span>Adjust crop</span>
+                          </button>
+                        )}
+                        {f.photo_key && (
+                          <button
+                            type="button"
+                            className="family-photo-btn danger cursor-pointer"
+                            disabled={busy}
+                            onClick={() => removeFamilyMemberPhoto(f.id)}
+                          >
+                            <span>Remove photo</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="family-photo-btn danger cursor-pointer"
+                          disabled={busy}
+                          onClick={() => deleteFamilyMember(f.id, f.name)}
+                        >
+                          <span>Delete</span>
+                        </button>
+                      </div>
                     </div>
                   </article>
                 ))
@@ -6667,6 +7264,14 @@ function CareToolkit({
           </div>
         )}
         {message && <p className="save-message">{message}</p>}
+        <PhotoCustomizerModal
+          open={familyCustomizerOpen}
+          onOpenChange={setFamilyCustomizerOpen}
+          imageSource={familyCropSource}
+          title={activeFamilyMemberForCrop ? `Customize Photo for ${activeFamilyMemberForCrop.name}` : "Customize Family Member Photo"}
+          initialCropSettings={familyInitialCropSettings}
+          onApply={handleFamilyCropApply}
+        />
       </DialogContent>
     </Dialog>
   );

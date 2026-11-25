@@ -40,7 +40,7 @@
 .main-wrap {
   width: min(1240px, calc(100% - 32px));
   margin: auto;
-  padding: 32px 0 64px;
+  padding: 32px 0 max(80px, calc(env(safe-area-inset-bottom) + 56px));
 }
 
 .welcome {
@@ -179,7 +179,7 @@
 
 @media (max-width: 760px) {
   .topbar {
-    align-items: flex-start;
+    align-items: center;
   }
   .welcome {
     display: block;
@@ -189,7 +189,7 @@
   }
   .main-wrap {
     width: min(100% - 24px, 620px);
-    padding-top: 20px;
+    padding: 20px 0 max(80px, calc(env(safe-area-inset-bottom) + 56px));
   }
   .tool-panel {
     grid-template-columns: 1fr;
@@ -201,9 +201,11 @@
 
 @media (max-width: 768px) {
   .topbar {
-    padding: 10px 14px;
+    padding: 8px 14px;
     gap: 12px;
-    height: 60px;
+    height: 56px;
+    min-height: 56px;
+    align-items: center;
   }
   .brand-menu {
     gap: 10px;
@@ -284,8 +286,8 @@
   .topbar-plan-pill {
     padding: 3px 6px;
     font-size: 10px;
-    max-width: 70px;
-    overflow: hidden;
+    max-width: none !important;
+    white-space: nowrap !important;
   }
   .top-actions .language {
     max-width: 55px;

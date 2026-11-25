@@ -58,6 +58,8 @@ __pycache__/
 
 # Private keys and generated test output
 *.key
+.agents/
+skills-lock.json
 *.p12
 *.pfx
 /playwright-report/

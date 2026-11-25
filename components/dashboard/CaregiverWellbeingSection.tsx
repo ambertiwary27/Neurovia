@@ -272,13 +272,13 @@ export function CaregiverWellbeingSection() {
               {records.slice(0, 3).map((rec) => (
                 <div
                   key={rec.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-white border border-line text-sm gap-2"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-surface border border-line text-sm gap-2"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono font-bold text-ink-soft px-2 py-0.5 rounded bg-slate-100 border border-slate-200">
+                    <span className="text-xs font-mono font-bold text-ink-soft px-2 py-0.5 rounded bg-surface-soft border border-line">
                       {rec.date}
                     </span>
-                    <span className="font-bold text-deep-navy">{rec.emotion}</span>
+                    <span className="font-bold text-ink">{rec.emotion}</span>
                     <span className="text-xs text-ink-soft">
                       • Energy {rec.energy}/5
                     </span>
@@ -355,8 +355,8 @@ export function CaregiverWellbeingSection() {
                         onClick={() => setSelectedEmotion(item.label)}
                         className={`p-3 rounded-xl border text-left text-xs font-bold transition-all flex items-center gap-2 ${
                           selectedEmotion === item.label
-                            ? "border-accent ring-2 ring-accent/20 bg-accent/5 text-deep-navy"
-                            : "border-line bg-white hover:border-sky-300 text-ink-soft"
+                            ? "border-accent ring-2 ring-accent/20 bg-accent/5 text-ink"
+                            : "border-line bg-surface hover:border-sky-300 text-ink-soft"
                         }`}
                       >
                         <span className="text-lg">{item.icon}</span>
@@ -369,7 +369,7 @@ export function CaregiverWellbeingSection() {
                 {/* 2. Energy Level (1-5) */}
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-xs font-bold">
-                    <label className="text-deep-navy uppercase tracking-wider">
+                    <label className="text-ink uppercase tracking-wider">
                       2. Your Energy Level
                     </label>
                     <span className="text-sky-deep font-mono">
@@ -385,7 +385,7 @@ export function CaregiverWellbeingSection() {
                         className={`flex-1 py-3 rounded-xl border font-bold text-sm transition-all ${
                           energyLevel === lvl
                             ? "bg-accent text-on-accent border-accent shadow-sm"
-                            : "bg-white border-line text-ink-soft hover:bg-slate-50"
+                            : "bg-surface border-line text-ink-soft hover:bg-surface-soft"
                         }`}
                       >
                         {lvl}
@@ -398,7 +398,7 @@ export function CaregiverWellbeingSection() {
                 <div className="space-y-2">
                   <label
                     htmlFor="caregiver-challenge"
-                    className="text-xs font-bold text-deep-navy uppercase tracking-wider"
+                    className="text-xs font-bold text-ink uppercase tracking-wider"
                   >
                     3. What felt most challenging today? (Optional)
                   </label>
@@ -408,13 +408,13 @@ export function CaregiverWellbeingSection() {
                     value={challengeText}
                     onChange={(e) => setChallengeText(e.target.value)}
                     placeholder="e.g. Repetitive questions, resisting bath time, fatigue…"
-                    className="w-full p-3 rounded-xl border border-line bg-white text-sm text-ink focus:border-accent focus:outline-hidden"
+                    className="w-full p-3 rounded-xl border border-line bg-surface text-sm text-ink focus:border-accent focus:outline-hidden"
                   />
                 </div>
 
                 {/* 4. Support Needs */}
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-deep-navy uppercase tracking-wider">
+                  <label className="text-xs font-bold text-ink uppercase tracking-wider">
                     4. What do you need right now?
                   </label>
                   <div className="space-y-1.5">
@@ -425,8 +425,8 @@ export function CaregiverWellbeingSection() {
                         onClick={() => setSelectedNeed(need)}
                         className={`w-full p-2.5 rounded-xl border text-left text-xs font-bold transition-all flex items-center justify-between ${
                           selectedNeed === need
-                            ? "border-accent ring-2 ring-accent/20 bg-accent/5 text-deep-navy"
-                            : "border-line bg-white hover:border-slate-300 text-ink-soft"
+                            ? "border-accent ring-2 ring-accent/20 bg-accent/5 text-ink"
+                            : "border-line bg-surface hover:border-slate-300 text-ink-soft"
                         }`}
                       >
                         <span>{need}</span>

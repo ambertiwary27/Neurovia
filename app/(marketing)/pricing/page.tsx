@@ -1,17 +1,23 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   PRICING_PLANS,
   BillingInterval,
   PlanTier,
+  UserSubscription,
   getPrice,
   formatINR,
+  getStoredSubscription,
+  saveStoredSubscription,
 } from "@/lib/pricing";
+import { supabase } from "@/lib/supabase";
 import { CheckIcon, ArrowRightIcon } from "@/components/marketing/icons";
-import { ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+
+const PENDING_VERIFICATION_KEY = "neurovia_pending_verification";
 
 interface RazorpayResponse {
   razorpay_order_id: string;
@@ -47,6 +53,14 @@ interface RazorpayInstance {
     open: () => void;
     on: (event: string, callback: (response: RazorpayFailureEvent) => void) => void;
   };
+}
+
+interface PendingVerificationPayload {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+  planId: PlanTier;
+  interval: BillingInterval;
 }
 
 declare global {
@@ -179,10 +193,46 @@ const loadRazorpay = (): Promise<boolean> => {
   });
 };
 
+async function getValidAuthHeaders(forceRefresh = false): Promise<{
+  headers: Record<string, string>;
+  token: string | null;
+}> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  try {
+    let {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    const needsRefresh =
+      forceRefresh ||
+      !session ||
+      (typeof session.expires_at === "number" &&
+        session.expires_at * 1000 < Date.now() + 60_000);
+
+    if (needsRefresh) {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      if (refreshed?.session) {
+        session = refreshed.session;
+      }
+    }
+
+    if (session?.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
+      return { headers, token: session.access_token };
+    }
+  } catch {
+    // Fallback cleanly to HTTP cookies
+  }
+  return { headers, token: null };
+}
+
 export default function PricingPage() {
   const router = useRouter();
   const [interval, setInterval] = useState<BillingInterval>("monthly");
   const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [simulatedModal, setSimulatedModal] = useState<{
     planId: PlanTier;
     interval: BillingInterval;
@@ -193,30 +243,240 @@ export default function PricingPage() {
     tier: PlanTier;
     interval: BillingInterval;
     expiresAt?: string;
+    sharedViaCareCircle?: boolean;
   } | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+    };
+  }, []);
+
+  const redirectToAuthForPricing = useCallback(
+    (planId?: PlanTier, targetInterval: BillingInterval = interval) => {
+      const qs = new URLSearchParams();
+      if (planId) qs.set("plan", planId);
+      if (targetInterval) qs.set("interval", targetInterval);
+      const pricingReturn = `/pricing${qs.toString() ? `?${qs.toString()}` : ""}`;
+      router.push(`/auth?redirect=${encodeURIComponent(pricingReturn)}`);
+    },
+    [interval, router]
+  );
+
+  const verifyPayment = useCallback(
+    async (payload: PendingVerificationPayload) => {
+      setVerifying(true);
+      setCheckoutError(null);
+
+      try {
+        let { headers } = await getValidAuthHeaders();
+        let res = await fetch("/api/subscription/verify", {
+          method: "POST",
+          headers,
+          credentials: "include",
+          body: JSON.stringify(payload),
+        });
+
+        // If short-lived JWT expired during UPI/bank checkout, refresh and retry immediately
+        if (res.status === 401) {
+          const refreshed = await getValidAuthHeaders(true);
+          headers = refreshed.headers;
+          if (refreshed.token) {
+            res = await fetch("/api/subscription/verify", {
+              method: "POST",
+              headers,
+              credentials: "include",
+              body: JSON.stringify(payload),
+            });
+          }
+        }
+
+        if (res.status === 401) {
+          // Preserve payment verification details across login so payment is never lost
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem(PENDING_VERIFICATION_KEY, JSON.stringify(payload));
+          }
+          redirectToAuthForPricing(payload.planId, payload.interval);
+          return;
+        }
+
+        const data = await res.json();
+        if (data.verified) {
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem(PENDING_VERIFICATION_KEY);
+          }
+
+          const tier = (data.planId || payload.planId) as PlanTier;
+          const billingInterval = (data.interval || payload.interval) as BillingInterval;
+          const expiresAt =
+            data.expiresAt ||
+            new Date(
+              Date.now() + (billingInterval === "yearly" ? 365 : 30) * 86400000
+            ).toISOString();
+
+          const sub: UserSubscription = {
+            tier,
+            interval: billingInterval,
+            expiresAt,
+          };
+
+          saveStoredSubscription(sub);
+          window.dispatchEvent(new Event("storage"));
+          setActiveSubscription(sub);
+          setIsAuthenticated(true);
+          setSimulatedModal(null);
+
+          setSuccessNotice(
+            `${PRICING_PLANS[tier].name} (${billingInterval === "yearly" ? "Yearly" : "Monthly"}) plan activated! Opening your dashboard…`
+          );
+
+          if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+          redirectTimerRef.current = setTimeout(() => {
+            router.push("/dashboard?subscription=activated");
+          }, 1500);
+        } else {
+          setCheckoutError(data.error || "Payment verification failed. Please refresh to check status.");
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Verification error";
+        setCheckoutError("Verification error: " + msg);
+      } finally {
+        setVerifying(false);
+      }
+    },
+    [redirectToAuthForPricing, router]
+  );
+
+  // Sync URL query params, auth session, server subscription status & resume interrupted verifications
+  useEffect(() => {
+    let active = true;
+
+    const stored = getStoredSubscription();
+    if (stored) {
+      setActiveSubscription(stored);
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const intervalParam = params.get("interval");
+    if (intervalParam === "yearly" || intervalParam === "monthly") {
+      setInterval(intervalParam);
+    } else if (stored?.interval) {
+      setInterval(stored.interval);
+    }
+
+    const syncPricingState = async () => {
+      const { headers, token } = await getValidAuthHeaders();
+      if (!active) return;
+
+      if (token) {
+        setIsAuthenticated(true);
+      }
+
+      try {
+        const res = await fetch("/api/subscription/status", {
+          headers,
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!active) return;
+
+        if (res.ok) {
+          const data = await res.json();
+          setIsAuthenticated(true);
+          if (data.subscription) {
+            const sub: UserSubscription = {
+              tier: data.subscription.tier,
+              interval: data.subscription.interval,
+              expiresAt: data.subscription.expiresAt,
+            };
+            saveStoredSubscription(sub);
+            setActiveSubscription({
+              ...sub,
+              sharedViaCareCircle: data.subscription.sharedViaCareCircle,
+            });
+            if (intervalParam !== "yearly" && intervalParam !== "monthly") {
+              setInterval(sub.interval);
+            }
+          }
+
+          // Finish any verification that was deferred during an unexpected logout
+          if (typeof window !== "undefined") {
+            const rawPending = sessionStorage.getItem(PENDING_VERIFICATION_KEY);
+            if (rawPending) {
+              try {
+                const pending = JSON.parse(rawPending) as PendingVerificationPayload;
+                sessionStorage.removeItem(PENDING_VERIFICATION_KEY);
+                await verifyPayment(pending);
+              } catch {
+                sessionStorage.removeItem(PENDING_VERIFICATION_KEY);
+              }
+            }
+          }
+        }
+      } catch {
+        // Non-blocking status sync
+      }
+    };
+
+    void syncPricingState();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      setIsAuthenticated(Boolean(session));
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [verifyPayment]);
 
   const handleSubscribe = async (planId: PlanTier) => {
     setLoadingPlan(planId);
     setSuccessNotice(null);
+    setCheckoutError(null);
 
     try {
+      let { headers, token } = await getValidAuthHeaders();
+      if (!token) {
+        redirectToAuthForPricing(planId, interval);
+        return;
+      }
+
       // Ensure Razorpay SDK is loaded
       await loadRazorpay();
 
-      const res = await fetch("/api/subscription/create-order", {
+      let res = await fetch("/api/subscription/create-order", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
+        credentials: "include",
         body: JSON.stringify({ planId, interval }),
       });
 
       if (res.status === 401) {
-        router.push(`/auth?redirect=/pricing&plan=${planId}`);
+        const refreshed = await getValidAuthHeaders(true);
+        if (refreshed.token) {
+          headers = refreshed.headers;
+          res = await fetch("/api/subscription/create-order", {
+            method: "POST",
+            headers,
+            credentials: "include",
+            body: JSON.stringify({ planId, interval }),
+          });
+        }
+      }
+
+      if (res.status === 401) {
+        redirectToAuthForPricing(planId, interval);
         return;
       }
 
       if (!res.ok) {
-        const err = await res.json();
+        const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Failed to create subscription order.");
       }
 
@@ -255,53 +515,14 @@ export default function PricingPage() {
 
       const rzp = new window.Razorpay(options);
       rzp.on("payment.failed", function (response: RazorpayFailureEvent) {
-        alert(`Payment could not be completed: ${response.error.description}`);
+        setCheckoutError(`Payment could not be completed: ${response.error.description}`);
       });
       rzp.open();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Error initiating subscription";
-      alert("Error initiating subscription: " + msg);
+      setCheckoutError("Error initiating subscription: " + msg);
     } finally {
       setLoadingPlan(null);
-    }
-  };
-
-  const verifyPayment = async (payload: {
-    razorpay_order_id: string;
-    razorpay_payment_id: string;
-    razorpay_signature: string;
-    planId: PlanTier;
-    interval: BillingInterval;
-  }) => {
-    try {
-      const res = await fetch("/api/subscription/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (res.status === 401) {
-        router.push("/auth");
-        return;
-      }
-
-      const data = await res.json();
-      if (data.verified) {
-        setActiveSubscription({
-          tier: payload.planId,
-          interval: payload.interval,
-          expiresAt: data.expiresAt,
-        });
-        setSuccessNotice(
-          `Subscription active: ${PRICING_PLANS[payload.planId as PlanTier].name} plan confirmed.`
-        );
-        setSimulatedModal(null);
-      } else {
-        alert(data.error || "Payment verification failed.");
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Verification error";
-      alert("Verification error: " + msg);
     }
   };
 
@@ -311,6 +532,40 @@ export default function PricingPage() {
     <div className="space-y-16 sm:space-y-24 pb-28">
       {/* Page Title & Intro */}
       <section className="pt-12 sm:pt-20 max-w-[1240px] mx-auto px-4 sm:px-8">
+        {(isAuthenticated || Boolean(activeSubscription)) && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-sky-50 border border-sky-200/80 text-sm">
+            <div className="flex items-center gap-2.5 text-ink font-semibold">
+              {activeSubscription ? (
+                <>
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <span>
+                    Active plan:{" "}
+                    <strong>
+                      {PRICING_PLANS[activeSubscription.tier].name} (
+                      {activeSubscription.interval === "yearly" ? "Yearly" : "Monthly"})
+                    </strong>
+                    {activeSubscription.expiresAt
+                      ? ` · Valid until ${new Date(activeSubscription.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+                      : ""}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 text-sky shrink-0" />
+                  <span>Signed in and ready to activate your plan.</span>
+                </>
+              )}
+            </div>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 font-bold text-ink bg-white hover:bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 min-h-[44px] self-start sm:self-auto shrink-0 transition"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Return to Dashboard</span>
+            </Link>
+          </div>
+        )}
+
         <div className="max-w-3xl space-y-4">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
             <span className="w-2 h-2 rounded-full bg-sky" />
@@ -361,21 +616,45 @@ export default function PricingPage() {
           </div>
         </div>
 
+        {verifying && (
+          <div className="mt-6 p-4 rounded-2xl bg-sky-50 border border-sky-200 text-ink text-sm font-semibold flex items-center gap-2.5">
+            <Loader2 className="w-4 h-4 animate-spin text-sky shrink-0" />
+            <span>Verifying payment and activating your subscription…</span>
+          </div>
+        )}
+
+        {checkoutError && (
+          <div className="mt-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 text-sm font-semibold">
+            {checkoutError}
+          </div>
+        )}
+
         {successNotice && (
-          <div className="mt-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold">
-            {successNotice}
+          <div className="mt-6 p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-sm font-semibold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <span>{successNotice}</span>
+            </div>
+            <Link
+              href="/dashboard?subscription=activated"
+              className="marketing-btn-primary shrink-0 text-center"
+            >
+              Open Dashboard →
+            </Link>
           </div>
         )}
       </section>
 
       {/* Plan Cards */}
-      <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl">
           {plansToDisplay.map((planId) => {
             const plan = PRICING_PLANS[planId];
             const price = getPrice(planId, interval);
             const isLite = planId === "lite";
-            const isCurrent = activeSubscription?.tier === planId;
+            const isCurrent =
+              activeSubscription?.tier === planId &&
+              activeSubscription?.interval === interval;
 
             return (
               <div
@@ -387,7 +666,7 @@ export default function PricingPage() {
                 } flex flex-col justify-between space-y-8`}
               >
                 <div className="space-y-5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div>
                       <h2 className="text-2xl sm:text-3xl font-bold text-ink">
                         {plan.name}
@@ -395,7 +674,7 @@ export default function PricingPage() {
                       <p className="text-xs text-ink-soft mt-1">{plan.badge || "Subscription Plan"}</p>
                     </div>
                     {isLite ? (
-                      <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5 self-start sm:self-auto shrink-0">
                         <span className="w-2 h-2 rounded-full bg-sky" />
                         Recommended for families
                       </span>
@@ -403,7 +682,7 @@ export default function PricingPage() {
                   </div>
 
                   <div className="pt-2">
-                    <span className="text-4xl font-bold text-ink">
+                    <span className="text-4xl font-extrabold text-ink tabular-nums">
                       {formatINR(price)}
                     </span>
                     <span className="text-sm text-ink-soft ml-2 font-medium">
@@ -429,15 +708,23 @@ export default function PricingPage() {
                   </ul>
                 </div>
 
-                <div className="pt-4 border-t border-slate-200">
+                <div className="pt-4 border-t border-slate-200 space-y-2.5">
                   {isCurrent ? (
-                    <div className="text-center py-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
-                      Your current active plan
+                    <div className="space-y-2.5">
+                      <div className="text-center py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
+                        Your current active plan
+                      </div>
+                      <Link
+                        href="/dashboard"
+                        className="marketing-btn-primary w-full text-center block"
+                      >
+                        Open Dashboard →
+                      </Link>
                     </div>
                   ) : (
                     <button
                       type="button"
-                      disabled={loadingPlan === planId}
+                      disabled={loadingPlan === planId || verifying}
                       onClick={() => handleSubscribe(planId)}
                       className={
                         isLite
@@ -447,7 +734,9 @@ export default function PricingPage() {
                     >
                       {loadingPlan === planId
                         ? "Opening checkout..."
-                        : `Get started with ${plan.name}`}
+                        : verifying
+                          ? "Verifying payment..."
+                          : `Get started with ${plan.name}`}
                     </button>
                   )}
                 </div>
@@ -455,44 +744,73 @@ export default function PricingPage() {
             );
           })}
         </div>
+
+        {/* Starter Normal Plan Option */}
+        <div className="max-w-4xl p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-lg font-bold text-ink dark:text-slate-100">Normal Plan</h3>
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-ink dark:text-slate-200 border border-slate-200 dark:border-slate-700 tabular-nums">
+                {formatINR(getPrice("normal", interval))} / {interval === "yearly" ? "year" : "month"}
+              </span>
+            </div>
+            <p className="text-sm text-ink-soft dark:text-slate-400 mt-1">
+              {PRICING_PLANS.normal.tagline} Includes 3 core games, 5 photo memories, and 1-tap manual SOS.
+            </p>
+          </div>
+          {activeSubscription?.tier === "normal" ? (
+            <Link href="/dashboard" className="marketing-btn-primary shrink-0 text-center">
+              Active · Open Dashboard
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={loadingPlan === "normal" || verifying}
+              onClick={() => handleSubscribe("normal")}
+              className="marketing-btn-outline shrink-0 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              {loadingPlan === "normal" ? "Opening checkout..." : "Activate Normal (₹1)"}
+            </button>
+          )}
+        </div>
       </section>
 
       {/* Feature Comparison Table */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 pt-16 sm:pt-20">
+        <div className="border-t border-slate-200/80 dark:border-slate-800 pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-ink dark:text-slate-100 tracking-tight">
               Compare plan features
             </h2>
-            <p className="text-base text-ink-soft leading-relaxed">
+            <p className="text-base text-ink-soft dark:text-slate-400 leading-relaxed">
               A detailed breakdown of capabilities across Lite and Pro subscriptions.
             </p>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse border border-slate-200 bg-white rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto touch-pan-x [-webkit-overflow-scrolling:touch]">
+            <table className="w-full text-left border-collapse border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-gradient-to-r from-sky-50 to-white text-sm">
-                  <th className="p-4 sm:p-5 font-bold text-ink min-w-[240px]">Capability</th>
-                  <th className="p-4 sm:p-5 font-bold text-ink min-w-[140px] text-center">Normal (₹1)</th>
-                  <th className="p-4 sm:p-5 font-bold text-ink min-w-[170px] text-center bg-sky-50/60 rounded-t-xl">
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-sky-50 to-white dark:from-slate-800/80 dark:to-slate-900 text-sm">
+                  <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[240px]">Capability</th>
+                  <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[140px] text-center">Normal (₹1)</th>
+                  <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[170px] text-center bg-sky-50/60 dark:bg-sky-950/40 rounded-t-xl">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-sky" />
                       Lite ({formatINR(getPrice("lite", interval))})
                     </span>
                   </th>
-                  <th className="p-4 sm:p-5 font-bold text-ink min-w-[170px] text-center bg-sky-100/40 rounded-t-xl">
+                  <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[170px] text-center bg-sky-100/40 dark:bg-sky-900/30 rounded-t-xl">
                     Pro ({formatINR(getPrice("pro", interval))})
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 text-sm text-ink">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm text-ink dark:text-slate-200">
                 {comparisonFeatures.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                  <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="p-4 sm:p-5 font-medium">{row.name}</td>
-                    <td className="p-4 sm:p-5 text-ink-soft text-center">{row.normal}</td>
-                    <td className="p-4 sm:p-5 text-ink font-semibold text-center bg-sky-50/30">{row.lite}</td>
-                    <td className="p-4 sm:p-5 text-ink font-semibold text-center bg-sky-100/20">{row.pro}</td>
+                    <td className="p-4 sm:p-5 text-ink-soft dark:text-slate-400 text-center">{row.normal}</td>
+                    <td className="p-4 sm:p-5 text-ink dark:text-slate-200 font-semibold text-center bg-sky-50/30 dark:bg-sky-950/20">{row.lite}</td>
+                    <td className="p-4 sm:p-5 text-ink dark:text-slate-200 font-semibold text-center bg-sky-100/20 dark:bg-sky-900/20">{row.pro}</td>
                   </tr>
                 ))}
               </tbody>
@@ -503,9 +821,9 @@ export default function PricingPage() {
 
       {/* FAQs */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 pt-16 sm:pt-20">
+        <div className="border-t border-slate-200/80 dark:border-slate-800 pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-ink dark:text-slate-100 tracking-tight">
               Frequently asked questions
             </h2>
           </div>
@@ -514,12 +832,12 @@ export default function PricingPage() {
             {faqs.map((faq, idx) => (
               <div
                 key={idx}
-                className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 space-y-2.5 shadow-xs hover:border-sky-200 transition-colors"
+                className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-xs hover:border-sky-200 dark:hover:border-sky-700 transition-colors"
               >
-                <h3 className="font-bold text-lg text-ink">
+                <h3 className="font-bold text-lg text-ink dark:text-slate-100">
                   {faq.q}
                 </h3>
-                <p className="text-sm text-ink-soft leading-relaxed">
+                <p className="text-sm text-ink-soft dark:text-slate-400 leading-relaxed">
                   {faq.a}
                 </p>
               </div>

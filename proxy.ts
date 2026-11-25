@@ -83,9 +83,14 @@ export async function proxy(request: NextRequest) {
 
   // Dashboard protection: anonymous requests redirect to /auth
   if (!user && pathname.startsWith("/dashboard")) {
-    const redirect = NextResponse.redirect(new URL("/auth", request.url));
-    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
-    return redirect;
+    const isDevPreview =
+      process.env.NODE_ENV !== "production" &&
+      request.cookies.get("neurovia_dev_preview")?.value === "1";
+    if (!isDevPreview) {
+      const redirect = NextResponse.redirect(new URL("/auth", request.url));
+      response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+      return redirect;
+    }
   }
 
   // Logged-in root redirect: authenticated users opening / are routed to /dashboard

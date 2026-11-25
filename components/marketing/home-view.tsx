@@ -47,11 +47,11 @@ export function MarketingHomeView() {
                 <span>Cognitive Care Platform</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-bold text-ink leading-[1.12] tracking-tight">
+              <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-bold text-ink leading-[1.12] tracking-tight text-balance">
                 {hero.headline}
               </h1>
 
-              <p className="text-lg sm:text-xl text-ink-soft leading-relaxed max-w-[54ch]">
+              <p className="text-lg sm:text-xl text-ink-soft leading-relaxed max-w-[54ch] text-pretty">
                 {hero.subheadline}
               </p>
 

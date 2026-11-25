@@ -22,6 +22,15 @@ import { Turnstile } from "@/components/turnstile";
 
 type Mode = "login" | "signup" | "forgot" | "verify" | "new-password";
 
+function getSafeRedirectPath(raw: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+    return null;
+  }
+  return trimmed;
+}
+
 export default function AuthPage() {
   const currentLang = useCurrentLanguage();
   const tAuth = authTranslations[currentLang] || authTranslations.en;
@@ -43,7 +52,13 @@ export default function AuthPage() {
   const [guardianName, setGuardianName] = useState("");
   const [guardianRelationship, setGuardianRelationship] = useState<"parent" | "legal_guardian" | "authorized_caregiver">("parent");
   const [consentConfirmed, setConsentConfirmed] = useState(false);
+  const [redirectPath, setRedirectPath] = useState<string | null>(null);
   const busyRef = useRef(false);
+
+  const getPostAuthDestination = (targetPortal: "care" | "doctor" = portal) => {
+    if (redirectPath) return redirectPath;
+    return targetPortal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
+  };
 
   const switchMode = (newMode: Mode) => {
     setMode(newMode);
@@ -84,8 +99,10 @@ export default function AuthPage() {
     const doctor = params.get("portal") === "doctor";
     const recovery =
       params.get("recovery") === "1" || params.get("type") === "recovery";
+    const safeRedirect = getSafeRedirectPath(params.get("redirect"));
 
     setPortal(doctor ? "doctor" : "care");
+    setRedirectPath(safeRedirect);
 
     const modeParam = params.get("mode") as Mode | null;
     const isNewPassword = recovery || modeParam === "new-password";
@@ -120,9 +137,9 @@ export default function AuthPage() {
     try {
       supabase.auth.getSession().then(({ data }) => {
         if (!active) return;
-        // Only redirect to dashboard if this is NOT a password recovery flow
+        // Only redirect if user is already signed in and this is NOT a password recovery flow
         if (data?.session && !isNewPassword) {
-          window.location.href = doctor ? "/dashboard?portal=doctor" : "/dashboard";
+          window.location.href = safeRedirect || (doctor ? "/dashboard?portal=doctor" : "/dashboard");
         }
       }).catch(() => {
         // Safe catch for storage/network restrictions
@@ -158,11 +175,13 @@ export default function AuthPage() {
 
     try {
       const origin = typeof window !== "undefined" ? window.location.origin : "";
-      const redirectTo = `${origin}/auth/callback${portal === "doctor" ? "?portal=doctor" : ""}`;
+      const cb = new URL(`${origin}/auth/callback`);
+      if (portal === "doctor") cb.searchParams.set("portal", "doctor");
+      if (redirectPath) cb.searchParams.set("next", redirectPath);
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo,
+          redirectTo: cb.toString(),
           queryParams: {
             access_type: "offline",
             prompt: "consent",
@@ -188,11 +207,13 @@ export default function AuthPage() {
 
     try {
       const origin = typeof window !== "undefined" ? window.location.origin : "";
-      const redirectTo = `${origin}/auth/callback${portal === "doctor" ? "?portal=doctor" : ""}`;
+      const cb = new URL(`${origin}/auth/callback`);
+      if (portal === "doctor") cb.searchParams.set("portal", "doctor");
+      if (redirectPath) cb.searchParams.set("next", redirectPath);
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "facebook",
         options: {
-          redirectTo,
+          redirectTo: cb.toString(),
         },
       });
       if (oauthError) throw oauthError;
@@ -261,9 +282,8 @@ export default function AuthPage() {
 
           if (data.session) {
             await supabase.auth.setSession(data.session);
-            setMessage("Signed in! Opening your care space…");
-            const destination = portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
-            window.location.href = destination;
+            setMessage(redirectPath ? "Signed in! Returning you to complete your step…" : "Signed in! Opening your care space…");
+            window.location.href = getPostAuthDestination(portal);
             return;
           }
         } catch (fetchErr) {
@@ -292,9 +312,8 @@ export default function AuthPage() {
           }
 
           if (loginData?.session) {
-            setMessage("Signed in! Opening your care space…");
-            const destination = portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
-            window.location.href = destination;
+            setMessage(redirectPath ? "Signed in! Returning you to complete your step…" : "Signed in! Opening your care space…");
+            window.location.href = getPostAuthDestination(portal);
             return;
           }
         }
@@ -354,7 +373,7 @@ export default function AuthPage() {
 
           if (data.session) {
             await supabase.auth.setSession(data.session);
-            window.location.href = portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
+            window.location.href = getPostAuthDestination(portal);
             return;
           } else {
             setMessage("Check your email to confirm your Neurovia account.");
@@ -375,8 +394,7 @@ export default function AuthPage() {
           });
           if (signupErr) throw signupErr;
           if (data.session) {
-            window.location.href =
-              portal === "doctor" ? "/dashboard?portal=doctor" : "/dashboard";
+            window.location.href = getPostAuthDestination(portal);
             return;
           } else {
             setMessage("Check your email to confirm your Neurovia account.");

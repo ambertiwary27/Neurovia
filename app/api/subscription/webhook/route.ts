@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { systemTransaction } from "@/lib/server/runtime";
+import { handleWebhookPaymentCaptured } from "@/lib/server/subscriptions";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +75,9 @@ export async function POST(request: Request) {
   try {
     if (eventType === "payment.captured") {
       const payment = payload?.payment?.entity;
-      if (payment?.order_id) {
+      if (payment?.order_id && payment?.id) {
+        await handleWebhookPaymentCaptured(payment);
+      } else if (payment?.order_id) {
         await systemTransaction(async (sql) => {
           await sql`
             UPDATE payments

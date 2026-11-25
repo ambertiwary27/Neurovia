@@ -18,6 +18,7 @@ interface SubscriptionGateDialogProps {
   requiredTier: PlanTier;
   currentTier: ActiveTier;
   onInstantTestActivate?: (tier: PlanTier) => void;
+  onOpenPlansModal?: (tier?: PlanTier) => void;
 }
 
 export function SubscriptionGateDialog({
@@ -27,6 +28,7 @@ export function SubscriptionGateDialog({
   requiredTier,
   currentTier,
   onInstantTestActivate,
+  onOpenPlansModal,
 }: SubscriptionGateDialogProps) {
   if (!open) return null;
 
@@ -48,10 +50,10 @@ export function SubscriptionGateDialog({
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-sky-50 hover:bg-sky-100 text-ink-soft hover:text-ink flex items-center justify-center transition border border-line focus-visible:outline-focus cursor-pointer"
+          className="absolute top-4 right-4 w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-sky-50 hover:bg-sky-100 text-ink-soft hover:text-ink flex items-center justify-center transition border border-line focus-visible:outline-focus cursor-pointer"
           aria-label="Close dialog"
         >
-          <X className="w-4 h-4" />
+          <X className="w-5 h-5" />
         </button>
 
         {/* Lock Icon Header */}
@@ -94,7 +96,7 @@ export function SubscriptionGateDialog({
               </span>
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="font-heading text-2xl font-extrabold text-ink">
+              <span className="font-heading text-2xl font-extrabold text-ink tabular-nums">
                 {monthlyCost}
               </span>
               <span className="text-xs text-ink-soft">/ month</span>
@@ -115,14 +117,28 @@ export function SubscriptionGateDialog({
 
         {/* Actions */}
         <div className="space-y-2 pt-1">
-          <Link
-            href="/pricing"
-            onClick={() => onOpenChange(false)}
-            className="w-full min-h-[48px] py-3 px-4 rounded-xl font-bold text-base bg-accent hover:bg-accent-hover active:bg-accent-pressed text-on-accent shadow-md transition flex items-center justify-center gap-2 focus-visible:outline-focus"
-          >
-            <span>View All Plans & Subscribe</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          {onOpenPlansModal ? (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenChange(false);
+                onOpenPlansModal(requiredTier);
+              }}
+              className="w-full min-h-[48px] py-3 px-4 rounded-xl font-bold text-base bg-accent hover:bg-accent-hover active:bg-accent-pressed text-on-accent shadow-md transition flex items-center justify-center gap-2 focus-visible:outline-focus cursor-pointer"
+            >
+              <span>View Plans & Subscribe In-App</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <Link
+              href="/pricing"
+              onClick={() => onOpenChange(false)}
+              className="w-full min-h-[48px] py-3 px-4 rounded-xl font-bold text-base bg-accent hover:bg-accent-hover active:bg-accent-pressed text-on-accent shadow-md transition flex items-center justify-center gap-2 focus-visible:outline-focus"
+            >
+              <span>View All Plans & Subscribe</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          )}
 
           {onInstantTestActivate && (
             <div className="pt-2 border-t border-line flex items-center justify-between text-xs text-ink-soft">

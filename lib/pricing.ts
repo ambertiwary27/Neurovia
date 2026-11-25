@@ -250,6 +250,13 @@ export function getStoredSubscription(): UserSubscription | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as UserSubscription;
     if (!parsed || !parsed.tier || !PRICING_PLANS[parsed.tier]) return null;
+    if (parsed.expiresAt) {
+      const expiresMs = Date.parse(parsed.expiresAt);
+      if (!Number.isNaN(expiresMs) && expiresMs <= Date.now()) {
+        localStorage.removeItem(SUBSCRIPTION_STORAGE_KEY);
+        return null;
+      }
+    }
     return parsed;
   } catch {
     return null;

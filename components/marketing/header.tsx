@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { getMarketingContent } from "@/content/marketing";
 import { useCurrentLanguage } from "@/lib/i18n";
+import { supabase } from "@/lib/supabase";
 import { MenuIcon, CloseIcon } from "./icons";
 import { LanguageSwitcher } from "./language-switcher";
 
@@ -13,9 +14,34 @@ interface HeaderProps {
 
 export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isSignedIn, setIsSignedIn] = useState(false);
   const lang = useCurrentLanguage();
   const content = getMarketingContent(lang);
   const t = content.nav;
+
+  useEffect(() => {
+    let active = true;
+    try {
+      supabase.auth
+        .getSession()
+        .then(({ data }) => {
+          if (active) setIsSignedIn(Boolean(data?.session));
+        })
+        .catch(() => {});
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (active) setIsSignedIn(Boolean(session));
+      });
+      return () => {
+        active = false;
+        subscription.unsubscribe();
+      };
+    } catch {
+      return undefined;
+    }
+  }, []);
 
   return (
     <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur-md border-b border-line transition-all">
@@ -73,19 +99,27 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
 
           {/* Desktop Auth & CTAs (strictly hidden below lg / 1024px) */}
           <div className="hidden lg:flex items-center gap-3">
-            <Link
-              href="/auth"
-              className="text-[0.95rem] font-semibold text-ink-soft hover:text-accent px-2 min-h-[48px] inline-flex items-center transition-colors"
-            >
-              {t.signIn}
-            </Link>
+            {isSignedIn ? (
+              <Link href="/dashboard" className="marketing-btn-primary">
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/auth"
+                  className="text-[0.95rem] font-semibold text-ink-soft hover:text-accent px-2 min-h-[48px] inline-flex items-center transition-colors"
+                >
+                  {t.signIn}
+                </Link>
 
-            <Link
-              href="/auth?mode=signup"
-              className="marketing-btn-primary"
-            >
-              {t.getStarted}
-            </Link>
+                <Link
+                  href="/auth?mode=signup"
+                  className="marketing-btn-primary"
+                >
+                  {t.getStarted}
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Toggle Button */}
@@ -126,21 +160,23 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
             >
               {t.contact}
             </Link>
-            <Link
-              href="/auth"
-              onClick={() => setMobileMenuOpen(false)}
-              className="min-h-[48px] flex items-center hover:text-accent transition-colors"
-            >
-              {t.signIn}
-            </Link>
+            {!isSignedIn && (
+              <Link
+                href="/auth"
+                onClick={() => setMobileMenuOpen(false)}
+                className="min-h-[48px] flex items-center hover:text-accent transition-colors"
+              >
+                {t.signIn}
+              </Link>
+            )}
           </nav>
           <div className="pt-2">
             <Link
-              href="/auth?mode=signup"
+              href={isSignedIn ? "/dashboard" : "/auth?mode=signup"}
               onClick={() => setMobileMenuOpen(false)}
               className="w-full marketing-btn-primary"
             >
-              {t.getStarted}
+              {isSignedIn ? "Open Dashboard" : t.getStarted}
             </Link>
           </div>
         </div>
