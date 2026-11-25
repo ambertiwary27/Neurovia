@@ -441,7 +441,9 @@ export default function PricingPage() {
     setCheckoutError(null);
 
     try {
-      let { headers, token } = await getValidAuthHeaders();
+      const auth = await getValidAuthHeaders();
+      let headers = auth.headers;
+      const token = auth.token;
       if (!token) {
         redirectToAuthForPricing(planId, interval);
         return;

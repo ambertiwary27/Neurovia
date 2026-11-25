@@ -19,7 +19,13 @@ const config: CapacitorConfig = {
     url: serverUrl,
     cleartext: false,
     androidScheme: 'https',
-    allowNavigation: ['neurovia-care.vercel.app'],
+    allowNavigation: [
+      'neurovia-care.vercel.app',
+      'neurovia-amber2707.vercel.app',
+      '*.razorpay.com',
+      '*.supabase.co',
+      '*.openstreetmap.org',
+    ],
   },
   plugins: {
     SplashScreen: {

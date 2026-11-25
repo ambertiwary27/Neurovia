@@ -162,8 +162,8 @@ export function PhotoCustomizerModal({
 
       // Desired output canvas resolution (up to 1200px max dimension for razor-sharp clarity)
       const maxDim = 1200;
-      let outWidth = cropWidth * scaleX / zoom;
-      let outHeight = cropHeight * scaleY / zoom;
+      const outWidth = (cropWidth * scaleX) / zoom;
+      const outHeight = (cropHeight * scaleY) / zoom;
 
       // Clamp dimensions to source natural bounds
       const naturalAspect = img.naturalWidth / img.naturalHeight;
