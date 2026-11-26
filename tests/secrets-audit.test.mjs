@@ -3,65 +3,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
+import { findSecretViolations, getTrackedEnvFiles } from "../scripts/check-secrets.mjs";
 
 const BASE_DIR = path.resolve(".");
 const DIRS_TO_SCAN = ["app", "lib", "components", "public", "scripts", "tests", "voice", "hooks"];
 const FILES_TO_SCAN = ["proxy.ts", "next.config.ts", "package.json", ".env.example", ".gitignore"];
 
-const FORBIDDEN_PATTERNS = [
-  { name: "Private Key Header", regex: /-----BEGIN\s+(?:[A-Z]+\s+)?PRIVATE\s+KEY-----/ },
-  { name: "AWS Secret Access Key", regex: /\bAKIA[0-9A-Z]{16}\b/ },
-  { name: "GitHub Personal Access Token", regex: /\b(?:ghp|gho|ghu|ghs|ghr)_[a-zA-Z0-9]{36,}\b/ },
-  { name: "OpenAI Secret Key", regex: /\bsk-[a-zA-Z0-9]{20,}\b/ },
-  { name: "HuggingFace Token", regex: /\bhf_[a-zA-Z0-9]{20,}\b/ },
-  { name: "Postgres Connection URI with Password", regex: /postgres(?:ql)?:\/\/[^:]+:([^@\s]+)@/ },
-  { name: "Hardcoded Live Razorpay Secret", regex: /\bZVn0uRZ2ekmtWRo932TTv54h\b/ },
-  { name: "Hardcoded Fast2SMS Secret Key", regex: /\b4XFAWLNuqo9nVGyRZOQd2w1KUiz0EDjMScrPbgYvJeB6px3IHT9wFSfXxWhLkbR1K4qeZdVJI3CzcDBE\b/ },
-];
-
-const IGNORE_EXTENSIONS = new Set([
-  ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg",
-  ".woff", ".woff2", ".ttf", ".eot", ".mp3", ".wav", ".ogg", ".crt"
-]);
-
-const TEST_SAFE_STRINGS = new Set([
-  "SamplePass123!", "ValidPassword123!", "SecurePassword123!",
-  "StrongPassword890!", "wrongpassword", "Password123!"
-]);
-
-test("secrets audit: no hardcoded API keys, private keys, or passwords in source code", () => {
+test("secrets audit: no hardcoded API keys, private keys, or env fallback literals in source code", () => {
   const violations = [];
-
-  function scanFile(filePath) {
-    const ext = path.extname(filePath).toLowerCase();
-    if (IGNORE_EXTENSIONS.has(ext)) return;
-    if (filePath.endsWith("secrets-audit.test.mjs")) return;
-
-    let content;
-    try {
-      content = fs.readFileSync(filePath, "utf8");
-    } catch {
-      return;
-    }
-
-    const lines = content.split("\n");
-    lines.forEach((line, index) => {
-      for (const pattern of FORBIDDEN_PATTERNS) {
-        if (pattern.regex.test(line)) {
-          // Verify it is not a safe mock string in tests
-          const isMock = Array.from(TEST_SAFE_STRINGS).some((safe) => line.includes(safe));
-          if (!isMock) {
-            violations.push({
-              file: path.relative(BASE_DIR, filePath),
-              line: index + 1,
-              pattern: pattern.name,
-              preview: line.trim().slice(0, 80),
-            });
-          }
-        }
-      }
-    });
-  }
 
   for (const dir of DIRS_TO_SCAN) {
     const fullDir = path.join(BASE_DIR, dir);
@@ -74,7 +23,12 @@ test("secrets audit: no hardcoded API keys, private keys, or passwords in source
         if (entry.isDirectory()) {
           walk(fullPath);
         } else if (entry.isFile()) {
-          scanFile(fullPath);
+          try {
+            const content = fs.readFileSync(fullPath, "utf8");
+            violations.push(...findSecretViolations(fullPath, content, BASE_DIR));
+          } catch {
+            // Skip unreadable files
+          }
         }
       }
     }
@@ -84,22 +38,44 @@ test("secrets audit: no hardcoded API keys, private keys, or passwords in source
   for (const file of FILES_TO_SCAN) {
     const fullFile = path.join(BASE_DIR, file);
     if (fs.existsSync(fullFile)) {
-      scanFile(fullFile);
+      const content = fs.readFileSync(fullFile, "utf8");
+      violations.push(...findSecretViolations(fullFile, content, BASE_DIR));
     }
   }
 
   assert.equal(
     violations.length,
     0,
-    `Hardcoded secrets found in codebase: ${JSON.stringify(violations, null, 2)}`
+    `Hardcoded secrets or fallback literals found: ${JSON.stringify(violations, null, 2)}`
   );
+});
+
+test("secrets audit: env-fallback-literal pattern blocks FAST2SMS-style fallbacks", () => {
+  const sampleFallback = [
+    'const k = process.env.FAST2SMS_API_KEY || "ab12cd34ef56gh78ij90";',
+  ].join("\n");
+  const detected = findSecretViolations(
+    path.join(BASE_DIR, "lib/sample-check.ts"),
+    sampleFallback,
+    BASE_DIR
+  );
+  assert.equal(detected.length, 1);
+  assert.equal(detected[0].pattern, "Env Fallback Secret Literal");
+
+  const safeUrlFallback = 'const url = process.env.NEXT_PUBLIC_APP_URL || "https://neurovia-care.vercel.app";';
+  const safeDetected = findSecretViolations(
+    path.join(BASE_DIR, "lib/sample-check.ts"),
+    safeUrlFallback,
+    BASE_DIR
+  );
+  assert.equal(safeDetected.length, 0);
 });
 
 test("environment variable security: sensitive secrets are not prefixed with NEXT_PUBLIC_", () => {
   const envExample = fs.readFileSync(path.join(BASE_DIR, ".env.example"), "utf8");
   const lines = envExample.split("\n");
 
-  const sensitiveKeywords = ["SECRET", "PRIVATE_KEY", "PASSWORD", "SERVICE_ROLE"];
+  const sensitiveKeywords = ["SECRET", "SERVICE", "PRIVATE", "PASSWORD", "TOKEN"];
 
   for (const line of lines) {
     const trimmed = line.trim();
@@ -117,25 +93,29 @@ test("environment variable security: sensitive secrets are not prefixed with NEX
   }
 });
 
-test("git security: local credentials and env files are ignored and untracked", () => {
+test("git security: sensitive files ignored and no .env* file other than .env.example is tracked", () => {
   const gitignore = fs.readFileSync(path.join(BASE_DIR, ".gitignore"), "utf8");
 
-  // .env files must be covered by .gitignore
   assert.match(gitignore, /\.env\*/, ".gitignore must ignore .env*");
+  assert.match(gitignore, /\.vercel/, ".gitignore must ignore .vercel");
+  assert.match(gitignore, /\*\.pem/, ".gitignore must ignore *.pem");
+  assert.match(gitignore, /\*\.key/, ".gitignore must ignore *.key");
 
-  // Verify .env.local is NOT tracked in git
-  try {
-    const trackedFiles = execSync("git ls-files .env.local", { encoding: "utf8" }).trim();
-    assert.equal(trackedFiles, "", ".env.local must NOT be tracked in git index");
-  } catch {
-    // If git is not present or command fails, pass
-  }
+  const trackedEnvFiles = getTrackedEnvFiles(BASE_DIR);
+  assert.deepEqual(
+    trackedEnvFiles,
+    [],
+    `Disallowed .env* files tracked in git index: ${trackedEnvFiles.join(", ")}`
+  );
+
+  // Also ensure .env.local itself is never tracked
+  const trackedLocal = execSync("git ls-files .env.local", { encoding: "utf8" }).trim();
+  assert.equal(trackedLocal, "", ".env.local must NOT be tracked in git index");
 });
 
 test("SOS fallback: missing FAST2SMS_API_KEY does not crash and provides direct WhatsApp and phone links", async () => {
   const { dispatchSosAlert } = await import("../lib/safety/sos.ts");
 
-  // Save current env
   const originalKey = process.env.FAST2SMS_API_KEY;
   delete process.env.FAST2SMS_API_KEY;
 
@@ -161,4 +141,3 @@ test("SOS fallback: missing FAST2SMS_API_KEY does not crash and provides direct 
     }
   }
 });
-

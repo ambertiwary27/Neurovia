@@ -85,8 +85,21 @@ Use Supabase Table Editor → `public`. The 19 tables cover profiles, caregiver/
 
 For compatibility, columns such as `email` and `patient_email` now contain **Auth UUIDs**, not email strings. Match them to Authentication → Users. Dashboard SQL runs as an administrator and bypasses RLS; use `npm run test:db` to test account isolation.
 
+## Security & Pre-Commit Guard
+
+Enable the local secret-scanning pre-commit hook after cloning:
+
+```bash
+git config core.hooksPath .husky
+```
+
+See [`SECURITY.md`](SECURITY.md), [`docs/security.md`](docs/security.md), and [`docs/security-manual-steps.md`](docs/security-manual-steps.md) for responsible disclosure, CSP details, and owner deployment checklists.
+
 ## Project documentation
 
+- [Security policy](SECURITY.md)
+- [Security guide & pre-commit setup](docs/security.md)
+- [Owner manual security checklist](docs/security-manual-steps.md)
 - [Migration, architecture, API inventory, and limitations](docs/SUPABASE_VERCEL_MIGRATION.md)
 - [Design system](docs/DESIGN_SYSTEM.md)
 - [Voice accessibility](docs/VOICE_ACCESSIBILITY.md)

@@ -3,6 +3,8 @@ import { getPrice, BillingInterval } from "@/lib/pricing";
 import { createOrderInputSchema, validateStrict } from "@/lib/validation";
 import { getAuthenticatedUser } from "@/lib/server/auth";
 import { systemTransaction } from "@/lib/server/runtime";
+import { getClientIp } from "@/lib/rate-limit";
+import { limitAction } from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +14,23 @@ export async function POST(request: Request) {
     const { user } = await getAuthenticatedUser(request);
     if (!user) {
       return NextResponse.json({ error: "Sign in required to initiate subscription." }, { status: 401 });
+    }
+
+    // Rate limit per-IP and per-account for order creation
+    const ip = getClientIp(request);
+    const [ipLimit, accountLimit] = await Promise.all([
+      limitAction("payment", `ip:${ip}`),
+      limitAction("payment", `user:${user.id}`),
+    ]);
+    const denied = !ipLimit.success ? ipLimit : !accountLimit.success ? accountLimit : null;
+    if (denied) {
+      return NextResponse.json(
+        { error: "Too many payment attempts. Please wait a moment before trying again." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(denied.retryAfterSeconds || 60) },
+        }
+      );
     }
 
     // 2. Validate input schema
@@ -64,7 +83,10 @@ export async function POST(request: Request) {
 
       if (!razorpayRes.ok) {
         const errorData = await razorpayRes.json().catch(() => ({}));
-        console.error("Razorpay order creation failed:", errorData);
+        console.error("Razorpay order creation failed:", {
+          status: razorpayRes.status,
+          code: errorData?.error?.code,
+        });
         return NextResponse.json(
           { error: errorData.error?.description || "Failed to create order with Razorpay." },
           { status: 502 }

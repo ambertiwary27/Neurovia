@@ -2688,6 +2688,7 @@ export default function NeuroviaApp({
             setView={setDashboardView}
             save={post}
             reload={() => load()}
+            token={accessToken}
             activeTier={activeTier}
             triggerGate={triggerGate}
           />
@@ -3842,6 +3843,7 @@ function Caregiver({
   setView,
   save,
   reload,
+  token = "",
   language = "en",
   activeTier = "none",
   triggerGate,
@@ -3857,6 +3859,7 @@ function Caregiver({
   setView: (view: DashboardView) => void;
   save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   reload: () => Promise<void>;
+  token?: string;
   language?: string;
   activeTier?: ActiveTier;
   triggerGate: (title: string, requiredTier: PlanTier) => void;
@@ -4003,6 +4006,27 @@ function Caregiver({
             onSave={async (prefs) => {
               await save({ action: "notification-preferences:save", preferences: prefs });
               await reload();
+            }}
+            onSendTest={async (prefs) => {
+              const r = await fetch("/api/notify", {
+                method: "POST",
+                headers: {
+                  "content-type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  whatsappEnabled: Boolean(prefs.whatsappEnabled),
+                  whatsappPhone: prefs.whatsappPhone || "",
+                  whatsappApiKey: prefs.whatsappApiKey || "",
+                  telegramEnabled: Boolean(prefs.telegramEnabled),
+                  telegramBotToken: prefs.telegramBotToken || "",
+                  telegramChatId: prefs.telegramChatId || "",
+                  patientName: state.patient?.display_name?.split(" ")[0] || "Patient",
+                  test: true,
+                }),
+              });
+              const data = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+              return r.ok && data.ok ? { ok: true } : { ok: false, error: data.error || "Test failed" };
             }}
             patientName={state.patient?.display_name?.split(" ")[0]}
             language={language}

@@ -11,8 +11,10 @@ export type NotificationPreferences = {
   whatsappEnabled?: boolean;
   whatsappPhone?: string;
   whatsappApiKey?: string;
+  whatsappKeySet?: boolean;
   telegramEnabled?: boolean;
   telegramBotToken?: string;
+  telegramTokenSet?: boolean;
   telegramChatId?: string;
   frequency?: "all_sessions" | "daily_summary" | "risk_changes_only";
 };

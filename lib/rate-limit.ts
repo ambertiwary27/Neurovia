@@ -63,6 +63,17 @@ interface AccountRecord {
 const ipStores: Map<string, WindowRecord> = new Map();
 const accountStores: Map<string, AccountRecord> = new Map();
 const userStores: Map<string, WindowRecord> = new Map();
+let warnedInMemoryMode = false;
+
+export function warnIfInMemoryFallback(): void {
+  if (warnedInMemoryMode) return;
+  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+    warnedInMemoryMode = true;
+    console.warn(
+      "[RateLimit] Upstash Redis credentials (UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN) are missing; auth and middleware rate limiting are running in single-instance in-memory fallback mode."
+    );
+  }
+}
 
 /**
  * Returns dynamic rate limit configuration parsed from environment variables
@@ -205,6 +216,7 @@ export function checkAuthRateLimit(params: {
   account?: string | null;
   now?: number;
 }): RateLimitResult {
+  warnIfInMemoryFallback();
   const now = params.now ?? Date.now();
   const config = getRateLimitConfig();
   const ipKey = `auth:ip:${params.ip}`;
@@ -525,6 +537,7 @@ export function checkRequestRateLimit(params: {
   isAuthenticated?: boolean;
   now?: number;
 }): RateLimitResult {
+  warnIfInMemoryFallback();
   const category = classifyEndpoint(params.pathname, params.method || "GET", params.isAuthenticated);
 
   if (category === "auth") {

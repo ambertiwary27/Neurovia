@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import Script from "next/script";
 import "./tokens.css";
 import "./globals.css";
@@ -58,11 +59,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const headerStore = await headers();
+  const nonce = headerStore.get("x-nonce") ?? undefined;
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -71,6 +75,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content="Neurovia" />
         <link rel="apple-touch-icon" href="/neurovia-icon-192.svg" />
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `
               try {
@@ -88,40 +93,13 @@ export default function RootLayout({
         <Script
           src="https://checkout.razorpay.com/v1/checkout.js"
           strategy="lazyOnload"
+          nonce={nonce}
         />
         <Script
           id="pwa-sw"
+          src="/sw-register.js"
           strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-                var isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-                if (isLocal) {
-                  // Completely unregister any existing service worker on localhost to prevent stale webpack chunk caching
-                  navigator.serviceWorker.getRegistrations().then(function(registrations) {
-                    for (var i = 0; i < registrations.length; i++) {
-                      registrations[i].unregister();
-                    }
-                  });
-                  if ('caches' in window) {
-                    caches.keys().then(function(names) {
-                      for (var i = 0; i < names.length; i++) {
-                        caches.delete(names[i]);
-                      }
-                    });
-                  }
-                } else {
-                  window.addEventListener('load', function() {
-                    navigator.serviceWorker.register('/sw.js').then(function(reg) {
-                      reg.update();
-                    }).catch(function(e) {
-                      console.debug('SW reg error:', e);
-                    });
-                  });
-                }
-              }
-            `,
-          }}
+          nonce={nonce}
         />
       </head>
       <body className={`${newsreader.variable} ${atkinson.variable} antialiased`}>{children}</body>

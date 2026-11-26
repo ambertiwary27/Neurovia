@@ -3,11 +3,11 @@
 import React, { useState } from "react";
 import { Bell, Send, CheckCircle2, AlertCircle, MessageSquare, Smartphone, ShieldCheck, Loader2 } from "lucide-react";
 import type { NotificationPreferences as PrefsType } from "@/lib/services/notificationService";
-import { dispatchCaregiverNotification } from "@/lib/services/notificationService";
 
 type Props = {
   preferences?: PrefsType;
   onSave?: (prefs: PrefsType) => Promise<void>;
+  onSendTest?: (prefs: PrefsType) => Promise<{ ok: boolean; error?: string }>;
   patientName?: string;
   language?: string;
   t?: Record<string, string>;
@@ -16,6 +16,7 @@ type Props = {
 export function NotificationPreferences({
   preferences = {},
   onSave,
+  onSendTest,
   patientName = "Patient",
   language = "en",
   t = {},
@@ -23,9 +24,11 @@ export function NotificationPreferences({
   const [prefs, setPrefs] = useState<PrefsType>({
     whatsappEnabled: preferences.whatsappEnabled ?? false,
     whatsappPhone: preferences.whatsappPhone ?? "",
-    whatsappApiKey: preferences.whatsappApiKey ?? "",
+    whatsappApiKey: "",
+    whatsappKeySet: Boolean(preferences.whatsappKeySet || preferences.whatsappApiKey),
     telegramEnabled: preferences.telegramEnabled ?? false,
-    telegramBotToken: preferences.telegramBotToken ?? "",
+    telegramBotToken: "",
+    telegramTokenSet: Boolean(preferences.telegramTokenSet || preferences.telegramBotToken),
     telegramChatId: preferences.telegramChatId ?? "",
     frequency: preferences.frequency ?? "daily_summary",
   });
@@ -54,14 +57,17 @@ export function NotificationPreferences({
     setTesting(true);
     setNotice(null);
     try {
-      const testMsg = `🧪 <b>Neurovia Test Alert</b>\n\nYour notification channel for ${patientName}'s cognitive care is working perfectly!`;
-      const results = await dispatchCaregiverNotification(prefs, testMsg);
-
-      const failed = results.filter((r) => !r.success);
-      if (results.length === 0) {
+      if (!prefs.whatsappEnabled && !prefs.telegramEnabled) {
         setNotice({ type: "error", text: "Enable at least one notification channel (WhatsApp or Telegram) with required credentials first." });
-      } else if (failed.length > 0) {
-        setNotice({ type: "error", text: `Dispatch error: ${failed.map((f) => f.error).join("; ")}` });
+        return;
+      }
+      if (!onSendTest) {
+        setNotice({ type: "error", text: "Sign in to test server-side notification delivery." });
+        return;
+      }
+      const res = await onSendTest(prefs);
+      if (!res.ok) {
+        setNotice({ type: "error", text: `Dispatch error: ${res.error || "Test delivery failed."}` });
       } else {
         setNotice({ type: "success", text: "Test message delivered to all enabled channels!" });
       }
@@ -151,7 +157,7 @@ export function NotificationPreferences({
               <label className="text-[11px] font-bold text-slate-500 uppercase">CallMeBot API Key</label>
               <input
                 type="password"
-                placeholder="Enter CallMeBot API key"
+                placeholder={prefs.whatsappKeySet ? "Saved on server (leave blank to keep)" : "Enter CallMeBot API key"}
                 value={prefs.whatsappApiKey}
                 onChange={(e) => setPrefs({ ...prefs, whatsappApiKey: e.target.value })}
                 className="w-full mt-1 p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -188,7 +194,7 @@ export function NotificationPreferences({
               <label className="text-[11px] font-bold text-slate-500 uppercase">Telegram Bot Token</label>
               <input
                 type="password"
-                placeholder="123456789:ABCdefGHI..."
+                placeholder={prefs.telegramTokenSet ? "Saved on server (leave blank to keep)" : "123456789:ABCdefGHI..."}
                 value={prefs.telegramBotToken}
                 onChange={(e) => setPrefs({ ...prefs, telegramBotToken: e.target.value })}
                 className="w-full mt-1 p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"

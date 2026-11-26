@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    groups:
+      npm-weekly:
+        patterns:
+          - "*"
     labels:
       - "dependencies"
       - "security"
@@ -12,3 +16,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      actions-weekly:
+        patterns:
+          - "*"

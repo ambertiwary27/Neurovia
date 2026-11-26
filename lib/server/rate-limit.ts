@@ -10,6 +10,7 @@ export type RateLimitAction =
   | "assistant"
   | "doctor_connect"
   | "link"
+  | "notify"
   | "payment"
   | "webhook"
   | "export";
@@ -34,6 +35,7 @@ export function getThresholds() {
     assistant: Number(process.env.RL_ASSISTANT_PER_MIN) || 10,
     doctor_connect: Number(process.env.RL_DOCTOR_CONNECT_PER_HOUR) || 10,
     link: Number(process.env.RL_LINK_PER_HOUR) || 10,
+    notify: Number(process.env.RL_NOTIFY_PER_MIN) || 10,
     payment: Number(process.env.RL_PAYMENT_PER_MIN) || 5,
     webhook: Number(process.env.RL_WEBHOOK_PER_MIN) || 120,
     export: Number(process.env.RL_EXPORT_PER_HOUR) || 2,
@@ -85,11 +87,24 @@ function checkMemoryRateLimit(identifier: string, limit: number, windowMs: numbe
 }
 
 let redisClient: Redis | null = null;
+let hasWarnedMissingUpstash = false;
+
+function warnInMemoryFallbackOnce() {
+  if (hasWarnedMissingUpstash) return;
+  hasWarnedMissingUpstash = true;
+  console.warn(
+    "[RateLimit] UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN is missing; using per-instance in-memory rate-limit fallback (not shared across serverless instances)."
+  );
+}
+
 function getRedisClient(): Redis | null {
   if (redisClient) return redisClient;
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
+  if (!url || !token) {
+    warnInMemoryFallbackOnce();
+    return null;
+  }
   try {
     redisClient = new Redis({ url, token });
     return redisClient;
