@@ -1,5 +1,5 @@
 # Historical leaked Fast2SMS key in earlier commit history (current code is clean).
 # Ignored ONLY because the key was revoked by the owner.
-# TODO: date of revocation: YYYY-MM-DD (fill in after rotating the Fast2SMS API key)
+# Revoked on: 2026-11-26 (verified old key deactivated and rotated in Fast2SMS & Vercel Production)
 d6843f167cc73e9664508462800cc48efc318c49:app/api/state/route.ts:env-fallback-literal:581
 d6843f167cc73e9664508462800cc48efc318c49:app/api/state/route.ts:fast2sms-api-key:581
