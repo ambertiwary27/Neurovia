@@ -1832,13 +1832,13 @@ const DEFAULT_DEV_STATE: State = {
     display_name: "Simran Kaur",
     role: "caregiver",
     preferred_language: "en",
-    patient_code: "NV-TEST99",
+    patient_code: "48291035",
     linked_patient_email: "patient@neurovia.care",
     consent_accepted: 1,
   },
   patient: {
     display_name: "Harpreet Singh",
-    patient_code: "NV-TEST99",
+    patient_code: "48291035",
     preferred_language: "en",
     consent_accepted: 1,
   },
@@ -6269,7 +6269,7 @@ function LinkDialog({
           <input
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="NV-ABC123"
+            placeholder="48291035"
           />
         </label>
         {error && <p className="form-error">{error}</p>}

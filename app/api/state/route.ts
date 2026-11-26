@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { env, context, withRuntime } from "@/lib/server/runtime";
 import {
   validateStrict,
@@ -102,6 +103,9 @@ const EMPTY_PATIENT_DETAILS: PatientDetails = {
   caregiver_notes: "", help_instructions: "", callmebot_api_key: "", profile_photo_key: null,
   updated_at: "", updated_by: "",
 };
+function generatePatientCode() {
+  return String(randomInt(10000000, 100000000));
+}
 function codeFor(email: string) {
   let hash = 0;
   for (const c of email) hash = ((hash << 5) - hash + c.charCodeAt(0)) | 0;
@@ -126,11 +130,18 @@ async function requireProfile() {
     .first<Profile>();
   if (!profile) {
     const now = new Date().toISOString();
-    await env.DB.prepare(
-      `INSERT INTO profiles (email,display_name,role,preferred_language,patient_code,consent_accepted,created_at,updated_at) VALUES (?,?,'patient','en',?,0,?,?) ON CONFLICT(email) DO UPDATE SET updated_at=excluded.updated_at`,
-    )
-      .bind(user.email, user.displayName, `NV-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`, now, now)
-      .run();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        await env.DB.prepare(
+          `INSERT INTO profiles (email,display_name,role,preferred_language,patient_code,consent_accepted,created_at,updated_at) VALUES (?,?,'patient','en',?,0,?,?) ON CONFLICT(email) DO UPDATE SET updated_at=excluded.updated_at`,
+        )
+          .bind(user.email, user.displayName, generatePatientCode(), now, now)
+          .run();
+        break;
+      } catch (err) {
+        if (attempt === 4) throw err;
+      }
+    }
     profile = await env.DB.prepare("SELECT * FROM profiles WHERE email=?")
       .bind(user.email)
       .first<Profile>();
@@ -698,7 +709,7 @@ async function handlePOST(request: Request) {
     // 4. Dispatch emergency SOS alert
     const dispatchResult = await dispatchSosAlert({
       patientName: patientProfile?.display_name || "Patient",
-      patientCode: patientProfile?.patient_code || "NV-000000",
+      patientCode: patientProfile?.patient_code || "00000000",
       caregiverName: details.caregiver_name,
       caregiverPhone: details.caregiver_phone,
       emergencyPhone: details.emergency_contact_phone,
