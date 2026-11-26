@@ -1,5 +1,6 @@
 import { Settings2, Volume2, VolumeX, X } from "lucide-react";
 import type { RecognitionMode, VoiceState } from "../types/voice";
+import { useTranslation, SUPPORTED_LANGUAGES, LANGUAGES_META } from "@/lib/i18n";
 
 export function VoiceOverlay({
   open,
@@ -9,9 +10,8 @@ export function VoiceOverlay({
   status,
   feedback,
   mode,
-  suggestions,
   settingsOpen,
-  language = "en",
+  language,
   onClose,
   onToggleFeedback,
   onModeChange,
@@ -36,53 +36,38 @@ export function VoiceOverlay({
   onSelectSuggestion?: (text: string) => void;
   onLanguageChange?: (lang: string) => void;
 }) {
+  const { lang: appLang, dict } = useTranslation();
+  const effectiveLang = language || appLang;
+  const v = dict.voice;
+
   if (!open) return null;
 
-  const isHindi = language === "hi";
-  const defaultChips = isHindi
-    ? [
-        "न्यूरोविया कौन है?",
-        "तुम क्या कर सकते हो?",
-        "मेरे रिमाइंडर क्या हैं?",
-        "कोई खेल सुझाओ",
-        "मेरा परिवार",
-      ]
-    : [
-        "Who is Neurovia?",
-        "What can you do?",
-        "What are my reminders?",
-        "Recommend a game",
-        "Who is in my family?",
-      ];
+  const defaultChips = v.suggestionChips;
 
   return (
-    <aside className="voice-access-panel" aria-label="Voice assistant status">
+    <aside className="voice-access-panel" aria-label={v.statusAria}>
       <div className="voice-panel-head">
         <div>
-          <strong>{isHindi ? "वॉइस सहायक" : "Voice Assistant"}</strong>
+          <strong>{v.overlayTitle}</strong>
           <span className={`voice-state state-${state.toLowerCase()}`}>{state.toLowerCase()}</span>
         </div>
         <div className="voice-panel-actions">
           {onLanguageChange && (
-            <div className="voice-quick-lang" role="group" aria-label="Language selector">
-              <button
-                type="button"
-                className={!isHindi ? "active" : ""}
-                onClick={() => onLanguageChange("en")}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                className={isHindi ? "active" : ""}
-                onClick={() => onLanguageChange("hi")}
-              >
-                हिन्दी
-              </button>
-            </div>
+            <select
+              aria-label={dict.nav.switchLanguage}
+              value={SUPPORTED_LANGUAGES.includes(effectiveLang as any) ? effectiveLang : "en"}
+              onChange={(e) => onLanguageChange(e.target.value)}
+              className="voice-lang-select text-xs font-semibold border border-line rounded-lg px-2 py-1 bg-surface text-ink"
+            >
+              {SUPPORTED_LANGUAGES.map((code) => (
+                <option key={code} value={code}>
+                  {LANGUAGES_META[code].nativeName}
+                </option>
+              ))}
+            </select>
           )}
-          <button type="button" onClick={onToggleSettings} aria-label="Voice settings" aria-expanded={settingsOpen}><Settings2 /></button>
-          <button type="button" onClick={onClose} aria-label="Close voice assistant panel"><X /></button>
+          <button type="button" onClick={onToggleSettings} aria-label={v.settingsAria} aria-expanded={settingsOpen}><Settings2 /></button>
+          <button type="button" onClick={onClose} aria-label={v.closeAria}><X /></button>
         </div>
       </div>
 
@@ -94,15 +79,15 @@ export function VoiceOverlay({
 
       {(state === "LISTENING" || state === "SPEAKING") && (
         <button type="button" className="voice-stop-btn" onClick={onClose}>
-          {isHindi ? "बातचीत समाप्त करें (Stop)" : "Stop / Finish Conversation"}
+          {v.stopFinishBtn}
         </button>
       )}
 
-      <p className="voice-status" role="status">{status || (isHindi ? "तैयार। बोलिए या नीचे दिए गए किसी प्रश्न पर टैप करें।" : "Ready. Speak freely or tap a question below.")}</p>
+      <p className="voice-status" role="status">{status || v.readyPrompt}</p>
 
       {onSelectSuggestion && (
-        <div className="voice-suggestions" aria-label="Suggested things to say">
-          <span>{isHindi ? "यह पूछकर देखें:" : "Try asking:"}</span>
+        <div className="voice-suggestions" aria-label={v.suggestionsAria}>
+          <span>{v.tryAskingLabel}</span>
           <div className="voice-chips">
             {defaultChips.map((chip) => (
               <button
@@ -118,26 +103,26 @@ export function VoiceOverlay({
         </div>
       )}
 
-      {transcript && <div className="voice-message"><span>You said</span><p>{transcript}</p></div>}
-      {response && <div className="voice-message response"><span>Response</span><p>{response}</p></div>}
+      {transcript && <div className="voice-message"><span>{v.youSaidLabel}</span><p>{transcript}</p></div>}
+      {response && <div className="voice-message response"><span>{v.responseLabel}</span><p>{response}</p></div>}
       {settingsOpen && (
         <div className="voice-settings">
           <label>
-            <span>Speech recognition</span>
+            <span>{v.speechRecLabel}</span>
             <select value={mode} onChange={(event) => onModeChange(event.target.value as RecognitionMode)}>
-              <option value="browser">Browser speech (recommended)</option>
-              <option value="whisper">Local Whisper (private download)</option>
+              <option value="browser">{v.modeBrowser}</option>
+              <option value="whisper">{v.modeWhisper}</option>
             </select>
           </label>
           <button type="button" className="voice-feedback-toggle" onClick={onToggleFeedback} aria-pressed={feedback}>
             {feedback ? <Volume2 /> : <VolumeX />}
-            Voice feedback: {feedback ? "ON" : "OFF"}
+            {v.feedbackLabel} {feedback ? v.onLabel : v.offLabel}
           </button>
           <div className="voice-model-note" role="note">
-            <strong>Natural language</strong>
-            <span>Fast built-in understanding handles conversation first. A lightweight SmolLM2 model is used only for unusual action requests.</span>
+            <strong>{v.naturalLanguageTitle}</strong>
+            <span>{v.naturalLanguageNote}</span>
           </div>
-          <small>Local Whisper downloads a model on first use and processes speech on this device. Audio and transcripts are not stored.</small>
+          <small>{v.whisperPrivacyNote}</small>
         </div>
       )}
     </aside>

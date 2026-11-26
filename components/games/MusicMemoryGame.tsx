@@ -3,8 +3,9 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Progress } from "../ui/progress";
-import { Music, Sparkles, Volume2, RotateCcw, Check } from "lucide-react";
+import { Music, Sparkles, Volume2 } from "lucide-react";
 import { triggerHaptic } from "@/lib/mobile/nativeBridge";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   level: number;
@@ -199,6 +200,10 @@ export function MusicMemoryGame({ level, close, save, language, t }: Props) {
     }
   };
 
+  const { dict, interpolate } = useTranslation();
+  const mm = dict.games.musicMemory;
+  const sh = dict.games.shared;
+
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
@@ -207,16 +212,16 @@ export function MusicMemoryGame({ level, close, save, language, t }: Props) {
             <Music className="w-6 h-6" />
           </div>
           <DialogTitle className="text-xl font-bold text-slate-900 dark:text-white">
-            {t.musicMemoryTitle || "Music Memory Chimes"}
+            {mm.title}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
             {phase === "playing_sequence"
-              ? (t.listenCarefully || "Listen to the melody carefully...")
+              ? mm.descListen
               : phase === "player_turn"
-              ? (t.repeatMelody || "Now tap the chimes to replay the melody!")
+              ? mm.descReplay
               : phase === "feedback"
-              ? (t.checkingMelody || "Checking melody...")
-              : (t.musicInstructions || "Memorize the sequence of musical tones and reproduce it.")}
+              ? mm.descCheck
+              : mm.descDefault}
           </DialogDescription>
         </DialogHeader>
 
@@ -224,8 +229,8 @@ export function MusicMemoryGame({ level, close, save, language, t }: Props) {
           <div className="space-y-6 my-4">
             {/* Round progress */}
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>{t.round || "Round"} {round} / {maxRounds}</span>
-              <span>Sequence: {sequence.length} notes</span>
+              <span>{interpolate(sh.roundOf, { round, total: maxRounds })}</span>
+              <span>{mm.sequenceLabel}: {sequence.length} {mm.notesUnit}</span>
             </div>
             <Progress value={(round / maxRounds) * 100} className="h-2 bg-slate-100 dark:bg-slate-800" />
 
@@ -256,6 +261,7 @@ export function MusicMemoryGame({ level, close, save, language, t }: Props) {
                     type="button"
                     onClick={() => handlePadTap(chime.id)}
                     disabled={phase !== "player_turn"}
+                    aria-label={mm.chimes[chime.id] || chime.label}
                     className={`h-28 rounded-2xl flex flex-col items-center justify-end pb-3 text-white font-bold text-xs shadow-md transition-all duration-150 select-none ${
                       chime.color
                     } ${
@@ -278,26 +284,26 @@ export function MusicMemoryGame({ level, close, save, language, t }: Props) {
               <Sparkles className="w-8 h-8" />
             </div>
             <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-              {t.wellDone || "Melody Mastered!"}
+              {mm.completeTitle}
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              You completed {correctRounds} of {maxRounds} musical sequences successfully.
+              {interpolate(mm.completedDesc, { correct: correctRounds, total: maxRounds })}
             </p>
             <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl flex justify-around text-center text-sm font-semibold">
               <div>
-                <div className="text-xs text-slate-400">Score</div>
+                <div className="text-xs text-slate-400">{sh.score}</div>
                 <div className="text-lg text-teal-700 dark:text-teal-400 font-black">
                   {Math.round((correctRounds / maxRounds) * 100)}%
                 </div>
               </div>
               <div>
-                <div className="text-xs text-slate-400">Accuracy</div>
+                <div className="text-xs text-slate-400">{sh.accuracy}</div>
                 <div className="text-lg text-slate-800 dark:text-slate-200 font-black">
                   {Math.round((correctRounds / maxRounds) * 100)}%
                 </div>
               </div>
               <div>
-                <div className="text-xs text-slate-400">Errors</div>
+                <div className="text-xs text-slate-400">{sh.errors}</div>
                 <div className="text-lg text-rose-600 font-black">{errors}</div>
               </div>
             </div>
@@ -307,7 +313,7 @@ export function MusicMemoryGame({ level, close, save, language, t }: Props) {
               disabled={saving}
               className="w-full py-3.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold shadow-lg transition-all"
             >
-              {saving ? "Saving session..." : (t.continue || "Continue")}
+              {saving ? sh.savingSession : sh.continueBtn}
             </button>
           </div>
         )}

@@ -1,6 +1,11 @@
 import { randomInt } from "node:crypto";
 import { env, context, withRuntime } from "@/lib/server/runtime";
 import {
+  SUPPORTED_LANGUAGES,
+  isValidLanguage,
+  normalizeLanguage,
+} from "@/lib/i18n/languages";
+import {
   validateStrict,
   profileUpdateSchema,
   linkRequestSchema,
@@ -498,8 +503,11 @@ async function handlePOST(request: Request) {
       return Response.json({ error: "Role cannot be changed after onboarding" }, { status: 403 });
     }
     const language = String(body.language || "en");
-    if (!["en", "hi", "as", "bn", "kha", "mni", "nag"].includes(language)) {
-      return Response.json({ error: "Unsupported language: must be en, hi, as, bn, kha, mni, or nag" }, { status: 400 });
+    if (!isValidLanguage(language)) {
+      return Response.json(
+        { error: `Unsupported language: must be one of ${SUPPORTED_LANGUAGES.join(", ")}` },
+        { status: 400 },
+      );
     }
     if (body.consent !== undefined && typeof body.consent !== "boolean") {
       return Response.json({ error: "Consent must be a boolean" }, { status: 400 });
@@ -514,6 +522,21 @@ async function handlePOST(request: Request) {
         ON CONFLICT(doctor_email) DO UPDATE SET updated_at=excluded.updated_at`).bind(auth.user.email, doctorCodeFor(auth.user.email), now).run();
     }
     return Response.json({ ok: true });
+  }
+  if (action === "profile:language") {
+    const language = String(body.language || "");
+    if (!isValidLanguage(language)) {
+      return Response.json(
+        { error: `Unsupported language: must be one of ${SUPPORTED_LANGUAGES.join(", ")}` },
+        { status: 400 },
+      );
+    }
+    await env.DB.prepare(
+      "UPDATE profiles SET preferred_language=?,updated_at=? WHERE email=?",
+    )
+      .bind(language, now, auth.user.email)
+      .run();
+    return Response.json({ ok: true, language });
   }
   if (action === "link") {
     if (auth.profile.role !== "caregiver")
@@ -841,9 +864,7 @@ async function handlePOST(request: Request) {
         console.warn("Could not write to patient_secrets:", secErr);
       }
     }
-    const preferredLanguage = ["en", "hi", "as", "bn", "kha", "mni", "nag"].includes(String(input.preferred_language))
-      ? String(input.preferred_language)
-      : "en";
+    const preferredLanguage = normalizeLanguage(String(input.preferred_language), "en");
     await env.DB.prepare(
       `INSERT INTO patient_details (patient_email,updated_at,updated_by) VALUES (?,?,?)
        ON CONFLICT(patient_email) DO NOTHING`,

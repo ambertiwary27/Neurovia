@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { AlertCircle, Bell, ArrowRight } from "lucide-react";
+import { Bell, ArrowRight } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export interface SosAlertBandProps {
   onTriggerSos: () => void;
@@ -13,15 +14,21 @@ export interface SosAlertBandProps {
 
 export function SosAlertBand({
   onTriggerSos,
-  title = "Emergency — Notify Caregiver",
-  description = "Send immediate distress alert with your live GPS location to your care circle.",
-  buttonLabel = "Send SOS",
+  title,
+  description,
+  buttonLabel,
   isLocked = false,
 }: SosAlertBandProps) {
+  const { dict } = useTranslation();
+  const s = dict.dashboard.sosBand;
+  const resolvedTitle = title || s.defaultTitle;
+  const resolvedDesc = description || s.defaultDescription;
+  const resolvedButton = buttonLabel || s.defaultButton;
+
   return (
     <div
       role="region"
-      aria-label="Emergency SOS Band"
+      aria-label={s.ariaLabel}
       className="w-full rounded-2xl bg-alert text-on-accent p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-5 shadow-lg border border-alert/20"
     >
       <div className="flex items-center gap-4 w-full sm:w-auto">
@@ -34,11 +41,11 @@ export function SosAlertBand({
               SOS
             </span>
             <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-              {title}
+              {resolvedTitle}
             </h3>
           </div>
           <p className="text-sm text-white/90 leading-snug">
-            {description}
+            {resolvedDesc}
           </p>
         </div>
       </div>
@@ -48,7 +55,7 @@ export function SosAlertBand({
         onClick={onTriggerSos}
         className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-white text-alert hover:bg-white/95 active:scale-95 font-bold text-base transition-all shadow-md flex items-center justify-center gap-2 shrink-0 focus-visible:outline-white"
       >
-        <span>{isLocked ? "Unlock Emergency SOS" : buttonLabel}</span>
+        <span>{isLocked ? s.unlockButton : resolvedButton}</span>
         <ArrowRight className="w-4 h-4" />
       </button>
     </div>

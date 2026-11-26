@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowUpCircle, ExternalLink } from "lucide-react";
 import { checkAppVersion, MobileVersionCheckResult } from "@/lib/mobile/version";
 import { isNativeApp } from "@/lib/mobile/nativeBridge";
+import { useTranslation } from "@/lib/i18n";
 
 export function MobileForceUpdateDialog() {
   const [versionState, setVersionState] = useState<MobileVersionCheckResult | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const { dict } = useTranslation();
 
   useEffect(() => {
     let mounted = true;
@@ -86,7 +88,7 @@ export function MobileForceUpdateDialog() {
             color: "#0f172a",
           }}
         >
-          {versionState.title}
+          {isForced ? dict.mobileUpdate.criticalTitle : dict.mobileUpdate.recommendedTitle}
         </h2>
 
         <p
@@ -98,7 +100,8 @@ export function MobileForceUpdateDialog() {
             marginBottom: "24px",
           }}
         >
-          {versionState.message}
+          {isForced ? dict.mobileUpdate.criticalDesc : dict.mobileUpdate.recommendedDesc}
+          {versionState.message ? ` (${versionState.message})` : ""}
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -120,7 +123,7 @@ export function MobileForceUpdateDialog() {
               textDecoration: "none",
             }}
           >
-            <span>Update Now</span>
+            <span>{dict.mobileUpdate.updateNow}</span>
             <ExternalLink className="w-4 h-4" aria-hidden="true" />
           </a>
 
@@ -137,7 +140,7 @@ export function MobileForceUpdateDialog() {
                 cursor: "pointer",
               }}
             >
-              Later
+              {dict.mobileUpdate.later}
             </button>
           )}
         </div>

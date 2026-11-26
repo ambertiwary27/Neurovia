@@ -14,6 +14,7 @@ import {
   saveStoredSubscription,
 } from "@/lib/pricing";
 import { supabase } from "@/lib/supabase";
+import { useTranslation } from "@/lib/i18n";
 import { CheckIcon, ArrowRightIcon } from "@/components/marketing/icons";
 import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck, Sparkles } from "lucide-react";
 
@@ -228,6 +229,34 @@ async function getValidAuthHeaders(forceRefresh = false): Promise<{
 
 export default function PricingPage() {
   const router = useRouter();
+  const { dict, formatDate, translateError, formatCurrencyINR } = useTranslation();
+  const p = dict.pricing;
+  const planCopy: Record<
+    PlanTier,
+    { name: string; badge: string; tagline: string; cta: string; features: string[] }
+  > = {
+    normal: {
+      name: p.normalName,
+      badge: p.normalSubtitle,
+      tagline: p.normalTagline,
+      cta: p.normalCta,
+      features: p.normalFeatures,
+    },
+    lite: {
+      name: p.liteName,
+      badge: p.liteSubtitle,
+      tagline: p.liteTagline,
+      cta: p.liteCta,
+      features: p.liteFeatures,
+    },
+    pro: {
+      name: p.proName,
+      badge: p.proSubtitle,
+      tagline: p.proTagline,
+      cta: p.proCta,
+      features: p.proFeatures,
+    },
+  };
   const [interval, setInterval] = useState<BillingInterval>("monthly");
   const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
   const [verifying, setVerifying] = useState(false);
@@ -329,7 +358,7 @@ export default function PricingPage() {
           setSimulatedModal(null);
 
           setSuccessNotice(
-            `${PRICING_PLANS[tier].name} (${billingInterval === "yearly" ? "Yearly" : "Monthly"}) plan activated! Opening your dashboard…`
+            `${planCopy[tier].name} (${billingInterval === "yearly" ? p.yearly : p.monthly}) — ${p.activeOnAccount}`
           );
 
           if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
@@ -337,16 +366,16 @@ export default function PricingPage() {
             router.push("/dashboard?subscription=activated");
           }, 1500);
         } else {
-          setCheckoutError(data.error || "Payment verification failed. Please refresh to check status.");
+          setCheckoutError(data.error ? translateError(data.error) : p.errVerifyFailed);
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Verification error";
-        setCheckoutError("Verification error: " + msg);
+        const msg = err instanceof Error ? translateError(err.message) : p.errVerifyFailed;
+        setCheckoutError(msg);
       } finally {
         setVerifying(false);
       }
     },
-    [redirectToAuthForPricing, router]
+    [p.activeOnAccount, p.errVerifyFailed, p.monthly, p.yearly, planCopy, redirectToAuthForPricing, router, translateError]
   );
 
   // Sync URL query params, auth session, server subscription status & resume interrupted verifications
@@ -479,7 +508,7 @@ export default function PricingPage() {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Failed to create subscription order.");
+        throw new Error(err.error ? translateError(err.error) : p.errInitOrder);
       }
 
       const orderData = await res.json();
@@ -498,8 +527,8 @@ export default function PricingPage() {
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: "Neurovia Care",
-        description: `${PRICING_PLANS[planId].name} Plan (${interval === "yearly" ? "Yearly" : "Monthly"})`,
+        name: dict.common.appName,
+        description: `${planCopy[planId].name} (${interval === "yearly" ? p.yearly : p.monthly})`,
         order_id: orderData.orderId,
         handler: async function (response: RazorpayResponse) {
           await verifyPayment({
@@ -517,12 +546,12 @@ export default function PricingPage() {
 
       const rzp = new window.Razorpay(options);
       rzp.on("payment.failed", function (response: RazorpayFailureEvent) {
-        setCheckoutError(`Payment could not be completed: ${response.error.description}`);
+        setCheckoutError(`${p.errCheckoutFailed} ${translateError(response.error.description)}`);
       });
       rzp.open();
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Error initiating subscription";
-      setCheckoutError("Error initiating subscription: " + msg);
+      const msg = e instanceof Error ? translateError(e.message) : p.errUnexpected;
+      setCheckoutError(msg);
     } finally {
       setLoadingPlan(null);
     }
@@ -541,20 +570,20 @@ export default function PricingPage() {
                 <>
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                   <span>
-                    Active plan:{" "}
+                    {p.currentPlanPrefix}:{" "}
                     <strong>
-                      {PRICING_PLANS[activeSubscription.tier].name} (
-                      {activeSubscription.interval === "yearly" ? "Yearly" : "Monthly"})
+                      {planCopy[activeSubscription.tier].name} (
+                      {activeSubscription.interval === "yearly" ? p.yearly : p.monthly})
                     </strong>
                     {activeSubscription.expiresAt
-                      ? ` · Valid until ${new Date(activeSubscription.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+                      ? ` · ${dict.settings.validUntilLabel} ${formatDate(activeSubscription.expiresAt, { day: "numeric", month: "short", year: "numeric" })}`
                       : ""}
                   </span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4 text-sky shrink-0" />
-                  <span>Signed in and ready to activate your plan.</span>
+                  <span>{p.chooseBelowActivate}</span>
                 </>
               )}
             </div>
@@ -563,7 +592,7 @@ export default function PricingPage() {
               className="inline-flex items-center gap-1.5 font-bold text-ink bg-white hover:bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 min-h-[44px] self-start sm:self-auto shrink-0 transition"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Return to Dashboard</span>
+              <span>{dict.marketing.header.dashboard}</span>
             </Link>
           </div>
         )}
@@ -571,13 +600,13 @@ export default function PricingPage() {
         <div className="max-w-3xl space-y-4">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
             <span className="w-2 h-2 rounded-full bg-sky" />
-            Subscription & Pricing
+            {p.badge}
           </span>
           <h1 className="text-3xl sm:text-5xl font-bold text-ink leading-[1.15] tracking-tight">
-            Clear, honest pricing for families.
+            {p.pageTitle}
           </h1>
           <p className="text-lg sm:text-xl text-ink-soft leading-relaxed max-w-[62ch]">
-            Every plan includes our core safety and memory tools. Choose Lite for complete daily family care, or Pro when you need clinical summaries for your doctor.
+            {p.pageSubtitle}
           </p>
         </div>
 
@@ -593,7 +622,7 @@ export default function PricingPage() {
                   : "text-ink-soft hover:text-ink"
               }`}
             >
-              Billed monthly
+              {p.monthly}
             </button>
             <button
               type="button"
@@ -604,7 +633,7 @@ export default function PricingPage() {
                   : "text-ink-soft hover:text-ink"
               }`}
             >
-              Billed yearly
+              {p.yearly}
               <span
                 className={`ml-1.5 text-xs font-bold px-2 py-0.5 rounded-full ${
                   interval === "yearly"
@@ -612,7 +641,7 @@ export default function PricingPage() {
                     : "text-ink bg-slate-100"
                 }`}
               >
-                Save 17%
+                {p.saveBadge}
               </span>
             </button>
           </div>
@@ -621,7 +650,7 @@ export default function PricingPage() {
         {verifying && (
           <div className="mt-6 p-4 rounded-2xl bg-sky-50 border border-sky-200 text-ink text-sm font-semibold flex items-center gap-2.5">
             <Loader2 className="w-4 h-4 animate-spin text-sky shrink-0" />
-            <span>Verifying payment and activating your subscription…</span>
+            <span>{p.verifyPaymentNote}</span>
           </div>
         )}
 
@@ -641,7 +670,7 @@ export default function PricingPage() {
               href="/dashboard?subscription=activated"
               className="marketing-btn-primary shrink-0 text-center"
             >
-              Open Dashboard →
+              {dict.marketing.header.dashboard} →
             </Link>
           </div>
         )}
@@ -651,7 +680,7 @@ export default function PricingPage() {
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl">
           {plansToDisplay.map((planId) => {
-            const plan = PRICING_PLANS[planId];
+            const localizedPlan = planCopy[planId];
             const price = getPrice(planId, interval);
             const isLite = planId === "lite";
             const isCurrent =
@@ -671,42 +700,40 @@ export default function PricingPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div>
                       <h2 className="text-2xl sm:text-3xl font-bold text-ink">
-                        {plan.name}
+                        {localizedPlan.name}
                       </h2>
-                      <p className="text-xs text-ink-soft mt-1">{plan.badge || "Subscription Plan"}</p>
+                      <p className="text-xs text-ink-soft mt-1">{localizedPlan.badge}</p>
                     </div>
                     {isLite ? (
                       <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5 self-start sm:self-auto shrink-0">
                         <span className="w-2 h-2 rounded-full bg-sky" />
-                        Recommended for families
+                        {p.recommendedBadge}
                       </span>
                     ) : null}
                   </div>
 
                   <div className="pt-2">
                     <span className="text-4xl font-extrabold text-ink tabular-nums">
-                      {formatINR(price)}
+                      {formatCurrencyINR(price)}
                     </span>
                     <span className="text-sm text-ink-soft ml-2 font-medium">
-                      / {interval === "yearly" ? "year" : "month"}
+                      {interval === "yearly" ? p.perYear : p.perMonth}
                     </span>
                   </div>
 
                   <p className="text-sm text-ink-soft leading-relaxed border-t border-slate-200 pt-4">
-                    {plan.tagline}
+                    {localizedPlan.tagline}
                   </p>
 
                   <ul className="space-y-3 pt-2 text-sm text-ink">
-                    {plan.features
-                      .filter((f) => f.included)
-                      .map((feature, fIdx) => (
-                        <li key={fIdx} className="flex items-start gap-2.5">
-                          <span className="text-sky shrink-0 mt-0.5">
-                            <CheckIcon />
-                          </span>
-                          <span>{feature.text}</span>
-                        </li>
-                      ))}
+                    {localizedPlan.features.map((feature, fIdx) => (
+                      <li key={fIdx} className="flex items-start gap-2.5">
+                        <span className="text-sky shrink-0 mt-0.5">
+                          <CheckIcon />
+                        </span>
+                        <span>{feature}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
 
@@ -714,13 +741,13 @@ export default function PricingPage() {
                   {isCurrent ? (
                     <div className="space-y-2.5">
                       <div className="text-center py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
-                        Your current active plan
+                        {p.activeOnAccount}
                       </div>
                       <Link
                         href="/dashboard"
                         className="marketing-btn-primary w-full text-center block"
                       >
-                        Open Dashboard →
+                        {dict.marketing.header.dashboard} →
                       </Link>
                     </div>
                   ) : (
@@ -735,10 +762,10 @@ export default function PricingPage() {
                       }
                     >
                       {loadingPlan === planId
-                        ? "Opening checkout..."
+                        ? p.openingGateway
                         : verifying
-                          ? "Verifying payment..."
-                          : `Get started with ${plan.name}`}
+                          ? dict.common.loading
+                          : localizedPlan.cta}
                     </button>
                   )}
                 </div>
@@ -751,18 +778,18 @@ export default function PricingPage() {
         <div className="max-w-4xl p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-ink dark:text-slate-100">Normal Plan</h3>
+              <h3 className="text-lg font-bold text-ink dark:text-slate-100">{planCopy.normal.name}</h3>
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-ink dark:text-slate-200 border border-slate-200 dark:border-slate-700 tabular-nums">
-                {formatINR(getPrice("normal", interval))} / {interval === "yearly" ? "year" : "month"}
+                {formatCurrencyINR(getPrice("normal", interval))} {interval === "yearly" ? p.perYear : p.perMonth}
               </span>
             </div>
             <p className="text-sm text-ink-soft dark:text-slate-400 mt-1">
-              {PRICING_PLANS.normal.tagline} Includes 3 core games, 5 photo memories, and 1-tap manual SOS.
+              {planCopy.normal.tagline}
             </p>
           </div>
           {activeSubscription?.tier === "normal" ? (
             <Link href="/dashboard" className="marketing-btn-primary shrink-0 text-center">
-              Active · Open Dashboard
+              {p.currentBadge} · {dict.marketing.header.dashboard}
             </Link>
           ) : (
             <button
@@ -771,7 +798,7 @@ export default function PricingPage() {
               onClick={() => handleSubscribe("normal")}
               className="marketing-btn-outline shrink-0 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              {loadingPlan === "normal" ? "Opening checkout..." : "Activate Normal (₹1)"}
+              {loadingPlan === "normal" ? p.openingGateway : planCopy.normal.cta}
             </button>
           )}
         </div>
@@ -782,10 +809,10 @@ export default function PricingPage() {
         <div className="border-t border-slate-200/80 dark:border-slate-800 pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-ink dark:text-slate-100 tracking-tight">
-              Compare plan features
+              {p.compareTitle}
             </h2>
             <p className="text-base text-ink-soft dark:text-slate-400 leading-relaxed">
-              A detailed breakdown of capabilities across Lite and Pro subscriptions.
+              {p.compareSubtitle}
             </p>
           </div>
 
@@ -793,21 +820,21 @@ export default function PricingPage() {
             <table className="w-full text-left border-collapse border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-sky-50 to-white dark:from-slate-800/80 dark:to-slate-900 text-sm">
-                  <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[240px]">Capability</th>
-                  <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[140px] text-center">Normal (₹1)</th>
+                  <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[240px]">{p.colFeature}</th>
+                  <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[140px] text-center">{planCopy.normal.name} ({formatINR(getPrice("normal", interval))})</th>
                   <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[170px] text-center bg-sky-50/60 dark:bg-sky-950/40 rounded-t-xl">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-sky" />
-                      Lite ({formatINR(getPrice("lite", interval))})
+                      {planCopy.lite.name} ({formatINR(getPrice("lite", interval))})
                     </span>
                   </th>
                   <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[170px] text-center bg-sky-100/40 dark:bg-sky-900/30 rounded-t-xl">
-                    Pro ({formatINR(getPrice("pro", interval))})
+                    {planCopy.pro.name} ({formatINR(getPrice("pro", interval))})
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm text-ink dark:text-slate-200">
-                {comparisonFeatures.map((row, idx) => (
+                {p.comparisonRows.map((row, idx) => (
                   <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="p-4 sm:p-5 font-medium">{row.name}</td>
                     <td className="p-4 sm:p-5 text-ink-soft dark:text-slate-400 text-center">{row.normal}</td>
@@ -826,12 +853,12 @@ export default function PricingPage() {
         <div className="border-t border-slate-200/80 dark:border-slate-800 pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-ink dark:text-slate-100 tracking-tight">
-              Frequently asked questions
+              {p.faqTitle}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 max-w-4xl">
-            {faqs.map((faq, idx) => (
+            {p.faqs.map((faq, idx) => (
               <div
                 key={idx}
                 className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-xs hover:border-sky-200 dark:hover:border-sky-700 transition-colors"
@@ -846,15 +873,14 @@ export default function PricingPage() {
             ))}
           </div>
 
-          <div className="pt-8 text-sm text-ink-soft">
-            Have other questions? Read our{" "}
+          <div className="pt-8 text-sm text-ink-soft flex flex-wrap gap-2 items-center">
             <Link href="/refund-policy" className="text-ink underline font-bold hover:text-accent">
-              refund policy
-            </Link>{" "}
-            or{" "}
+              {dict.marketing.footer.refundLink}
+            </Link>
+            <span>·</span>
             <Link href="/contact" className="text-ink underline font-bold hover:text-accent">
-              contact our team
-            </Link>.
+              {dict.marketing.footer.contactLink}
+            </Link>
           </div>
 
           {/* Security & Compliance Banner */}
@@ -864,9 +890,9 @@ export default function PricingPage() {
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div>
-                <strong className="text-ink block font-bold text-base">256-Bit Encrypted Transactions</strong>
+                <strong className="text-ink block font-bold text-base">{dict.loading.privateEncrypted}</strong>
                 <span className="text-sm text-ink-soft">
-                  All checkout flows adhere to RBI tokenization and PCI-DSS compliance standards through Razorpay.
+                  {p.securityNote}
                 </span>
               </div>
             </div>
@@ -874,7 +900,7 @@ export default function PricingPage() {
               href="/overview"
               className="text-accent hover:text-accent-hover font-bold text-sm flex items-center gap-1.5 shrink-0 min-h-[48px]"
             >
-              <span>Learn about clinical standards</span>
+              <span>{dict.marketing.overview.badge}</span>
               <ArrowRightIcon />
             </Link>
           </div>
@@ -891,28 +917,28 @@ export default function PricingPage() {
           <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6 animate-fadeIn">
             <div className="space-y-2">
               <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
-                Development Sandbox Mode
+                {p.modalEyebrow}
               </span>
               <h3 className="text-2xl font-bold text-ink mt-2">
-                Confirm Subscription Test
+                {p.modalTitle}
               </h3>
               <p className="text-sm text-ink-soft">
-                Razorpay test keys are active. Simulate a successful transaction or cancel.
+                {p.securityNote}
               </p>
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-ink-soft">Plan:</span>
-                <span className="font-bold text-ink">{PRICING_PLANS[simulatedModal.planId].name}</span>
+                <span className="text-ink-soft">{dict.drawer.carePlan}:</span>
+                <span className="font-bold text-ink">{planCopy[simulatedModal.planId].name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-ink-soft">Interval:</span>
-                <span className="font-bold text-ink capitalize">{simulatedModal.interval}</span>
+                <span className="text-ink-soft">{dict.settings.billingCycleLabel}:</span>
+                <span className="font-bold text-ink capitalize">{simulatedModal.interval === "yearly" ? p.yearly : p.monthly}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-ink-soft">Amount:</span>
-                <span className="font-bold text-ink">{formatINR(simulatedModal.amount)}</span>
+                <span className="text-ink-soft">{dict.common.status}:</span>
+                <span className="font-bold text-ink">{formatCurrencyINR(simulatedModal.amount)}</span>
               </div>
             </div>
 
@@ -930,14 +956,14 @@ export default function PricingPage() {
                 }
                 className="marketing-btn-primary flex-1"
               >
-                Simulate Payment
+                {dict.common.confirm}
               </button>
               <button
                 type="button"
                 onClick={() => setSimulatedModal(null)}
                 className="marketing-btn-outline"
               >
-                Cancel
+                {dict.common.cancel}
               </button>
             </div>
           </div>

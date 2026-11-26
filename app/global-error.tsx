@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { getClientLanguage, getDictionary } from "@/lib/i18n";
 
 export default function GlobalError({
   error,
@@ -9,6 +10,9 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const lang = typeof window !== "undefined" ? getClientLanguage() : "en";
+  const e = getDictionary(lang).errors;
+
   useEffect(() => {
     console.error("[Neurovia Global Error Boundary]", {
       name: error.name,
@@ -18,15 +22,15 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="en">
+    <html lang={lang}>
       <body style={{ margin: 0, fontFamily: "sans-serif", backgroundColor: "#faf8f5", color: "#29231d" }}>
         <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
           <div style={{ maxWidth: "420px", textAlign: "center" }}>
             <h1 style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "12px" }}>
-              Neurovia Service Interruption
+              {e.globalTitle}
             </h1>
             <p style={{ fontSize: "14px", color: "#615443", marginBottom: "24px", lineHeight: "1.5" }}>
-              We encountered an unexpected condition. Please refresh or try again. All data is securely preserved.
+              {e.globalMessage}
             </p>
             <button
               onClick={() => reset()}
@@ -41,11 +45,11 @@ export default function GlobalError({
                 cursor: "pointer",
               }}
             >
-              Reload Care Space
+              {e.reloadSpace}
             </button>
             {error.digest && (
               <p style={{ marginTop: "16px", fontSize: "11px", color: "#8a7a68", fontFamily: "monospace" }}>
-                Error Reference: {error.digest}
+                {e.referenceCode}: {error.digest}
               </p>
             )}
           </div>

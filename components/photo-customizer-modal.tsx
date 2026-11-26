@@ -8,11 +8,9 @@ import {
   RotateCcw,
   Check,
   Crop,
-  Maximize2,
-  Minimize2,
-  Sparkles,
   Move,
 } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export type AspectRatioType = "1:1" | "4:3" | "3:4" | "16:9" | "original";
 
@@ -32,22 +30,32 @@ interface PhotoCustomizerModalProps {
   onApply: (croppedBlob: Blob, croppedFile: File, settings: CropSettings) => Promise<void> | void;
 }
 
-const ASPECT_RATIOS: { id: AspectRatioType; label: string; ratio: number | null }[] = [
-  { id: "1:1", label: "1:1 Square", ratio: 1 },
-  { id: "4:3", label: "4:3 Standard", ratio: 4 / 3 },
-  { id: "3:4", label: "3:4 Portrait", ratio: 3 / 4 },
-  { id: "16:9", label: "16:9 Widescreen", ratio: 16 / 9 },
-  { id: "original", label: "Original", ratio: null },
+const ASPECT_RATIO_VALUES: { id: AspectRatioType; ratio: number | null }[] = [
+  { id: "1:1", ratio: 1 },
+  { id: "4:3", ratio: 4 / 3 },
+  { id: "3:4", ratio: 3 / 4 },
+  { id: "16:9", ratio: 16 / 9 },
+  { id: "original", ratio: null },
 ];
 
 export function PhotoCustomizerModal({
   open,
   onOpenChange,
   imageSource,
-  title = "Customize & Crop Photograph",
+  title,
   initialCropSettings,
   onApply,
 }: PhotoCustomizerModalProps) {
+  const { dict } = useTranslation();
+  const pm = dict.photoModal;
+  const effectiveTitle = title || pm.defaultTitle;
+  const ASPECT_RATIOS: { id: AspectRatioType; label: string; ratio: number | null }[] = [
+    { id: "1:1", label: pm.ratioSquare, ratio: 1 },
+    { id: "4:3", label: pm.ratioStandard, ratio: 4 / 3 },
+    { id: "3:4", label: pm.ratioPortrait, ratio: 3 / 4 },
+    { id: "16:9", label: pm.ratioWide, ratio: 16 / 9 },
+    { id: "original", label: pm.ratioSquare ? "Original" : "Original", ratio: null },
+  ];
   const [zoom, setZoom] = useState<number>(initialCropSettings?.zoom ?? 1);
   const [pan, setPan] = useState<{ x: number; y: number }>({
     x: initialCropSettings?.panX ?? 0,
@@ -126,7 +134,7 @@ export function PhotoCustomizerModal({
 
   // Calculate crop target aspect ratio
   const getSelectedRatioValue = (): number => {
-    const found = ASPECT_RATIOS.find((a) => a.id === aspectRatio);
+    const found = ASPECT_RATIO_VALUES.find((a) => a.id === aspectRatio);
     if (found && found.ratio) return found.ratio;
     if (imgDimensions.width && imgDimensions.height) {
       return imgDimensions.width / imgDimensions.height;
@@ -175,7 +183,7 @@ export function PhotoCustomizerModal({
       canvas.height = canvasHeight;
       const ctx = canvas.getContext("2d");
 
-      if (!ctx) throw new Error("Could not initialize 2D render context");
+      if (!ctx) throw new Error(pm.cropErrorContext);
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
@@ -203,7 +211,7 @@ export function PhotoCustomizerModal({
         canvas.toBlob((b) => resolve(b), mimeType, 0.92)
       );
 
-      if (!blob) throw new Error("Could not export cropped image blob");
+      if (!blob) throw new Error(pm.cropErrorBlob);
 
       const fileName = originalFile ? originalFile.name : `photo-${Date.now()}.jpg`;
       const croppedFile = new File([blob], fileName, { type: mimeType });
@@ -247,10 +255,10 @@ export function PhotoCustomizerModal({
             </div>
             <div>
               <h3 className="font-heading font-bold text-lg sm:text-xl text-ink">
-                {title}
+                {effectiveTitle}
               </h3>
               <span className="text-xs text-ink-soft">
-                Drag to reposition &bull; Slider or scroll to zoom &bull; Select aspect ratio
+                {pm.subtitle}
               </span>
             </div>
           </div>
@@ -258,7 +266,7 @@ export function PhotoCustomizerModal({
             type="button"
             onClick={() => onOpenChange(false)}
             className="w-10 h-10 rounded-full bg-sky-50 hover:bg-sky-100 text-ink-soft hover:text-ink flex items-center justify-center transition border border-line cursor-pointer"
-            aria-label="Close photo customizer"
+            aria-label={pm.closeAria}
           >
             <X className="w-5 h-5" />
           </button>
@@ -298,7 +306,7 @@ export function PhotoCustomizerModal({
             <img
               ref={imageRef}
               src={imgUrl}
-              alt="Photo preview"
+              alt={pm.previewAlt}
               className="max-w-none transition-transform duration-75 pointer-events-none select-none"
               style={{
                 transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
@@ -316,7 +324,7 @@ export function PhotoCustomizerModal({
             {/* Hint Chip */}
             <div className="absolute bottom-2 left-2 z-20 bg-black/60 backdrop-blur-xs px-2 py-1 rounded-md text-[11px] text-white flex items-center gap-1.5 pointer-events-none">
               <Move className="w-3 h-3 text-sky" />
-              <span>Drag to move</span>
+              <span>{pm.dragToMove}</span>
             </div>
           </div>
         </div>
@@ -324,7 +332,7 @@ export function PhotoCustomizerModal({
         {/* Aspect Ratio Selector */}
         <div className="space-y-2 mb-3">
           <label className="text-xs font-bold text-ink uppercase tracking-wider block">
-            Aspect Ratio
+            {pm.aspectRatio}
           </label>
           <div className="flex flex-wrap gap-2">
             {ASPECT_RATIOS.map((ar) => (
@@ -348,7 +356,7 @@ export function PhotoCustomizerModal({
         <div className="p-3 rounded-2xl bg-surface-soft border border-line space-y-2 mb-4">
           <div className="flex items-center justify-between text-xs font-semibold text-ink">
             <span className="flex items-center gap-1.5">
-              <ZoomIn className="w-3.5 h-3.5 text-sky" /> Zoom & Fit
+              <ZoomIn className="w-3.5 h-3.5 text-sky" /> {pm.zoomFit}
             </span>
             <span className="tabular-nums font-bold">{Math.round(zoom * 100)}%</span>
           </div>
@@ -357,7 +365,7 @@ export function PhotoCustomizerModal({
               type="button"
               onClick={() => setZoom((prev) => Math.max(0.5, prev - 0.1))}
               className="w-8 h-8 rounded-lg bg-surface border border-line text-ink hover:bg-surface-raised flex items-center justify-center transition cursor-pointer"
-              aria-label="Zoom out"
+              aria-label={pm.zoomOutAria}
             >
               <ZoomOut className="w-4 h-4" />
             </button>
@@ -369,13 +377,13 @@ export function PhotoCustomizerModal({
               value={zoom}
               onChange={(e) => setZoom(parseFloat(e.target.value))}
               className="flex-1 accent-sky cursor-pointer h-2 bg-slate-200 dark:bg-slate-700 rounded-lg"
-              aria-label="Zoom slider"
+              aria-label={pm.zoomSliderAria}
             />
             <button
               type="button"
               onClick={() => setZoom((prev) => Math.min(3, prev + 0.1))}
               className="w-8 h-8 rounded-lg bg-surface border border-line text-ink hover:bg-surface-raised flex items-center justify-center transition cursor-pointer"
-              aria-label="Zoom in"
+              aria-label={pm.zoomInAria}
             >
               <ZoomIn className="w-4 h-4" />
             </button>
@@ -383,10 +391,10 @@ export function PhotoCustomizerModal({
               type="button"
               onClick={handleReset}
               className="px-2.5 py-1.5 rounded-lg bg-surface border border-line text-xs font-semibold text-ink-soft hover:text-ink flex items-center gap-1 transition cursor-pointer"
-              title="Reset position and zoom"
+              title={pm.resetAria}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
+              <span>{pm.reset}</span>
             </button>
           </div>
         </div>
@@ -398,7 +406,7 @@ export function PhotoCustomizerModal({
             onClick={() => onOpenChange(false)}
             className="px-4 py-2.5 rounded-xl border border-line text-xs sm:text-sm font-bold text-ink-soft hover:text-ink hover:bg-surface-soft transition cursor-pointer"
           >
-            Cancel
+            {dict.common.cancel}
           </button>
           <div className="flex items-center gap-2">
             <button
@@ -408,7 +416,7 @@ export function PhotoCustomizerModal({
               className="px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover active:bg-accent-pressed text-white text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Check className="w-4 h-4" />
-              <span>{applying ? "Applying…" : "Apply & Save Photo"}</span>
+              <span>{applying ? pm.applySave : pm.applySave}</span>
             </button>
           </div>
         </div>

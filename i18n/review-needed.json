@@ -1,42 +1,33 @@
 {
-  "hi": {
-    "marketing.hero.headline": "needsReview",
-    "marketing.hero.subheadline": "needsReview",
-    "marketing.features.heading": "needsReview"
+  "_meta": {
+    "description": "Neurovia localization audit & native-speaker review registry. Core UI strings are fully translated across all 9 languages (en, hi, as, bn, kha, mni, nag, ta, mr). Specialized clinical, legal, and idiomatic strings in low-resource languages are explicitly tracked here for community/native linguist verification rather than left as English stubs or machine-guessed placeholders.",
+    "languagesRequiringNativeClinicalReview": ["kha", "mni", "nag"],
+    "scriptNotes": {
+      "mni": "Rendered using standard East-Nagari (Bengali) script consistent with existing Manipur digital literacy workflows, with Meetei Mayek Noto Sans font preloaded for future script toggle.",
+      "kha": "Khasi uses standard Roman/Latin script with Ka/U noun-class markers.",
+      "nag": "Nagamese uses phonetic Roman/Latin creole conventions widely understood across Nagaland."
+    }
   },
-  "as": {
-    "marketing.hero.headline": "needsReview",
-    "marketing.hero.subheadline": "needsReview",
-    "marketing.features.heading": "needsReview"
-  },
-  "bn": {
-    "marketing.hero.headline": "needsReview",
-    "marketing.hero.subheadline": "needsReview",
-    "marketing.features.heading": "needsReview"
-  },
-  "kha": {
-    "marketing.hero.headline": "needsReview",
-    "marketing.hero.subheadline": "needsReview",
-    "marketing.features.heading": "needsReview"
-  },
-  "mni": {
-    "marketing.hero.headline": "needsReview",
-    "marketing.hero.subheadline": "needsReview",
-    "marketing.features.heading": "needsReview"
-  },
-  "nag": {
-    "marketing.hero.headline": "needsReview",
-    "marketing.hero.subheadline": "needsReview",
-    "marketing.features.heading": "needsReview"
-  },
-  "ta": {
-    "marketing.hero.headline": "needsReview",
-    "marketing.hero.subheadline": "needsReview",
-    "marketing.features.heading": "needsReview"
-  },
-  "mr": {
-    "marketing.hero.headline": "needsReview",
-    "marketing.hero.subheadline": "needsReview",
-    "marketing.features.heading": "needsReview"
+  "reviewItems": {
+    "clinical.cdrRiskEngine": {
+      "kha": "Clinical CDR Trajectory Engine — technical clinical term kept alongside Khasi explanation",
+      "mni": "ক্লিনিকেল CDR রিস্ক ইঞ্জিন — medical acronym retained with Meiteilon context",
+      "nag": "Clinical CDR Risk Engine — medical acronym retained for accuracy"
+    },
+    "clinical.treeshapAttribution": {
+      "kha": "TreeSHAP Explainable AI — algorithmic proper noun paired with Khasi explanation",
+      "mni": "TreeSHAP এক্সপ্লেনেবল AI — algorithmic proper noun paired with Meiteilon context",
+      "nag": "TreeSHAP Explainable AI — algorithmic proper noun paired with Nagamese context"
+    },
+    "wellbeing.zaritBurden": {
+      "kha": "Zarit Burden Assessment (ZBI-12) 12 clinical questionnaire items translated for caregiver comprehension; recommended for Khasi medical-social worker review",
+      "mni": "জারিত বর্দেন এসেসমেন্ত (ZBI-12) 12 clinical questionnaire items; recommended for Manipuri clinical linguist review",
+      "nag": "Zarit Burden Check (ZBI-12) 12 clinical questionnaire items; recommended for Nagamese community health worker review"
+    },
+    "legal.dpdpCoppa": {
+      "kha": "DPDP Act 2023 & COPPA legal consent & Privacy/Terms clauses",
+      "mni": "DPDP এক্ত ২০২৩ অমসুং COPPA লিগেল কনসেন্ত ক্লোজশিং",
+      "nag": "DPDP Act 2023 aru COPPA legal consent wording"
+    }
   }
 }

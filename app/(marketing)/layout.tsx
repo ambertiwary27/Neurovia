@@ -1,16 +1,11 @@
 import React from "react";
 import "../tokens.css";
-import {
-  newsreader,
-  atkinson,
-  notoSansDevanagari,
-  notoSansBengali,
-} from "@/lib/fonts";
+import { ALL_FONT_VARIABLES } from "@/lib/fonts";
 import { MarketingHeader } from "@/components/marketing/header";
 import { MarketingFooter } from "@/components/marketing/footer";
 import { ConsentBanner } from "@/components/marketing/consent-banner";
 import { MobileStickyCta } from "@/components/marketing/mobile-sticky-cta";
-import { marketingContent } from "@/content/marketing.en";
+import { SkipToMainLink } from "@/components/marketing/skip-link";
 
 export default function MarketingLayout({
   children,
@@ -19,12 +14,10 @@ export default function MarketingLayout({
 }) {
   return (
     <div
-      className={`${newsreader.variable} ${atkinson.variable} ${notoSansDevanagari.variable} ${notoSansBengali.variable} marketing-root min-h-screen flex flex-col`}
+      className={`${ALL_FONT_VARIABLES} marketing-root min-h-screen flex flex-col`}
     >
       {/* 1. Skip link as first focusable element */}
-      <a href="#main-content" className="skip-link">
-        {marketingContent.nav.skipLink}
-      </a>
+      <SkipToMainLink />
 
       {/* 2. Marketing Header */}
       <MarketingHeader />

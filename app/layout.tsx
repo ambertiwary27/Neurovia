@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Script from "next/script";
 import "./tokens.css";
 import "./globals.css";
-import { newsreader, atkinson } from "@/lib/fonts";
+import { ALL_FONT_VARIABLES } from "@/lib/fonts";
+import { LANG_COOKIE, LANG_STORAGE_KEY, normalizeLanguage } from "@/lib/i18n/languages";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -65,10 +66,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const headerStore = await headers();
+  const cookieStore = await cookies();
   const nonce = headerStore.get("x-nonce") ?? undefined;
+  const initialLang = normalizeLanguage(cookieStore.get(LANG_COOKIE)?.value, "en");
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={initialLang} suppressHydrationWarning>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -86,6 +89,12 @@ export default async function RootLayout({
                 document.documentElement.setAttribute('data-theme', resolved);
                 if (resolved === 'dark') document.documentElement.classList.add('dark');
                 else document.documentElement.classList.remove('dark');
+                var validLangs = ['en','hi','as','bn','kha','mni','nag','ta','mr'];
+                var cookieMatch = document.cookie.match(/(?:^|;\\s*)${LANG_COOKIE}=([^;]+)/);
+                var lang = (cookieMatch && decodeURIComponent(cookieMatch[1])) || localStorage.getItem('${LANG_STORAGE_KEY}') || '${initialLang}';
+                if (validLangs.indexOf(lang) !== -1) {
+                  document.documentElement.lang = lang;
+                }
               } catch (e) {}
             `,
           }}
@@ -102,7 +111,7 @@ export default async function RootLayout({
           nonce={nonce}
         />
       </head>
-      <body className={`${newsreader.variable} ${atkinson.variable} antialiased`}>{children}</body>
+      <body className={`${ALL_FONT_VARIABLES} antialiased`}>{children}</body>
     </html>
   );
 }

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const SUPPORTED_LANGUAGES = ["en", "hi", "as", "bn", "kha", "mni", "nag", "ta", "mr"] as const;
+
 /**
  * Neurovia Centralized Input Validation Engine
  *
@@ -54,18 +56,6 @@ export const longitudeSchema = z
   .number({ message: "Longitude is required" })
   .min(-180, "Longitude must be between -180 and 180")
   .max(180, "Longitude must be between -180 and 180");
-
-export const SUPPORTED_LANGUAGES = [
-  "en",
-  "hi",
-  "as",
-  "bn",
-  "kha",
-  "mni",
-  "nag",
-  "ta",
-  "mr",
-] as const;
 
 export const languageSchema = z.enum(SUPPORTED_LANGUAGES, {
   message: `Language must be one of: ${SUPPORTED_LANGUAGES.join(", ")}`,

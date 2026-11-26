@@ -4,12 +4,14 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getMarketingContent } from "@/content/marketing";
-import { useCurrentLanguage } from "@/lib/i18n";
+import { useTranslation, setLanguageCookie, Language } from "@/lib/i18n";
 import { ArrowRightIcon, CheckIcon } from "@/components/marketing/icons";
 import { CaregiverFeaturePill } from "@/components/marketing/floating-swatches";
 
 export function MarketingHomeView() {
-  const lang = useCurrentLanguage();
+  const { lang, dict } = useTranslation();
+  const hv = dict.marketing.homeView;
+  const pv = dict.marketing.previewScreens;
   const content = getMarketingContent(lang);
   const {
     hero,
@@ -44,7 +46,7 @@ export function MarketingHomeView() {
               {/* Category Pill */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-ink">
                 <span className="w-2 h-2 rounded-full bg-accent" />
-                <span>Cognitive Care Platform</span>
+                <span>{hv.platformPill}</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-bold text-ink leading-[1.12] tracking-tight text-balance">
@@ -73,18 +75,18 @@ export function MarketingHomeView() {
               </div>
 
               {/* Trust Signal Line */}
-              <div className="pt-2 flex items-center gap-6 text-xs text-ink-soft font-medium">
+              <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-ink-soft font-medium">
                 <div className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-sky" />
-                  <span>Private by design</span>
+                  <span>{hv.privateByDesign}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-sky" />
-                  <span>Available in 9 languages</span>
+                  <span>{hv.nineLanguages}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                  <span>1-Tap Family SOS</span>
+                  <span>{hv.oneTapSos}</span>
                 </div>
               </div>
             </div>
@@ -94,9 +96,9 @@ export function MarketingHomeView() {
               {/* Floating Feature Status Pill */}
               <div className="hidden sm:block absolute -top-4 right-2 sm:right-6 z-20 animate-float-slow">
                 <CaregiverFeaturePill
-                  title="Afternoon Medicine"
-                  subtitle="Confirmed by Maa at 2:15 PM"
-                  status="Synced"
+                  title={hv.afternoonMedicineTitle}
+                  subtitle={pv.recentItems[0] || hv.afternoonMedicineTitle}
+                  status={dict.common.ok}
                 />
               </div>
 
@@ -309,13 +311,7 @@ export function MarketingHomeView() {
                   type="button"
                   key={l.code}
                   onClick={() => {
-                    if (typeof window !== "undefined") {
-                      const maxAge = 60 * 60 * 24 * 365;
-                      document.cookie = `neurovia-lang=${l.code}; path=/; max-age=${maxAge}; SameSite=Lax`;
-                      localStorage.setItem("neurovia_preferred_language", l.code);
-                      document.documentElement.lang = l.code;
-                      window.dispatchEvent(new CustomEvent("neurovia-lang-change", { detail: l.code }));
-                    }
+                    setLanguageCookie(l.code as Language);
                   }}
                   className={`p-5 rounded-2xl text-center space-y-1.5 transition-all duration-200 cursor-pointer ${
                     isSelected
@@ -323,7 +319,7 @@ export function MarketingHomeView() {
                       : "bg-white border border-slate-200 hover:border-sky hover:shadow-md hover:-translate-y-0.5"
                   } group`}
                   aria-pressed={isSelected}
-                  aria-label={`Switch language to ${l.name}`}
+                  aria-label={`${hv.selectLanguageLabel}: ${l.name}`}
                 >
                   <div
                     className={`font-bold text-lg transition-colors ${
@@ -389,7 +385,7 @@ export function MarketingHomeView() {
                     {plan.recommended ? (
                       <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-sky" />
-                        Recommended
+                        {hv.recommended}
                       </span>
                     ) : null}
                   </div>
@@ -399,7 +395,7 @@ export function MarketingHomeView() {
                       {plan.priceMonthly}
                     </span>
                     <span className="text-xs text-ink-soft block mt-1">
-                      or {plan.priceYearly} billed annually
+                      {dict.common.or} {plan.priceYearly} {hv.billedAnnually}
                     </span>
                   </div>
 
@@ -424,7 +420,7 @@ export function MarketingHomeView() {
                         : "marketing-btn-outline w-full text-center"
                     }
                   >
-                    Choose {plan.name}
+                    {hv.choosePlan} {plan.name}
                   </Link>
                 </div>
               </div>

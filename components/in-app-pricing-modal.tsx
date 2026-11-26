@@ -20,10 +20,10 @@ import {
   PlanTier,
   PRICING_PLANS,
   UserSubscription,
-  formatINR,
   getPrice,
   saveStoredSubscription,
 } from "@/lib/pricing";
+import { useTranslation } from "@/lib/i18n";
 
 interface InAppPricingModalProps {
   open: boolean;
@@ -66,6 +66,13 @@ export function InAppPricingModal({
   initialSelectedTier,
   onSubscriptionUpdated,
 }: InAppPricingModalProps) {
+  const { dict, formatDate, formatCurrencyINR, interpolate, translateError } = useTranslation();
+  const p = dict.pricing;
+  const planMap: Record<PlanTier, { name: string; tagline: string; cta: string; features: string[] }> = {
+    normal: { name: p.normalName, tagline: p.normalTagline, cta: p.normalCta, features: p.normalFeatures },
+    lite: { name: p.liteName, tagline: p.liteTagline, cta: p.liteCta, features: p.liteFeatures },
+    pro: { name: p.proName, tagline: p.proTagline, cta: p.proCta, features: p.proFeatures },
+  };
   const [interval, setInterval] = useState<BillingInterval>(activeInterval || "yearly");
   const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -108,7 +115,7 @@ export function InAppPricingModal({
 
       if (!orderRes.ok) {
         const err = await orderRes.json().catch(() => ({}));
-        throw new Error(err.error || "Failed to initialize payment order.");
+        throw new Error(err.error ? translateError(err.error) : p.errInitOrder);
       }
 
       const orderData = await orderRes.json();
@@ -124,7 +131,7 @@ export function InAppPricingModal({
 
         if (!verifyRes.ok) {
           const vErr = await verifyRes.json().catch(() => ({}));
-          throw new Error(vErr.error || "Payment verification failed.");
+          throw new Error(vErr.error ? translateError(vErr.error) : p.errVerifyFailed);
         }
 
         const verifyData = await verifyRes.json();
@@ -144,14 +151,14 @@ export function InAppPricingModal({
           onSubscriptionUpdated(activatedSub);
 
           setSuccessMsg(
-            `${PRICING_PLANS[planId].name} (${interval === "yearly" ? "Yearly" : "Monthly"}) activated successfully! All features are unlocked.`
+            `${planMap[planId].name} (${interval === "yearly" ? p.yearly : p.monthly}) — ${p.activeOnAccount}`
           );
 
           setTimeout(() => {
             onOpenChange(false);
           }, 1800);
         } else {
-          throw new Error(verifyData.error || "Verification unconfirmed.");
+          throw new Error(verifyData.error ? translateError(verifyData.error) : p.errVerifyUnconfirmed);
         }
       };
 
@@ -172,8 +179,8 @@ export function InAppPricingModal({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: "Neurovia Care",
-        description: `${PRICING_PLANS[planId].name} Plan (${interval === "yearly" ? "Yearly" : "Monthly"})`,
+        name: dict.common.appName,
+        description: `${planMap[planId].name} (${interval === "yearly" ? p.yearly : p.monthly})`,
         order_id: orderData.orderId,
         handler: async function (response: any) {
           try {
@@ -185,7 +192,7 @@ export function InAppPricingModal({
               interval,
             });
           } catch (vErr: any) {
-            setErrorMsg(vErr.message || "Payment verification error.");
+            setErrorMsg(vErr.message ? translateError(vErr.message) : p.errVerifyFailed);
           } finally {
             setLoadingPlan(null);
           }
@@ -203,11 +210,11 @@ export function InAppPricingModal({
       const rzp = new (window as any).Razorpay(options);
       rzp.on("payment.failed", function (failRes: any) {
         setLoadingPlan(null);
-        setErrorMsg(failRes.error?.description || "Payment could not be completed.");
+        setErrorMsg(failRes.error?.description ? translateError(failRes.error.description) : p.errCheckoutFailed);
       });
       rzp.open();
     } catch (err: any) {
-      setErrorMsg(err.message || "An unexpected error occurred.");
+      setErrorMsg(err.message ? translateError(err.message) : p.errUnexpected);
       setLoadingPlan(null);
     }
   };
@@ -230,7 +237,7 @@ export function InAppPricingModal({
           type="button"
           onClick={() => onOpenChange(false)}
           className="absolute top-4 right-4 w-10 h-10 min-h-[40px] min-w-[40px] rounded-full bg-sky-50 hover:bg-sky-100 text-ink-soft hover:text-ink flex items-center justify-center transition border border-line cursor-pointer"
-          aria-label="Close plans"
+          aria-label={p.closePlansAria}
         >
           <X className="w-5 h-5" />
         </button>
@@ -239,15 +246,15 @@ export function InAppPricingModal({
         <div className="space-y-3 pr-10">
           <div className="flex items-center gap-2">
             <span className="text-xs uppercase font-extrabold tracking-wider px-2.5 py-0.5 rounded-full bg-sky-100 text-sky border border-sky-200">
-              In-App Plan Access
+              {p.modalEyebrow}
             </span>
-            <span className="text-xs text-ink-soft">· Stay on this page</span>
+            <span className="text-xs text-ink-soft">{p.modalStayHere}</span>
           </div>
           <h2 className="font-heading text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            Choose Your Family Care Plan
+            {p.modalTitle}
           </h2>
           <p className="text-xs sm:text-sm text-ink-soft leading-relaxed max-w-2xl">
-            Upgrade or switch plans instantly without leaving your dashboard or losing your session. Payments are processed securely via 256-bit encrypted Razorpay.
+            {p.modalSubtitle}
           </p>
 
           {/* Current Active Plan Status Strip */}
@@ -257,16 +264,16 @@ export function InAppPricingModal({
                 <>
                   <Lock className="w-4 h-4 text-accent shrink-0" />
                   <span>
-                    Current Status: <strong className="text-accent">No Active Plan (Features Locked)</strong>. Choose an option below to activate.
+                    {p.currentStatusLabel}: <strong className="text-accent">{p.noActivePlanLocked}</strong>{p.chooseBelowActivate}
                   </span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    Current Plan: <strong>{PRICING_PLANS[activeTier]?.name} ({activeInterval === "yearly" ? "Yearly" : "Monthly"})</strong>
+                    {p.currentPlanPrefix}: <strong>{planMap[activeTier].name} ({activeInterval === "yearly" ? p.yearly : p.monthly})</strong>
                     {subscriptionExpiresAt
-                      ? ` · Valid until ${new Date(subscriptionExpiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+                      ? ` · ${dict.settings.validUntilLabel} ${formatDate(subscriptionExpiresAt, { day: "numeric", month: "short", year: "numeric" })}`
                       : ""}
                   </span>
                 </>
@@ -274,7 +281,7 @@ export function InAppPricingModal({
             </div>
             {activeTier !== "none" && (
               <span className="text-xs font-bold text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-full self-start sm:self-auto shrink-0">
-                Active Member
+                {p.activeMemberSuffix}
               </span>
             )}
           </div>
@@ -307,7 +314,7 @@ export function InAppPricingModal({
                   : "text-ink-soft hover:text-ink"
               }`}
             >
-              Billed monthly
+              {p.monthly}
             </button>
             <button
               type="button"
@@ -318,9 +325,9 @@ export function InAppPricingModal({
                   : "text-ink-soft hover:text-ink"
               }`}
             >
-              <span>Billed yearly</span>
+              <span>{p.yearly}</span>
               <span className="text-[10px] uppercase font-extrabold bg-emerald-500 text-white px-2 py-0.5 rounded-full">
-                Save 17%
+                {p.saveBadge}
               </span>
             </button>
           </div>
@@ -330,9 +337,9 @@ export function InAppPricingModal({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 my-2">
           {planTiers.map((pId) => {
             const plan = PRICING_PLANS[pId];
+            const locPlan = planMap[pId];
             const price = getPrice(pId, interval);
             const isCurrent = activeTier === pId && activeInterval === interval;
-            const isFeatured = pId === "lite" || pId === "pro";
             const isLoading = loadingPlan === pId;
 
             return (
@@ -351,12 +358,12 @@ export function InAppPricingModal({
                 {/* Popular or Pro Badge */}
                 {pId === "lite" && (
                   <span className="absolute -top-3 left-6 text-[10px] font-extrabold uppercase tracking-wider bg-sky text-white px-3 py-1 rounded-full shadow-xs">
-                    Caregiver Favorite
+                    {p.recommendedBadge}
                   </span>
                 )}
                 {pId === "pro" && (
                   <span className="absolute -top-3 left-6 text-[10px] font-extrabold uppercase tracking-wider bg-slate-900 text-white px-3 py-1 rounded-full shadow-xs">
-                    Clinical Grade
+                    {p.clinicalGradeBadge}
                   </span>
                 )}
 
@@ -367,41 +374,41 @@ export function InAppPricingModal({
                       {pId === "lite" && <Zap className="w-4 h-4 text-sky" />}
                       {pId === "pro" && <ShieldCheck className="w-4 h-4 text-emerald-600" />}
                       <h3 className="font-heading font-bold text-lg text-ink">
-                        {plan.name}
+                        {locPlan.name}
                       </h3>
                     </div>
                     {isCurrent && (
                       <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                        <Check className="w-3 h-3" /> Current
+                        <Check className="w-3 h-3" /> {p.currentBadge}
                       </span>
                     )}
                   </div>
 
                   <p className="text-xs text-ink-soft leading-snug min-h-[32px]">
-                    {plan.tagline}
+                    {locPlan.tagline}
                   </p>
 
                   <div className="py-2 border-y border-line/60">
                     <div className="flex items-baseline gap-1.5">
                       <span className="font-heading text-3xl font-extrabold text-ink tabular-nums">
-                        {formatINR(price)}
+                        {formatCurrencyINR(price)}
                       </span>
                       <span className="text-xs text-ink-soft font-semibold">
-                        {interval === "yearly" ? "/ year" : "/ month"}
+                        {interval === "yearly" ? p.perYear : p.perMonth}
                       </span>
                     </div>
                     {interval === "yearly" && (
                       <span className="text-[10px] text-ink-soft block mt-0.5">
-                        Yearly rate ({formatINR(plan.monthlyPrice)}/mo standard)
+                        {interpolate(p.yearlyRateNote, { annual: formatCurrencyINR(plan.monthlyPrice) })}
                       </span>
                     )}
                   </div>
 
                   <ul className="text-xs text-ink-soft space-y-2 pt-1">
-                    {plan.features.slice(0, 4).map((f, fIdx) => (
+                    {locPlan.features.slice(0, 4).map((f, fIdx) => (
                       <li key={fIdx} className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span className="text-ink leading-tight">{f.text}</span>
+                        <span className="text-ink leading-tight">{f}</span>
                       </li>
                     ))}
                   </ul>
@@ -410,7 +417,7 @@ export function InAppPricingModal({
                 <div className="pt-5 mt-4 border-t border-line">
                   {isCurrent ? (
                     <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold text-center">
-                      ✓ Active On This Account
+                      {p.activeOnAccount}
                     </div>
                   ) : (
                     <button
@@ -428,15 +435,11 @@ export function InAppPricingModal({
                       {isLoading ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Opening Gateway…</span>
+                          <span>{p.openingGateway}</span>
                         </>
                       ) : (
                         <>
-                          <span>
-                            {activeTier === "none"
-                              ? `Activate ${plan.name} (${formatINR(price)})`
-                              : `Switch to ${plan.name} (${formatINR(price)})`}
-                          </span>
+                          <span>{locPlan.cta}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </>
                       )}
@@ -452,10 +455,10 @@ export function InAppPricingModal({
         <div className="pt-4 mt-3 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-soft">
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>RBI-compliant 256-bit encrypted checkout. Instant activation, no reload.</span>
+            <span>{p.securityNote}</span>
           </div>
           <span className="font-semibold text-ink">
-            Cancel anytime &bull; 14-day family reassurance guarantee
+            {p.guaranteeNote}
           </span>
         </div>
       </div>

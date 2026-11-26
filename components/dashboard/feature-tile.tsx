@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Lock, ArrowRight } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export interface FeatureTileProps {
   title: string;
@@ -26,13 +27,24 @@ export function FeatureTile({
   className = "",
   ariaLabel,
 }: FeatureTileProps) {
+  const { dict } = useTranslation();
+  const ft = dict.dashboard.featureTile;
+  const p = dict.pricing;
+  const localizedTier =
+    requiredPlan === "normal"
+      ? p.normalName
+      : requiredPlan === "lite"
+      ? p.liteName
+      : requiredPlan === "pro"
+      ? p.proName
+      : "";
   const planLabel = requiredPlan
-    ? `${requiredPlan.charAt(0).toUpperCase() + requiredPlan.slice(1)} plan`
-    : "Pro plan";
+    ? `${localizedTier} ${ft.planSuffix}`
+    : ft.proPlan;
 
   const resolvedAction = isLocked
-    ? `Upgrade to ${requiredPlan ? requiredPlan.charAt(0).toUpperCase() + requiredPlan.slice(1) : "Pro"}`
-    : actionText || "Open";
+    ? `${ft.upgradeTo} ${requiredPlan ? localizedTier : p.proName}`
+    : actionText || ft.defaultAction;
 
   return (
     <button

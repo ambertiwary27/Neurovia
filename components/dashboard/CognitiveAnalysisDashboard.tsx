@@ -1,25 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar } from "recharts";
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import {
-  ShieldAlert,
-  ShieldCheck,
   TrendingDown,
   TrendingUp,
   Minus,
   Sparkles,
   Info,
-  Calendar,
   Activity,
   Brain,
   Clock,
-  ArrowRight,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
 import type { CognitiveAnalysisOutput } from "../../lib/ml/cognitive-analysis";
-import type { ShapFactor } from "../../lib/ml/explainability";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   analysis?: CognitiveAnalysisOutput | null;
@@ -33,13 +29,13 @@ type Props = {
 
 export function CognitiveAnalysisDashboard({
   analysis,
-  patientName = "Patient",
   gameSessions = [],
   activityLogs = [],
   analysisHistory = [],
-  language = "en",
-  t = {},
 }: Props) {
+  const { dict, formatDate, formatDateTime, translateError } = useTranslation();
+  const ca = dict.dashboard.cogAnalysis;
+  const dm = dict.dashboard.radar.domains;
   const [timeWindow, setTimeWindow] = useState<"7d" | "30d" | "90d">("30d");
   const [selectedHistoryItem, setSelectedHistoryItem] = useState<any | null>(null);
   const [showObservability, setShowObservability] = useState(false);
@@ -52,15 +48,16 @@ export function CognitiveAnalysisDashboard({
             <Info className="w-6 h-6" />
           </div>
           <h2 id="cog-analysis-title" className="text-lg font-bold text-slate-800">
-            Cognitive Progression Risk Analysis
+            {ca.title}
           </h2>
           <p className="text-sm text-slate-600 max-w-md mx-auto">
-            {analysis?.insufficiencyMessage ||
-              "Not enough information yet. Continue playing cognitive games and recording daily activities to build a meaningful trend."}
+            {analysis?.insufficiencyMessage
+              ? translateError(analysis.insufficiencyMessage)
+              : ca.insufficientFallback}
           </p>
           <div className="inline-flex items-center gap-4 text-xs font-semibold text-slate-500 pt-1">
-            <span>Games played: {analysis?.featureVector?.total_game_sessions || gameSessions.length} / 3</span>
-            <span>Daily logs: {analysis?.featureVector?.total_activity_logs || activityLogs.length} / 2</span>
+            <span>{ca.gamesPlayed}: {analysis?.featureVector?.total_game_sessions || gameSessions.length} / 3</span>
+            <span>{ca.dailyLogs}: {analysis?.featureVector?.total_activity_logs || activityLogs.length} / 2</span>
           </div>
         </div>
       </section>
@@ -70,7 +67,7 @@ export function CognitiveAnalysisDashboard({
   const riskLevel = analysis.riskLevel;
   const isHigh = riskLevel === "High";
   const isModerate = riskLevel === "Moderate";
-  const isLow = riskLevel === "Low";
+  const localizedRiskLevel = isHigh ? ca.riskHigh : isModerate ? ca.riskModerate : ca.riskLow;
 
   const riskColor = isHigh
     ? "text-rose-600 bg-rose-50 border-rose-200"
@@ -109,13 +106,13 @@ export function CognitiveAnalysisDashboard({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 opacity-90">
-              <Sparkles className="w-4 h-4" /> Explainable AI Cognitive Monitoring
+              <Sparkles className="w-4 h-4" /> {ca.eyebrow}
             </span>
             <h2 id="cog-analysis-title" className="text-2xl font-black tracking-tight text-slate-900">
-              Cognitive Progression Risk: {riskLevel}
+              {ca.riskHeading}: {localizedRiskLevel}
             </h2>
             <p className="text-xs text-slate-600">
-              Assessed over {analysis.dataWindow} · {analysis.featureVector.total_game_sessions} game sessions · {analysis.featureVector.total_activity_logs} daily records
+              {ca.assessedOver} {analysis.dataWindow} · {analysis.featureVector.total_game_sessions} {ca.gameSessionsUnit} · {analysis.featureVector.total_activity_logs} {ca.dailyRecordsUnit}
             </p>
           </div>
 
@@ -125,11 +122,11 @@ export function CognitiveAnalysisDashboard({
                 {Math.round(analysis.riskScore * 100)}%
               </div>
               <span className="text-[11px] font-semibold text-slate-500 uppercase">
-                Risk Score
+                {ca.riskScoreLabel}
               </span>
             </div>
             <div className={`px-3.5 py-1.5 rounded-full border text-xs font-bold uppercase tracking-wider ${riskBadge}`}>
-              {riskLevel} Risk
+              {localizedRiskLevel} {ca.riskSuffix}
             </div>
           </div>
         </div>
@@ -137,7 +134,7 @@ export function CognitiveAnalysisDashboard({
         {/* Supportive Medical Disclaimer */}
         <div className="mt-4 pt-3 border-t border-slate-200/60 flex items-start gap-2 text-xs text-slate-600">
           <Info className="w-4 h-4 shrink-0 text-slate-400 mt-0.5" />
-          <span>{analysis.explanation.disclaimer}</span>
+          <span>{dict.common.supportiveDisclaimer}</span>
         </div>
       </div>
 
@@ -145,10 +142,10 @@ export function CognitiveAnalysisDashboard({
       <div className="p-6 bg-white border border-slate-200 rounded-3xl shadow-xs space-y-4">
         <div>
           <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
-            <Brain className="w-4 h-4" /> Explainable AI (SHAP Analysis)
+            <Brain className="w-4 h-4" /> {ca.shapHeading}
           </span>
           <h3 className="text-lg font-bold text-slate-800 mt-1">
-            Why did Neurovia show this result?
+            {ca.shapQuestion}
           </h3>
           <p className="text-sm text-slate-600 mt-1 leading-relaxed">
             {analysis.explanation.summary}
@@ -158,7 +155,7 @@ export function CognitiveAnalysisDashboard({
         {/* Top Factors breakdown */}
         <div className="space-y-3 pt-2">
           <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Primary Contributing Factors
+            {ca.shapContributors}
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {analysis.explanation.topFactors.map((factor, idx) => {
@@ -188,7 +185,7 @@ export function CognitiveAnalysisDashboard({
                       ) : (
                         <Minus className="w-3 h-3" />
                       )}
-                      {isRiskIncrease ? "Higher risk contribution" : isRiskDecrease ? "Supportive / Stable" : "Neutral"}
+                      {isRiskIncrease ? ca.shapHigherRisk : isRiskDecrease ? ca.shapSupportive : ca.shapNeutral}
                     </span>
                   </div>
 
@@ -215,16 +212,16 @@ export function CognitiveAnalysisDashboard({
         {analysis.baseline && (
           <div className="p-4 bg-indigo-50/60 border border-indigo-100 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
             <div>
-              <span className="font-bold text-indigo-900 block">Personal Cognitive Baseline</span>
+              <span className="font-bold text-indigo-900 block">{ca.baselineTitle}</span>
               <span className="text-indigo-700">
                 {analysis.baseline.isEstablished
-                  ? "Performance compared against patient's personal baseline values."
-                  : "Establishing personal baseline across first 5-10 sessions."}
+                  ? ca.baselineDesc
+                  : ca.baselineEstablishing}
               </span>
             </div>
             <div className="flex gap-4 font-semibold text-indigo-900 shrink-0">
-              <span>Memory Base: {analysis.baseline.memoryBaseline}</span>
-              <span>Reaction Base: {analysis.baseline.reactionBaseline}ms</span>
+              <span>{ca.memoryBase}: {analysis.baseline.memoryBaseline}</span>
+              <span>{ca.reactionBase}: {analysis.baseline.reactionBaseline}ms</span>
             </div>
           </div>
         )}
@@ -235,10 +232,10 @@ export function CognitiveAnalysisDashboard({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div>
             <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
-              <Activity className="w-4 h-4" /> Cognitive Game Performance
+              <Activity className="w-4 h-4" /> {ca.chartTitle}
             </span>
             <h3 className="text-lg font-bold text-slate-800 mt-0.5">
-              Domain Performance History
+              {ca.domainHistoryTab}
             </h3>
           </div>
 
@@ -252,7 +249,7 @@ export function CognitiveAnalysisDashboard({
                   timeWindow === w ? "bg-white text-slate-800 shadow-xs" : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                {w.toUpperCase()}
+                {w === "7d" ? ca.window7d : w === "30d" ? ca.window30d : ca.window90d}
               </button>
             ))}
           </div>
@@ -266,15 +263,15 @@ export function CognitiveAnalysisDashboard({
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                 <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Line type="monotone" name="Memory" dataKey="memory" stroke="#6366F1" strokeWidth={2} dot={{ r: 2 }} />
-                <Line type="monotone" name="Attention" dataKey="attention" stroke="#06B6D4" strokeWidth={2} dot={{ r: 2 }} />
-                <Line type="monotone" name="Reaction Speed" dataKey="reactionSpeed" stroke="#10B981" strokeWidth={2} dot={{ r: 2 }} />
+                <Line type="monotone" name={dm.memory} dataKey="memory" stroke="#6366F1" strokeWidth={2} dot={{ r: 2 }} />
+                <Line type="monotone" name={dm.attention} dataKey="attention" stroke="#06B6D4" strokeWidth={2} dot={{ r: 2 }} />
+                <Line type="monotone" name={dm.reaction} dataKey="reactionSpeed" stroke="#10B981" strokeWidth={2} dot={{ r: 2 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         ) : (
           <div className="p-8 text-center bg-slate-50 rounded-2xl text-xs text-slate-500">
-            No game sessions logged in the past {daysLimit} days.
+            {ca.noSessionsInWindow} ({daysLimit})
           </div>
         )}
       </div>
@@ -285,14 +282,14 @@ export function CognitiveAnalysisDashboard({
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
-                <Clock className="w-4 h-4" /> Longitudinal Record
+                <Clock className="w-4 h-4" /> {ca.historyEyebrow}
               </span>
               <h3 className="text-lg font-bold text-slate-800 mt-0.5">
-                AI Progression Decision History
+                {ca.historyTitle}
               </h3>
             </div>
             <span className="text-xs text-slate-500 font-medium">
-              {analysisHistory.length} saved evaluations
+              {analysisHistory.length} {ca.savedEvaluations}
             </span>
           </div>
 
@@ -301,10 +298,10 @@ export function CognitiveAnalysisDashboard({
               <div key={idx} className="py-3 flex items-center justify-between gap-4">
                 <div>
                   <span className="text-xs text-slate-400 font-medium">
-                    {new Date(item.created_at).toLocaleDateString()}
+                    {formatDate(item.created_at)}
                   </span>
                   <p className="font-bold text-slate-800 text-sm">
-                    {item.risk_level} Risk ({Math.round(item.risk_score * 100)}%)
+                    {item.risk_level === "High" ? ca.riskHigh : item.risk_level === "Moderate" ? ca.riskModerate : ca.riskLow} {ca.riskSuffix} ({Math.round(item.risk_score * 100)}%)
                   </p>
                 </div>
 
@@ -313,7 +310,7 @@ export function CognitiveAnalysisDashboard({
                   onClick={() => setSelectedHistoryItem(item)}
                   className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
                 >
-                  View Explanation
+                  {ca.viewExplanation}
                 </button>
               </div>
             ))}
@@ -328,18 +325,18 @@ export function CognitiveAnalysisDashboard({
           onClick={() => setShowObservability(!showObservability)}
           className="w-full flex items-center justify-between text-xs font-bold text-slate-700 uppercase tracking-wider"
         >
-          <span>Model Observability & Scientific Specs</span>
+          <span>{ca.observabilityToggle}</span>
           {showObservability ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
 
         {showObservability && (
           <div className="pt-3 border-t border-slate-200 text-xs text-slate-600 space-y-1.5 font-mono">
-            <div><b>Model:</b> Random Forest Classifier (TreeSHAP Explainer)</div>
-            <div><b>Version:</b> 1.0.0 (Multi-source cognitive risk engine)</div>
-            <div><b>Features:</b> 10 longitudinal parameters (games + daily activity + baseline deltas)</div>
-            <div><b>Explainability:</b> Exact tree-path Shapley value attribution</div>
-            <div><b>Training Reference:</b> Clinical longitudinal cognitive benchmark schema</div>
-            <div><b>Generated:</b> {new Date(analysis.generatedAt).toLocaleString()}</div>
+            <div><b>{ca.modelLabel}:</b> {ca.modelName}</div>
+            <div><b>{ca.versionLabel}:</b> {ca.versionValue}</div>
+            <div><b>{ca.featuresLabel}:</b> {ca.featuresValue}</div>
+            <div><b>{ca.explainabilityLabel}:</b> {ca.explainabilityValue}</div>
+            <div><b>{ca.trainingRefLabel}:</b> {ca.trainingRefValue}</div>
+            <div><b>{ca.generatedLabel}:</b> {formatDateTime(analysis.generatedAt)}</div>
           </div>
         )}
       </div>
@@ -349,22 +346,22 @@ export function CognitiveAnalysisDashboard({
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 max-w-md w-full space-y-4 shadow-xl">
             <h3 className="text-lg font-bold text-slate-900">
-              Evaluation from {new Date(selectedHistoryItem.created_at).toLocaleDateString()}
+              {ca.evaluationFrom} {formatDate(selectedHistoryItem.created_at)}
             </h3>
             <div className="p-3 bg-slate-50 rounded-xl text-xs font-semibold text-slate-700">
-              Risk Level: {selectedHistoryItem.risk_level} ({Math.round(selectedHistoryItem.risk_score * 100)}%)
+              {ca.riskLevelLabel}: {selectedHistoryItem.risk_level === "High" ? ca.riskHigh : selectedHistoryItem.risk_level === "Moderate" ? ca.riskModerate : ca.riskLow} ({Math.round(selectedHistoryItem.risk_score * 100)}%)
             </div>
             <p className="text-sm text-slate-600">
               {typeof selectedHistoryItem.explanation === "object"
                 ? selectedHistoryItem.explanation.summary
-                : "Saved historical prediction."}
+                : ca.savedPredictionNote}
             </p>
             <button
               type="button"
               onClick={() => setSelectedHistoryItem(null)}
               className="w-full py-2.5 rounded-xl bg-slate-800 text-white font-semibold text-sm"
             >
-              Close
+              {dict.common.close}
             </button>
           </div>
         </div>

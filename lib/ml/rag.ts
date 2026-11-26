@@ -128,7 +128,16 @@ export function directMemoryAnswer(
       )
     ) {
       const names = family.map((document) => document.name).join(", ");
-      const labels: Record<string, Record<string, string>> = { hi: { sister: "बहन", brother: "भाई", mother: "माँ", father: "पिता", grandmother: "दादी", grandfather: "दादा", friend: "मित्र", daughter: "बेटी", son: "बेटा", wife: "पत्नी", husband: "पति" }, as: { sister: "ভনী", brother: "ভাই", mother: "মা", father: "দেউতা", grandmother: "আইতা", grandfather: "ককা", friend: "বন্ধু", daughter: "জীয়ৰী", son: "পুত্ৰ", wife: "পত্নী", husband: "স্বামী" }, bn: { sister: "বোন", brother: "ভাই", mother: "মা", father: "বাবা", grandmother: "ঠাকুমা", grandfather: "ঠাকুরদা", friend: "বন্ধু", daughter: "মেয়ে", son: "ছেলে", wife: "স্ত্রী", husband: "স্বামী" }, mni: { sister: "নুপী", brother: "নুপা", mother: "ইমা", father: "ইপা", grandmother: "ইমাগী ইমা", grandfather: "ইপাগী ইপা", friend: "মরুপ", daughter: "মচা", son: "অঙাং", wife: "নুপী", husband: "নুপা" } };
+      const labels: Record<string, Record<string, string>> = {
+        hi: { sister: "बहन", brother: "भाई", mother: "माँ", father: "पिता", grandmother: "दादी", grandfather: "दादा", friend: "मित्र", daughter: "बेटी", son: "बेटा", wife: "पत्नी", husband: "पति" },
+        as: { sister: "ভনী", brother: "ভাই", mother: "মা", father: "দেউতা", grandmother: "আইতা", grandfather: "ককা", friend: "বন্ধু", daughter: "জীয়ৰী", son: "পুত্ৰ", wife: "পত্নী", husband: "স্বামী" },
+        bn: { sister: "বোন", brother: "ভাই", mother: "মা", father: "বাবা", grandmother: "ঠাকুমা", grandfather: "ঠাকুরদা", friend: "বন্ধু", daughter: "মেয়ে", son: "ছেলে", wife: "স্ত্রী", husband: "স্বামী" },
+        ta: { sister: "சகோதரி", brother: "சகோதரர்", mother: "அம்மா", father: "அப்பா", grandmother: "பாட்டி", grandfather: "தாத்தா", friend: "நண்பர்", daughter: "மகள்", son: "மகன்", wife: "மனைவி", husband: "கணவர்" },
+        mr: { sister: "बहीण", brother: "भाऊ", mother: "आई", father: "वडील", grandmother: "आजी", grandfather: "आजोबा", friend: "मित्र", daughter: "मुलगी", son: "मुलगा", wife: "पत्नी", husband: "पती" },
+        mni: { sister: "নুপী", brother: "নুপা", mother: "ইমা", father: "ইপা", grandmother: "ইমাগী ইমা", grandfather: "ইপাগী ইপা", friend: "মরুপ", daughter: "মচা", son: "অঙাং", wife: "নুপী", husband: "নুপা" },
+        kha: { sister: "Hep kynthei / Para kynthei", brother: "Hynmen / Para shynrang", mother: "Kmien", father: "Kpa", grandmother: "Meikha / Meieid", grandfather: "Parad", friend: "Paralok", daughter: "Khun kynthei", son: "Khun shynrang", wife: "Tnga", husband: "Tnga" },
+        nag: { sister: "Boni", brother: "Bhai", mother: "Ama", father: "Baba", grandmother: "Aji", grandfather: "Aja", friend: "Sathi", daughter: "Maiki bacha", son: "Motro bacha", wife: "Maiki", husband: "Mota" },
+      };
       const label = labels[language]?.[requestedRelationship] || requestedRelationship;
       return language === "en" ? `Your ${label}${label.endsWith("s") ? "" : "s"} are ${names}.` : language === "hi" ? `आपके ${label}: ${names} हैं।` : `${label}: ${names}`;
     }
@@ -140,11 +149,23 @@ export function directMemoryAnswer(
       const names = family.map((document) => document.name).join(", ");
       return language === "hi"
         ? `आपके ${relationship}: ${names} हैं।`
-        : `Your ${relationship.toLocaleLowerCase()}s are ${names}.`;
+        : `${relationship}: ${names}`;
     }
     if (family.length === 1) {
       const person = family[0];
-      return language === "hi" ? `${person.name} आपके ${person.relationship} हैं।` : language === "bn" ? `${person.name} আপনার ${person.relationship}।` : language === "as" ? `${person.name} আপোনাৰ ${person.relationship}।` : language === "mni" ? `${person.name} নহাক্কী ${person.relationship}নি।` : `${person.name} is your ${person.relationship?.toLocaleLowerCase()}.`;
+      return language === "hi"
+        ? `${person.name} आपके ${person.relationship} हैं।`
+        : language === "bn"
+        ? `${person.name} আপনার ${person.relationship}।`
+        : language === "as"
+        ? `${person.name} আপোনাৰ ${person.relationship}।`
+        : language === "ta"
+        ? `${person.name} உங்கள் ${person.relationship}.`
+        : language === "mr"
+        ? `${person.name} तुमचे ${person.relationship} आहेत.`
+        : language === "mni"
+        ? `${person.name} নহাক্কী ${person.relationship}নি।`
+        : `${person.name} (${person.relationship})`;
     }
   }
   return null;

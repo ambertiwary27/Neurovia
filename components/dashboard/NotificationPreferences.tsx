@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Bell, Send, CheckCircle2, AlertCircle, MessageSquare, Smartphone, ShieldCheck, Loader2 } from "lucide-react";
+import { Bell, Send, CheckCircle2, AlertCircle, MessageSquare, Loader2 } from "lucide-react";
 import type { NotificationPreferences as PrefsType } from "@/lib/services/notificationService";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   preferences?: PrefsType;
@@ -17,10 +18,9 @@ export function NotificationPreferences({
   preferences = {},
   onSave,
   onSendTest,
-  patientName = "Patient",
-  language = "en",
-  t = {},
 }: Props) {
+  const { dict, translateError } = useTranslation();
+  const n = dict.dashboard.notifications;
   const [prefs, setPrefs] = useState<PrefsType>({
     whatsappEnabled: preferences.whatsappEnabled ?? false,
     whatsappPhone: preferences.whatsappPhone ?? "",
@@ -44,10 +44,10 @@ export function NotificationPreferences({
       if (onSave) {
         await onSave(prefs);
       }
-      setNotice({ type: "success", text: "Notification settings saved successfully!" });
+      setNotice({ type: "success", text: n.savedSuccess });
       setTimeout(() => setNotice(null), 3500);
     } catch (err: any) {
-      setNotice({ type: "error", text: err?.message || "Failed to save preferences." });
+      setNotice({ type: "error", text: err?.message ? translateError(err.message) : n.saveFailed });
     } finally {
       setSaving(false);
     }
@@ -58,21 +58,21 @@ export function NotificationPreferences({
     setNotice(null);
     try {
       if (!prefs.whatsappEnabled && !prefs.telegramEnabled) {
-        setNotice({ type: "error", text: "Enable at least one notification channel (WhatsApp or Telegram) with required credentials first." });
+        setNotice({ type: "error", text: n.errEnableChannel });
         return;
       }
       if (!onSendTest) {
-        setNotice({ type: "error", text: "Sign in to test server-side notification delivery." });
+        setNotice({ type: "error", text: n.errSignInTest });
         return;
       }
       const res = await onSendTest(prefs);
       if (!res.ok) {
-        setNotice({ type: "error", text: `Dispatch error: ${res.error || "Test delivery failed."}` });
+        setNotice({ type: "error", text: `${n.errDispatchPrefix}: ${res.error ? translateError(res.error) : n.errTestFailed}` });
       } else {
-        setNotice({ type: "success", text: "Test message delivered to all enabled channels!" });
+        setNotice({ type: "success", text: n.testDelivered });
       }
     } catch (err: any) {
-      setNotice({ type: "error", text: err?.message || "Test dispatch failed." });
+      setNotice({ type: "error", text: err?.message ? translateError(err.message) : n.errTestFailed });
     } finally {
       setTesting(false);
     }
@@ -84,13 +84,13 @@ export function NotificationPreferences({
         <div>
           <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 text-xs font-bold tracking-wider uppercase">
             <Bell className="w-4 h-4" />
-            <span>Caregiver Notification Channels</span>
+            <span>{n.eyebrow}</span>
           </div>
           <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1">
-            WhatsApp & Telegram Care Alerts
+            {n.title}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Receive automated daily summaries, cognitive trajectory alerts, and wellbeing reminders directly on your phone.
+            {n.subtitle}
           </p>
         </div>
 
@@ -102,7 +102,7 @@ export function NotificationPreferences({
             className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-1.5"
           >
             {testing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            <span>Test Alert</span>
+            <span>{testing ? n.testingBtn : n.testAlertBtn}</span>
           </button>
         </div>
       </div>
@@ -128,7 +128,7 @@ export function NotificationPreferences({
               <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
                 <MessageSquare className="w-4 h-4" />
               </div>
-              <span className="font-bold text-sm text-slate-900 dark:text-white">WhatsApp (CallMeBot)</span>
+              <span className="font-bold text-sm text-slate-900 dark:text-white">{n.whatsappTitle}</span>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
@@ -143,7 +143,7 @@ export function NotificationPreferences({
 
           <div className="space-y-3">
             <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase">WhatsApp Phone Number</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase">{n.whatsappPhoneLabel}</label>
               <input
                 type="tel"
                 placeholder="+91 9876543210"
@@ -154,16 +154,16 @@ export function NotificationPreferences({
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase">CallMeBot API Key</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase">{n.whatsappKeyLabel}</label>
               <input
                 type="password"
-                placeholder={prefs.whatsappKeySet ? "Saved on server (leave blank to keep)" : "Enter CallMeBot API key"}
+                placeholder={prefs.whatsappKeySet ? n.keySavedPlaceholder : n.keyEnterPlaceholder}
                 value={prefs.whatsappApiKey}
                 onChange={(e) => setPrefs({ ...prefs, whatsappApiKey: e.target.value })}
                 className="w-full mt-1 p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
               />
               <p className="text-[10px] text-slate-400 mt-1">
-                To obtain a free key, send <code>I allow callmebot to send me messages</code> to <b>+34 644 44 49 64</b> on WhatsApp.
+                {n.callMeBotGuideBefore} <code>{n.callMeBotPhrase}</code> {n.callMeBotTo} <b>+34 644 44 49 64</b> {n.callMeBotAfter}
               </p>
             </div>
           </div>
@@ -176,7 +176,7 @@ export function NotificationPreferences({
               <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 flex items-center justify-center">
                 <Send className="w-4 h-4" />
               </div>
-              <span className="font-bold text-sm text-slate-900 dark:text-white">Telegram Bot</span>
+              <span className="font-bold text-sm text-slate-900 dark:text-white">{n.telegramTitle}</span>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
@@ -191,19 +191,19 @@ export function NotificationPreferences({
 
           <div className="space-y-3">
             <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase">Telegram Bot Token</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase">{n.telegramTokenLabel}</label>
               <input
                 type="password"
-                placeholder={prefs.telegramTokenSet ? "Saved on server (leave blank to keep)" : "123456789:ABCdefGHI..."}
+                placeholder={prefs.telegramTokenSet ? n.keySavedPlaceholder : "123456789:ABCdefGHI..."}
                 value={prefs.telegramBotToken}
                 onChange={(e) => setPrefs({ ...prefs, telegramBotToken: e.target.value })}
                 className="w-full mt-1 p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
               />
-              <p className="text-[10px] text-slate-400 mt-1">Create a free bot via @BotFather in Telegram.</p>
+              <p className="text-[10px] text-slate-400 mt-1">{n.telegramTokenHint}</p>
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase">Your Chat ID</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase">{n.telegramChatIdLabel}</label>
               <input
                 type="text"
                 placeholder="e.g. 987654321"
@@ -211,7 +211,7 @@ export function NotificationPreferences({
                 onChange={(e) => setPrefs({ ...prefs, telegramChatId: e.target.value })}
                 className="w-full mt-1 p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
               />
-              <p className="text-[10px] text-slate-400 mt-1">Obtain your Chat ID by messaging @userinfobot.</p>
+              <p className="text-[10px] text-slate-400 mt-1">{n.telegramChatIdHint}</p>
             </div>
           </div>
         </div>
@@ -220,15 +220,15 @@ export function NotificationPreferences({
       {/* Frequency & Save */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Notification Frequency:</label>
+          <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{n.frequencyLabel}</label>
           <select
             value={prefs.frequency}
             onChange={(e) => setPrefs({ ...prefs, frequency: e.target.value as any })}
             className="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold"
           >
-            <option value="daily_summary">Daily Evening Summary (Recommended)</option>
-            <option value="risk_changes_only">Trajectory Risk Changes Only</option>
-            <option value="all_sessions">Every Completed Game Session</option>
+            <option value="daily_summary">{n.freqDaily}</option>
+            <option value="risk_changes_only">{n.freqRisk}</option>
+            <option value="all_sessions">{n.freqEveryGame}</option>
           </select>
         </div>
 
@@ -238,7 +238,7 @@ export function NotificationPreferences({
           onClick={handleSave}
           className="px-6 py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-md transition self-end sm:self-auto"
         >
-          {saving ? "Saving..." : "Save Preferences"}
+          {saving ? n.savingBtn : n.saveBtn}
         </button>
       </div>
     </section>

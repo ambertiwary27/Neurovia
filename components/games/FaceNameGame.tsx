@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Progress } from "../ui/progress";
-import { Users, Sparkles, Check, X, Clock } from "lucide-react";
+import { Users, Sparkles, Clock } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   level: number;
@@ -32,7 +33,11 @@ const PEOPLE_DATABASE: Person[] = [
   { id: 8, name: "Meera", relation: "Caregiver", avatar: "👩", bg: "bg-pink-100 dark:bg-pink-950/50" },
 ];
 
-export function FaceNameGame({ level, close, save, language, t }: Props) {
+export function FaceNameGame({ level, close, save }: Props) {
+  const { dict, interpolate } = useTranslation();
+  const fn = dict.games.faceName;
+  const sh = dict.games.shared;
+  const getRelationLabel = (rel: string) => fn.relations[rel] || rel;
   const [phase, setPhase] = useState<"study" | "recall" | "feedback" | "result">("study");
   const pairCount = level >= 15 ? 4 : 3;
 
@@ -154,14 +159,14 @@ export function FaceNameGame({ level, close, save, language, t }: Props) {
             <Users className="w-6 h-6" />
           </div>
           <DialogTitle className="text-xl font-bold text-slate-900 dark:text-white">
-            {t.faceNameTitle || "Face & Name Recall"}
+            {fn.title}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
             {phase === "study"
-              ? (t.studyFaces || "Memorize each person's face and name before the timer runs out!")
+              ? fn.studyDesc
               : phase === "recall" || phase === "feedback"
-              ? (t.whoIsThis || "Who is this person? Tap their name.")
-              : (t.faceNameComplete || "Associative memory exercise complete.")}
+              ? fn.recallDesc
+              : fn.doneDesc}
           </DialogDescription>
         </DialogHeader>
 
@@ -170,9 +175,9 @@ export function FaceNameGame({ level, close, save, language, t }: Props) {
           <div className="space-y-6 my-4">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
               <span className="flex items-center gap-1.5 text-amber-600 font-bold">
-                <Clock className="w-4 h-4 animate-spin" /> {studyTimer}s remaining
+                <Clock className="w-4 h-4 animate-spin" /> {studyTimer} {dict.common.seconds}
               </span>
-              <span>{currentPairSet.length} people to memorize</span>
+              <span>{currentPairSet.length}</span>
             </div>
             <Progress value={(studyTimer / 8) * 100} className="h-2 bg-slate-100 dark:bg-slate-800" />
 
@@ -184,7 +189,7 @@ export function FaceNameGame({ level, close, save, language, t }: Props) {
                 >
                   <div className="text-5xl mb-2 select-none">{person.avatar}</div>
                   <div className="font-extrabold text-base text-slate-900 dark:text-white">{person.name}</div>
-                  <div className="text-xs text-slate-500 font-medium">{person.relation}</div>
+                  <div className="text-xs text-slate-500 font-medium">{getRelationLabel(person.relation)}</div>
                 </div>
               ))}
             </div>
@@ -195,7 +200,7 @@ export function FaceNameGame({ level, close, save, language, t }: Props) {
               }}
               className="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
             >
-              {t.readyNow || "I'm ready now →"}
+              {sh.continueBtn} →
             </button>
           </div>
         )}
@@ -204,8 +209,8 @@ export function FaceNameGame({ level, close, save, language, t }: Props) {
         {(phase === "recall" || phase === "feedback") && currentPerson && (
           <div className="space-y-6 my-4 text-center">
             <div className="flex justify-between items-center text-xs text-slate-500 font-semibold">
-              <span>Person {recallIndex + 1} of {currentPairSet.length}</span>
-              <span>Score: {correctCount} correct</span>
+              <span>{interpolate(sh.roundOf, { round: recallIndex + 1, total: currentPairSet.length })}</span>
+              <span>{sh.score}: {correctCount}</span>
             </div>
             <Progress value={((recallIndex + 1) / currentPairSet.length) * 100} className="h-2" />
 
@@ -216,7 +221,7 @@ export function FaceNameGame({ level, close, save, language, t }: Props) {
               >
                 {currentPerson.avatar}
               </div>
-              <div className="text-xs text-slate-400 mt-2 font-medium">Relation: {currentPerson.relation}</div>
+              <div className="text-xs text-slate-400 mt-2 font-medium">{fn.whoIsThis} ({getRelationLabel(currentPerson.relation)})</div>
             </div>
 
             {/* Multiple Choice Names */}
@@ -257,21 +262,21 @@ export function FaceNameGame({ level, close, save, language, t }: Props) {
               <Sparkles className="w-8 h-8" />
             </div>
             <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-              {t.memoryBravo || "Memory Recall Complete!"}
+              {sh.sessionComplete}
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              You recognized {correctCount} out of {totalQuestions} faces and names accurately.
+              {interpolate(fn.completeDesc, { count: correctCount, total: totalQuestions })}
             </p>
 
             <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl flex justify-around text-center text-sm font-semibold">
               <div>
-                <div className="text-xs text-slate-400">Accuracy</div>
+                <div className="text-xs text-slate-400">{sh.accuracy}</div>
                 <div className="text-lg text-indigo-600 font-black">
                   {Math.round((correctCount / totalQuestions) * 100)}%
                 </div>
               </div>
               <div>
-                <div className="text-xs text-slate-400">Score</div>
+                <div className="text-xs text-slate-400">{sh.score}</div>
                 <div className="text-lg text-slate-800 dark:text-slate-200 font-black">
                   {Math.round((correctCount / totalQuestions) * 100)}/100
                 </div>
@@ -283,7 +288,7 @@ export function FaceNameGame({ level, close, save, language, t }: Props) {
               disabled={saving}
               className="w-full py-3.5 rounded-2xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold shadow-lg transition-all"
             >
-              {saving ? "Saving..." : (t.continue || "Continue")}
+              {saving ? sh.savingSession : sh.continueBtn}
             </button>
           </div>
         )}

@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Progress } from "../ui/progress";
-import { Smile, Sparkles, Check, X, Heart } from "lucide-react";
+import { Smile, Sparkles } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   level: number;
@@ -13,61 +14,13 @@ type Props = {
   t: Record<string, string>;
 };
 
-type EmotionItem = {
-  id: number;
-  face: string;
-  scenario: string;
-  correctEmotion: string;
-  options: string[];
-};
+const EMOTION_FACES = ["😊", "😢", "😠", "😮", "🥰", "🤢"];
 
-const EMOTION_ITEMS: EmotionItem[] = [
-  {
-    id: 1,
-    face: "😊",
-    scenario: "Receiving a warm hug and fresh homemade sweets from family",
-    correctEmotion: "Delighted & Happy",
-    options: ["Delighted & Happy", "Confused", "Angry", "Fearful"],
-  },
-  {
-    id: 2,
-    face: "😢",
-    scenario: "Saying goodbye to a dear lifelong friend who is moving away",
-    correctEmotion: "Sad & Tearful",
-    options: ["Sad & Tearful", "Excited", "Sleepy", "Jealous"],
-  },
-  {
-    id: 3,
-    face: "😠",
-    scenario: "Someone cutting in line and being very disrespectful",
-    correctEmotion: "Annoyed & Frustrated",
-    options: ["Annoyed & Frustrated", "Grateful", "Relaxed", "Bored"],
-  },
-  {
-    id: 4,
-    face: "😮",
-    scenario: "Walking into a surprise birthday celebration with all friends gathered",
-    correctEmotion: "Surprised & Astonished",
-    options: ["Surprised & Astonished", "Upset", "Tired", "Proud"],
-  },
-  {
-    id: 5,
-    face: "🥰",
-    scenario: "Looking at cherished wedding and childhood family photo albums",
-    correctEmotion: "Loved & Nostalgic",
-    options: ["Loved & Nostalgic", "Anxious", "Impatient", "Frightened"],
-  },
-  {
-    id: 6,
-    face: "🤢",
-    scenario: "Opening a carton of milk and realizing it has gone bad",
-    correctEmotion: "Disgusted",
-    options: ["Disgusted", "Hopeful", "Amused", "Hungry"],
-  },
-];
-
-export function EmotionRecognitionGame({ level, close, save, language, t }: Props) {
-  const [items, setItems] = useState<EmotionItem[]>([]);
+export function EmotionRecognitionGame({ close, save }: Props) {
+  const { dict, interpolate } = useTranslation();
+  const em = dict.games.emotion;
+  const sh = dict.games.shared;
+  const [itemIndices, setItemIndices] = useState<number[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [phase, setPhase] = useState<"question" | "feedback" | "result">("question");
@@ -80,19 +33,27 @@ export function EmotionRecognitionGame({ level, close, save, language, t }: Prop
 
   useEffect(() => {
     gameStartTimeRef.current = Date.now();
-    const shuffled = [...EMOTION_ITEMS].sort(() => Math.random() - 0.5).slice(0, 5);
-    setItems(shuffled);
+    const shuffled = EMOTION_FACES.map((_, idx) => idx).sort(() => Math.random() - 0.5).slice(0, 5);
+    setItemIndices(shuffled);
     questionStartTimeRef.current = Date.now();
   }, []);
 
+  const currentItemIdx = itemIndices[currentIndex];
+  const currentItem =
+    currentItemIdx !== undefined
+      ? {
+          face: EMOTION_FACES[currentItemIdx] || "😊",
+          ...(em.items[currentItemIdx] || em.items[0]),
+        }
+      : undefined;
+
   const handleSelect = (option: string) => {
-    if (phase !== "question" || selectedOption !== null) return;
+    if (phase !== "question" || selectedOption !== null || !currentItem) return;
 
     const reaction = Date.now() - questionStartTimeRef.current;
     setReactionTimes((prev) => [...prev, reaction]);
     setSelectedOption(option);
 
-    const currentItem = items[currentIndex];
     const isCorrect = option === currentItem.correctEmotion;
 
     if (isCorrect) {
@@ -102,7 +63,7 @@ export function EmotionRecognitionGame({ level, close, save, language, t }: Prop
     setPhase("feedback");
 
     setTimeout(() => {
-      if (currentIndex + 1 < items.length) {
+      if (currentIndex + 1 < itemIndices.length) {
         setCurrentIndex((i) => i + 1);
         setSelectedOption(null);
         setPhase("question");
@@ -116,8 +77,9 @@ export function EmotionRecognitionGame({ level, close, save, language, t }: Prop
   const finishGame = async (finalCorrect: number) => {
     setPhase("result");
     setSaving(true);
+    const total = itemIndices.length;
     const duration = Math.round((Date.now() - gameStartTimeRef.current) / 1000);
-    const accuracy = items.length > 0 ? finalCorrect / items.length : 1;
+    const accuracy = total > 0 ? finalCorrect / total : 1;
     const avgReaction =
       reactionTimes.length > 0
         ? Math.round(reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length)
@@ -131,7 +93,7 @@ export function EmotionRecognitionGame({ level, close, save, language, t }: Prop
         reactionTimeMs: avgReaction,
         averageReactionTimeMs: avgReaction,
         correctAnswers: finalCorrect,
-        incorrectAnswers: items.length - finalCorrect,
+        incorrectAnswers: total - finalCorrect,
         score: finalScore,
         emotions_correct: finalCorrect,
       });
@@ -139,8 +101,6 @@ export function EmotionRecognitionGame({ level, close, save, language, t }: Prop
       setSaving(false);
     }
   };
-
-  const currentItem = items[currentIndex];
 
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
@@ -150,22 +110,22 @@ export function EmotionRecognitionGame({ level, close, save, language, t }: Prop
             <Smile className="w-6 h-6" />
           </div>
           <DialogTitle className="text-xl font-bold text-slate-900 dark:text-white">
-            {t.emotionRecognitionTitle || "Emotion & Expression Reading"}
+            {em.title}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
             {phase === "question" || phase === "feedback"
-              ? "Read the expression and scenario. What emotion best matches?"
-              : "Social cognition exercise completed."}
+              ? sh.levelPrefix
+              : sh.sessionComplete}
           </DialogDescription>
         </DialogHeader>
 
         {phase !== "result" && currentItem ? (
           <div className="space-y-4 my-2 text-center">
             <div className="flex justify-between items-center text-xs text-slate-500 font-semibold">
-              <span>Question {currentIndex + 1} of {items.length}</span>
-              <span>Score: {correctCount} correct</span>
+              <span>{interpolate(sh.roundOf, { round: currentIndex + 1, total: itemIndices.length })}</span>
+              <span>{sh.score}: {correctCount}</span>
             </div>
-            <Progress value={((currentIndex + 1) / items.length) * 100} className="h-2" />
+            <Progress value={((currentIndex + 1) / itemIndices.length) * 100} className="h-2" />
 
             {/* Expression Emoji & Scenario */}
             <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700">
@@ -213,10 +173,10 @@ export function EmotionRecognitionGame({ level, close, save, language, t }: Prop
               <Sparkles className="w-8 h-8" />
             </div>
             <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Empathy & Expression Reading Completed!
+              {em.completeTitle}
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              You recognized {correctCount} out of {items.length} social emotional cues accurately.
+              {correctCount} {sh.outOf} {itemIndices.length} · {em.wellDoneFeedback}
             </p>
 
             <button
@@ -224,7 +184,7 @@ export function EmotionRecognitionGame({ level, close, save, language, t }: Prop
               disabled={saving}
               className="w-full py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-lg transition-all"
             >
-              {saving ? "Saving..." : (t.continue || "Continue")}
+              {saving ? sh.savingSession : sh.continueBtn}
             </button>
           </div>
         )}

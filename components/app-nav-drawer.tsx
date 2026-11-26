@@ -28,7 +28,8 @@ import {
   Copy,
   Check,
 } from "lucide-react";
-import { type ActiveTier, PRICING_PLANS } from "@/lib/pricing";
+import { type ActiveTier } from "@/lib/pricing";
+import { useTranslation } from "@/lib/i18n";
 
 export interface AppNavDrawerProps {
   open: boolean;
@@ -63,8 +64,18 @@ export function AppNavDrawer({
   userRole,
   isDoctor,
 }: AppNavDrawerProps) {
+  const { dict } = useTranslation();
+  const dr = dict.drawer;
+  const nv = dict.nav;
+  const p = dict.pricing;
   const [copiedCode, setCopiedCode] = useState(false);
-  const planName = activeTier !== "none" ? PRICING_PLANS[activeTier].name : "No Plan";
+  const planNameMap: Record<ActiveTier, string> = {
+    none: dr.noPlan,
+    normal: p.normalName,
+    lite: p.liteName,
+    pro: p.proName,
+  };
+  const planName = planNameMap[activeTier];
 
   const handleItemClick = (action: () => void) => {
     onOpenChange(false);
@@ -86,14 +97,14 @@ export function AppNavDrawer({
                 N
               </div>
               <span className="font-serif font-bold text-xl tracking-tight text-[var(--ink)]">
-                Neurovia
+                {dict.common.appName}
               </span>
             </div>
             <button
               type="button"
               onClick={() => onOpenChange(false)}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--surface)] transition-all cursor-pointer"
-              aria-label="Close navigation menu"
+              aria-label={nv.closeMenu}
             >
               <X className="w-5 h-5" />
             </button>
@@ -107,10 +118,10 @@ export function AppNavDrawer({
               </div>
               <div className="min-w-0 flex-1">
                 <b className="block text-xs font-bold text-[var(--ink)] truncate">
-                  {patientName || "Connected User"}
+                  {patientName || dr.connectedUser}
                 </b>
                 <span className="block text-[10px] text-[var(--ink-soft)] uppercase tracking-wider">
-                  {isDoctor ? "Doctor Portal" : userRole === "caregiver" ? "Caregiver Account" : "Patient Account"}
+                  {isDoctor ? dr.roleDoctor : userRole === "caregiver" ? dr.roleCaregiver : dr.rolePatient}
                 </span>
               </div>
             </div>
@@ -118,7 +129,7 @@ export function AppNavDrawer({
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-soft)]">
-                    {isDoctor ? "Doctor Code:" : "Patient Code:"}
+                    {isDoctor ? `${dr.doctorCodeLabel}:` : `${dr.patientCodeLabel}:`}
                   </span>
                   <code className="text-xs font-mono font-bold tracking-wider text-[var(--ink)] select-all">
                     {patientCode}
@@ -132,32 +143,32 @@ export function AppNavDrawer({
                     setTimeout(() => setCopiedCode(false), 1800);
                   }}
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold border border-[var(--line)] bg-[var(--surface-soft)] hover:bg-[var(--sky-100)] text-[var(--ink)] transition-colors cursor-pointer shrink-0"
-                  aria-label="Copy code"
-                  title="Copy code"
+                  aria-label={dr.copyCodeAria}
+                  title={dr.copyCodeAria}
                 >
                   {copiedCode ? (
                     <>
                       <Check className="w-3 h-3 text-emerald-600" />
-                      <span>Copied</span>
+                      <span>{dict.common.copied}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3 h-3" />
-                      <span>Copy</span>
+                      <span>{dict.common.copy}</span>
                     </>
                   )}
                 </button>
               </div>
             )}
           </div>
-          <SheetTitle className="sr-only">Neurovia Main Navigation Menu</SheetTitle>
-          <SheetDescription className="sr-only">Access dashboard sections, memories, family tree, and settings</SheetDescription>
+          <SheetTitle className="sr-only">{dr.menuLabel}</SheetTitle>
+          <SheetDescription className="sr-only">{dr.menuSublabel}</SheetDescription>
         </SheetHeader>
 
         {/* Navigation Items List */}
         <div className="flex-1 overflow-y-auto p-3 space-y-1">
           <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-soft)]">
-            Main Navigation
+            {nv.navigationSection}
           </div>
 
           {/* Overview / Dashboard */}
@@ -172,7 +183,7 @@ export function AppNavDrawer({
           >
             <div className="flex items-center gap-3">
               <LayoutDashboard className="w-4 h-4" />
-              <span>Overview & Daily Care</span>
+              <span>{nv.overview}</span>
             </div>
             {currentView === "overview" && <ChevronRight className="w-3.5 h-3.5 opacity-80" />}
           </button>
@@ -189,7 +200,7 @@ export function AppNavDrawer({
           >
             <div className="flex items-center gap-3">
               <Gamepad2 className="w-4 h-4" />
-              <span>Brain Garden Activities</span>
+              <span>{nv.brainGarden}</span>
             </div>
             {currentView === "games" && <ChevronRight className="w-3.5 h-3.5 opacity-80" />}
           </button>
@@ -206,7 +217,7 @@ export function AppNavDrawer({
           >
             <div className="flex items-center gap-3">
               <Bell className="w-4 h-4" />
-              <span>Reminders & Schedule</span>
+              <span>{nv.reminders}</span>
             </div>
             {currentView === "reminders" && <ChevronRight className="w-3.5 h-3.5 opacity-80" />}
           </button>
@@ -223,13 +234,13 @@ export function AppNavDrawer({
           >
             <div className="flex items-center gap-3">
               <MapPin className="w-4 h-4" />
-              <span>Safety Zone & Perimeter</span>
+              <span>{nv.safetyZone}</span>
             </div>
             {currentView === "safety" && <ChevronRight className="w-3.5 h-3.5 opacity-80" />}
           </button>
 
           <div className="pt-3 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-soft)]">
-            Care Vault & Connections
+            {nv.careVaultSection}
           </div>
 
           {/* Memories & Photos */}
@@ -240,7 +251,7 @@ export function AppNavDrawer({
           >
             <div className="flex items-center gap-3">
               <Images className="w-4 h-4 text-sky-600" />
-              <span>Memories & Photo Vault</span>
+              <span>{nv.memories}</span>
             </div>
             <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-soft)]" />
           </button>
@@ -253,7 +264,7 @@ export function AppNavDrawer({
           >
             <div className="flex items-center gap-3">
               <Users className="w-4 h-4 text-amber-600" />
-              <span>Family Tree & Faces</span>
+              <span>{nv.familyTree}</span>
             </div>
             <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-soft)]" />
           </button>
@@ -266,13 +277,13 @@ export function AppNavDrawer({
           >
             <div className="flex items-center gap-3">
               <CircleUserRound className="w-4 h-4 text-emerald-600" />
-              <span>Patient Profile & Health</span>
+              <span>{nv.patientProfile}</span>
             </div>
             <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-soft)]" />
           </button>
 
           <div className="pt-3 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-soft)]">
-            Preferences
+            {nv.preferencesSection}
           </div>
 
           {/* Settings Section (Appearance, Language, Plan, Logout) */}
@@ -283,10 +294,10 @@ export function AppNavDrawer({
           >
             <div className="flex items-center gap-3">
               <Settings className="w-4 h-4 text-[var(--accent)]" />
-              <span>Settings</span>
+              <span>{nv.settings}</span>
             </div>
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--surface)] text-[var(--ink-soft)] border border-[var(--line)]">
-              4 options
+              {dr.fourOptions}
             </span>
           </button>
         </div>
@@ -305,7 +316,7 @@ export function AppNavDrawer({
               {activeTier === "pro" && <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />}
               <div className="text-left">
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--ink-soft)]">
-                  Care Plan
+                  {dr.carePlan}
                 </span>
                 <b className="block text-xs text-[var(--ink)] font-bold">
                   {planName}
@@ -313,7 +324,7 @@ export function AppNavDrawer({
               </div>
             </div>
             <span className="text-xs font-bold text-[var(--accent)] hover:underline">
-              {activeTier === "none" ? "Upgrade" : "Manage"}
+              {activeTier === "none" ? nv.upgradePlan : dict.common.open}
             </span>
           </button>
         </div>

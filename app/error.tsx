@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { AlertCircle, RotateCcw, Home } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export default function ErrorPage({
   error,
@@ -11,8 +12,10 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { dict } = useTranslation();
+  const e = dict.errors;
+
   useEffect(() => {
-    // Log sanitized error metrics to monitoring, never exposing stack traces to UI
     console.error("[Neurovia Client Error Boundary]", {
       name: error.name,
       message: error.message,
@@ -29,13 +32,13 @@ export default function ErrorPage({
 
         <div className="space-y-2">
           <span className="text-xs font-bold uppercase tracking-widest text-[#8a7a68] px-3 py-1 rounded-full bg-[#f0eae1] border border-[#e2d8c9]">
-            Application Notice
+            {e.boundaryNotice}
           </span>
           <h1 className="font-serif text-3xl font-bold tracking-tight text-[#29231d] pt-2">
-            Something unexpected occurred
+            {e.genericTitle}
           </h1>
           <p className="text-sm text-[#615443] leading-relaxed">
-            Your patient records and data remain safe. An unexpected condition interrupted this view.
+            {e.genericMessage}
           </p>
         </div>
 
@@ -46,20 +49,20 @@ export default function ErrorPage({
             className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#29231d] hover:bg-[#1a1612] text-[#faf8f5] text-sm font-semibold transition shadow-sm cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            Try Again
+            {e.tryAgain}
           </button>
           <Link
             href="/"
             className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#ede5d8] hover:bg-[#e2d8c8] text-[#29231d] text-sm font-semibold transition border border-[#dcd3c3]"
           >
             <Home className="w-4 h-4" />
-            Return Home
+            {e.returnHome}
           </Link>
         </div>
 
         {error.digest && (
           <p className="text-[11px] font-mono text-[#8a7a68]">
-            Reference Code: {error.digest}
+            {e.referenceCode}: {error.digest}
           </p>
         )}
       </div>

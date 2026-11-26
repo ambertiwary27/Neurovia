@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Heart, ShieldAlert, Sparkles, CheckCircle2, ChevronRight, ChevronLeft, AlertTriangle, ArrowRight, UserCheck, BarChart2 } from "lucide-react";
+import { Heart, ShieldAlert, Sparkles, ChevronRight, ChevronLeft, UserCheck, BarChart2 } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { useTranslation } from "@/lib/i18n";
 
 export type BurnoutRecord = {
   id?: number;
@@ -20,36 +21,16 @@ type Props = {
   t?: Record<string, string>;
 };
 
-const ZBI_QUESTIONS = [
-  "Do you feel that because of the time you spend with your loved one, you don't have enough time for yourself?",
-  "Do you feel stressed between caring for your loved one and trying to meet other responsibilities (work, family)?",
-  "Do you feel emotionally drained or angry when you are caring for your loved one?",
-  "Do you feel that caregiving currently affects your relationship with other family members or friends in a strained way?",
-  "Do you feel physically exhausted or strained when caring for your loved one?",
-  "Do you feel your own physical or mental health has suffered because of your caregiving involvement?",
-  "Do you feel that you don't have as much personal privacy as you would like?",
-  "Do you feel that your social life or hobbies have diminished because you are caring for your loved one?",
-  "Do you feel that you have lost control of your personal routine since caregiving began?",
-  "Do you feel uncertain or overwhelmed about what to do next regarding your loved one's care?",
-  "Do you feel that you should be doing more for your loved one than you currently do?",
-  "Overall, do you feel burdened in caring for your loved one?",
-];
-
-const LIKERT_OPTIONS = [
-  { label: "Never", score: 0 },
-  { label: "Rarely", score: 1 },
-  { label: "Sometimes", score: 2 },
-  { label: "Quite Frequently", score: 3 },
-  { label: "Nearly Always", score: 4 },
-];
-
 export function CaregiverBurnoutAssessment({
   assessments = [],
   onSave,
   patientName = "Patient",
-  language = "en",
-  t = {},
 }: Props) {
+  const { dict, interpolate, formatDate } = useTranslation();
+  const b = dict.dashboard.burnout;
+  const ZBI_QUESTIONS = b.questions;
+  const LIKERT_OPTIONS = b.likert.map((label, idx) => ({ label, score: idx }));
+
   const [isTakingTest, setIsTakingTest] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [answers, setAnswers] = useState<number[]>(new Array(12).fill(-1));
@@ -74,44 +55,40 @@ export function CaregiverBurnoutAssessment({
     if (score <= 10) {
       return {
         level: "low",
-        title: "Little or No Burden",
+        title: b.levels.low.title,
         color: "text-emerald-700 dark:text-emerald-300",
         bg: "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800",
-        recommendation:
-          "You are managing caregiver responsibilities well. Continue setting aside intentional restorative time for your own rest and personal passions.",
+        recommendation: b.levels.low.recommendation,
       };
     } else if (score <= 20) {
       return {
         level: "mild",
-        title: "Mild to Moderate Strain",
+        title: b.levels.mild.title,
         color: "text-amber-700 dark:text-amber-300",
         bg: "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800",
-        recommendation:
-          "You may be experiencing mild caregiver strain. Consider delegating small daily chores to other family members and maintaining a regular sleep schedule.",
+        recommendation: b.levels.mild.recommendation,
       };
     } else if (score <= 30) {
       return {
         level: "moderate",
-        title: "Moderate to High Burnout",
+        title: b.levels.moderate.title,
         color: "text-orange-700 dark:text-orange-300",
         bg: "bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800",
-        recommendation:
-          "High caregiver stress detected. We strongly recommend scheduling respite care, joining a local caregiver support circle, and consulting with your doctor.",
+        recommendation: b.levels.moderate.recommendation,
       };
     } else {
       return {
         level: "severe",
-        title: "Severe Burnout Risk",
+        title: b.levels.severe.title,
         color: "text-rose-700 dark:text-rose-300",
         bg: "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800",
-        recommendation:
-          "Your wellbeing is at acute risk. Please prioritize your own health immediately: talk to a physician or professional counselor, and share caregiving duties without delay.",
+        recommendation: b.levels.severe.recommendation,
       };
     }
   };
 
   const handleSubmit = async () => {
-    const total = answers.reduce((a, b) => a + (b >= 0 ? b : 0), 0);
+    const total = answers.reduce((a, c) => a + (c >= 0 ? c : 0), 0);
     const details = getRiskDetails(total);
     setSaving(true);
     try {
@@ -128,8 +105,8 @@ export function CaregiverBurnoutAssessment({
   const canSubmit = answers.every((a) => a >= 0);
 
   // Chart data from history
-  const chartData = assessments.slice(0, 6).reverse().map((a, i) => ({
-    date: new Date(a.created_at).toLocaleDateString(language || "en", { month: "short", day: "numeric" }),
+  const chartData = assessments.slice(0, 6).reverse().map((a) => ({
+    date: formatDate(a.created_at, { month: "short", day: "numeric" }),
     score: a.total_score,
   }));
 
@@ -140,13 +117,13 @@ export function CaregiverBurnoutAssessment({
         <div>
           <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 text-xs font-bold tracking-wider uppercase">
             <Heart className="w-4 h-4 fill-rose-500" />
-            <span>Caregiver Mental Health & Wellbeing</span>
+            <span>{b.eyebrow}</span>
           </div>
           <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1">
-            Zarit Burden Assessment (ZBI-12)
+            {b.title}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Caring for {patientName} requires caring for yourself. Measure and monitor caregiver fatigue over time.
+            {interpolate(b.subtitle, { name: patientName })}
           </p>
         </div>
 
@@ -162,7 +139,7 @@ export function CaregiverBurnoutAssessment({
             className="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition self-start sm:self-auto flex items-center gap-2"
           >
             <Sparkles className="w-4 h-4" />
-            <span>Take Check-in (2 mins)</span>
+            <span>{b.takeCheckIn}</span>
           </button>
         )}
       </div>
@@ -173,10 +150,10 @@ export function CaregiverBurnoutAssessment({
           {/* Question progress */}
           <div className="flex justify-between items-center text-xs font-semibold text-slate-500">
             <span>
-              Question {currentStep + 1} of {ZBI_QUESTIONS.length}
+              {interpolate(b.questionOf, { current: currentStep + 1, total: ZBI_QUESTIONS.length })}
             </span>
             <span>
-              {answers.filter((a) => a >= 0).length} of {ZBI_QUESTIONS.length} answered
+              {interpolate(b.answered, { count: answers.filter((a) => a >= 0).length, total: ZBI_QUESTIONS.length })}
             </span>
           </div>
 
@@ -210,7 +187,7 @@ export function CaregiverBurnoutAssessment({
                   }`}
                 >
                   <div className="font-bold text-sm">{opt.label}</div>
-                  <div className="text-[10px] opacity-80 mt-0.5">({opt.score} pts)</div>
+                  <div className="text-[10px] opacity-80 mt-0.5">({opt.score} {dict.common.pts})</div>
                 </button>
               );
             })}
@@ -224,7 +201,7 @@ export function CaregiverBurnoutAssessment({
               onClick={() => setCurrentStep((s) => s - 1)}
               className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-semibold disabled:opacity-30 flex items-center gap-1"
             >
-              <ChevronLeft className="w-4 h-4" /> Previous
+              <ChevronLeft className="w-4 h-4" /> {dict.common.previous}
             </button>
 
             {currentStep < ZBI_QUESTIONS.length - 1 ? (
@@ -233,7 +210,7 @@ export function CaregiverBurnoutAssessment({
                 onClick={() => setCurrentStep((s) => s + 1)}
                 className="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold flex items-center gap-1"
               >
-                Next <ChevronRight className="w-4 h-4" />
+                {dict.common.next} <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
               <button
@@ -242,7 +219,7 @@ export function CaregiverBurnoutAssessment({
                 onClick={handleSubmit}
                 className="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition disabled:opacity-50 flex items-center gap-1.5"
               >
-                {saving ? "Saving..." : "Submit Assessment"}
+                {saving ? b.submitting : b.submitAssessment}
               </button>
             )}
           </div>
@@ -264,7 +241,7 @@ export function CaregiverBurnoutAssessment({
                       </span>
                     </div>
                     <span className="text-xl font-black text-slate-900 dark:text-white">
-                      {activeScore} / 48 pts
+                      {activeScore} {b.outOf48}
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -277,10 +254,10 @@ export function CaregiverBurnoutAssessment({
             <div className="p-6 text-center rounded-3xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 space-y-2">
               <UserCheck className="w-8 h-8 text-slate-400 mx-auto" />
               <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                No caregiver assessment recorded yet
+                {b.noRecordTitle}
               </div>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Take a confidential 2-minute Zarit Burden assessment to establish your personal caregiver wellbeing baseline.
+                {b.noRecordDesc}
               </p>
             </div>
           )}
@@ -290,7 +267,7 @@ export function CaregiverBurnoutAssessment({
             <div className="pt-2">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-500 mb-2">
                 <BarChart2 className="w-4 h-4" />
-                <span>Burnout History (ZBI-12 Score Trend)</span>
+                <span>{b.historyTitle}</span>
               </div>
               <div className="w-full h-40">
                 <ResponsiveContainer width="100%" height="100%">
@@ -305,7 +282,7 @@ export function CaregiverBurnoutAssessment({
                           return (
                             <div className="bg-slate-900 text-white p-2 rounded-xl text-xs shadow-lg">
                               <div>{d.date}</div>
-                              <div className="font-bold text-rose-400">Score: {d.score} / 48</div>
+                              <div className="font-bold text-rose-400">{b.scorePrefix}: {d.score} / 48</div>
                             </div>
                           );
                         }

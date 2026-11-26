@@ -12,8 +12,8 @@
   --teal2: var(--sky);
   --mint: var(--sky-100);
   --shadow: var(--shadow-card);
-  --font-body: var(--font-atkinson), "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, sans-serif;
-  --font-display: var(--font-newsreader), "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-body: var(--font-atkinson-family), var(--font-noto-devanagari), var(--font-noto-bengali), var(--font-noto-tamil), var(--font-noto-meetei-mayek), "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", system-ui, sans-serif;
+  --font-display: var(--font-newsreader-family), var(--font-noto-serif-devanagari), var(--font-noto-serif-bengali), var(--font-noto-serif-tamil), var(--font-noto-meetei-mayek), "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", Georgia, serif;
   --cobalt: var(--sky);
   --background: var(--bg);
   --foreground: var(--ink);
@@ -109,6 +109,26 @@ body {
   }
   p, li, .prose {
     text-wrap: pretty;
+  }
+
+  /* Indic script typography: preserve matra/ligature spacing and generous line height */
+  html:lang(hi) h1, html:lang(hi) h2, html:lang(hi) h3, html:lang(hi) h4,
+  html:lang(mr) h1, html:lang(mr) h2, html:lang(mr) h3, html:lang(mr) h4,
+  html:lang(as) h1, html:lang(as) h2, html:lang(as) h3, html:lang(as) h4,
+  html:lang(bn) h1, html:lang(bn) h2, html:lang(bn) h3, html:lang(bn) h4,
+  html:lang(mni) h1, html:lang(mni) h2, html:lang(mni) h3, html:lang(mni) h4,
+  html:lang(ta) h1, html:lang(ta) h2, html:lang(ta) h3, html:lang(ta) h4 {
+    letter-spacing: 0;
+    line-height: 1.35;
+  }
+  html:lang(hi) body,
+  html:lang(mr) body,
+  html:lang(as) body,
+  html:lang(bn) body,
+  html:lang(mni) body,
+  html:lang(ta) body {
+    line-height: 1.6;
+    overflow-wrap: break-word;
   }
 
   /* Charles Polish Numerical Rigor: stable tabular numbers */

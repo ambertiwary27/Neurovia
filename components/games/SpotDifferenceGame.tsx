@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Progress } from "../ui/progress";
-import { Eye, Sparkles, Check, AlertCircle } from "lucide-react";
+import { Eye, Sparkles } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   level: number;
@@ -35,7 +36,10 @@ const BASE_ITEMS = [
   { id: 8, symbol: "⛵", name: "Boat", diffSymbol: "🚢" },
 ];
 
-export function SpotDifferenceGame({ level, close, save, language, t }: Props) {
+export function SpotDifferenceGame({ level, close, save }: Props) {
+  const { dict, interpolate } = useTranslation();
+  const sd = dict.games.spotDiff;
+  const sh = dict.games.shared;
   const [items, setItems] = useState<SceneItem[]>([]);
   const [totalDiffs, setTotalDiffs] = useState(3);
   const [foundIds, setFoundIds] = useState<Set<number>>(new Set());
@@ -130,12 +134,12 @@ export function SpotDifferenceGame({ level, close, save, language, t }: Props) {
             <Eye className="w-6 h-6" />
           </div>
           <DialogTitle className="text-xl font-bold text-slate-900 dark:text-white">
-            {t.spotDifferenceTitle || "Spot the Differences"}
+            {sd.title}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
             {phase === "playing"
-              ? (t.spotInstructions || `Compare the two panels. Tap the ${totalDiffs} modified items in Panel B!`)
-              : (t.spotCompleted || "Visual scanning completed.")}
+              ? `${sd.foundLabel}: ${foundIds.size} / ${totalDiffs} ${sd.differencesUnit}`
+              : sd.doneDesc}
           </DialogDescription>
         </DialogHeader>
 
@@ -144,9 +148,9 @@ export function SpotDifferenceGame({ level, close, save, language, t }: Props) {
             {/* Status */}
             <div className="flex justify-between items-center text-xs font-semibold text-slate-600 dark:text-slate-300">
               <span className="text-teal-700 dark:text-teal-400 font-bold">
-                Found: {foundIds.size} / {totalDiffs} differences
+                {sd.foundLabel}: {foundIds.size} / {totalDiffs} {sd.differencesUnit}
               </span>
-              <span>Errors: {misses}</span>
+              <span>{sd.errorsLabel}: {misses}</span>
             </div>
             <Progress value={(foundIds.size / totalDiffs) * 100} className="h-2 bg-slate-100 dark:bg-slate-800" />
 
@@ -155,7 +159,7 @@ export function SpotDifferenceGame({ level, close, save, language, t }: Props) {
               {/* Left Panel: Original */}
               <div className="relative h-56 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 overflow-hidden shadow-inner">
                 <span className="absolute top-2 left-2 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                  Panel A (Original)
+                  {sd.panelA}
                 </span>
                 {items.map((item) => (
                   <div
@@ -171,7 +175,7 @@ export function SpotDifferenceGame({ level, close, save, language, t }: Props) {
               {/* Right Panel: Modified (Interactive) */}
               <div className="relative h-56 bg-teal-50/40 dark:bg-teal-950/20 rounded-2xl border-2 border-teal-300 dark:border-teal-700 p-2 overflow-hidden shadow-inner">
                 <span className="absolute top-2 left-2 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg bg-teal-600 text-white shadow-sm">
-                  Panel B (Find & Tap)
+                  {sd.panelB}
                 </span>
                 {items.map((item) => {
                   const isFound = foundIds.has(item.id);
@@ -206,21 +210,21 @@ export function SpotDifferenceGame({ level, close, save, language, t }: Props) {
               <Sparkles className="w-8 h-8" />
             </div>
             <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-              {t.sharpEye || "Sharp Observation!"}
+              {sd.completeTitle}
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              You spotted all {foundIds.size} differences in the scene!
+              {interpolate(sd.spottedSummary, { count: foundIds.size })}
             </p>
 
             <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl flex justify-around text-center text-sm font-semibold">
               <div>
-                <div className="text-xs text-slate-400">Differences</div>
+                <div className="text-xs text-slate-400">{sd.differencesMetric}</div>
                 <div className="text-lg text-emerald-600 font-black">
                   {foundIds.size}/{totalDiffs}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-slate-400">Mistakes</div>
+                <div className="text-xs text-slate-400">{sd.mistakesMetric}</div>
                 <div className="text-lg text-slate-800 dark:text-slate-200 font-black">{misses}</div>
               </div>
             </div>
@@ -230,7 +234,7 @@ export function SpotDifferenceGame({ level, close, save, language, t }: Props) {
               disabled={saving}
               className="w-full py-3.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold shadow-lg transition-all"
             >
-              {saving ? "Saving..." : (t.continue || "Continue")}
+              {saving ? sh.savingSession : sh.continueBtn}
             </button>
           </div>
         )}

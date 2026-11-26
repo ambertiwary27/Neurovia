@@ -17,14 +17,19 @@ import { getSpeechSynthesizer } from "../speech/SpeechSynthesizer";
 import type { ParsedVoiceCommand, RecognitionMode, VoiceAssistantContext, VoiceCommandDefinition, VoiceState } from "../types/voice";
 import { VoiceButton } from "./VoiceButton";
 import { VoiceOverlay } from "./VoiceOverlay";
-import { VoiceLanguageSelector } from "./VoiceLanguageSelector";
 import { analyzeSpeech } from "@/lib/services/speechAnalysisService";
+import { useTranslation, LOCALE_BY_LANGUAGE, LANGUAGES_META, normalizeLanguage, getDictionary } from "@/lib/i18n";
 
 const MODE_KEY = "neurovia-voice-recognition-mode";
 const FEEDBACK_KEY = "neurovia-voice-feedback";
 const RATE_KEY = "neurovia-voice-rate";
 
 export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) {
+  const { dict } = useTranslation();
+  const v = dict.voice;
+  const vr = v.responses;
+  const normalizedLang = normalizeLanguage(context.language);
+  const resolvedLocale = LOCALE_BY_LANGUAGE[normalizedLang] || context.locale || "en-IN";
   const [voiceState, setVoiceState] = useState<VoiceState>("IDLE");
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -66,21 +71,20 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
     if (!mountedRef.current || !continuousRef.current || !openRef.current) return;
     try {
       setVoiceState("LISTENING");
-      const isHindi = context.language === "hi";
-      setStatus(isHindi ? "सुन रहा हूँ... बोलिए।" : "Listening... speak freely.");
+      setStatus(v.listeningPrompt);
       await recognizerRef.current?.start();
     } catch {
       // already listening or starting
     }
-  }, [context.language]);
+  }, [v.listeningPrompt]);
 
   const announce = useCallback(async (message: string, speak = true) => {
     if (!mountedRef.current) return;
     setResponse(message);
     setStatus(message);
     lastResponseRef.current = message;
-    const isHindi = /[\u0900-\u097F]/.test(message) || context.language === "hi";
-    const speechLocale = isHindi ? "hi-IN" : context.locale;
+    const isHindi = /[\u0900-\u097F]/.test(message) && normalizedLang === "en";
+    const speechLocale = isHindi ? "hi-IN" : resolvedLocale;
     if (!speak || !feedback || !synthesizer.isEnabled()) {
       if (continuousRef.current && openRef.current) {
         setTimeout(() => void startListeningTurn(), 400);
@@ -91,7 +95,7 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
     }
     setVoiceState("SPEAKING");
     try { await synthesizer.speak(message, { locale: speechLocale }); }
-    catch { setStatus(`${message} Spoken feedback is unavailable on this browser.`); }
+    catch { setStatus(`${message} ${v.spokenUnavailableSuffix}`); }
     finally {
       if (mountedRef.current) {
         if (continuousRef.current && openRef.current) {
@@ -101,25 +105,25 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
         }
       }
     }
-  }, [context.language, context.locale, feedback, startListeningTurn, synthesizer]);
+  }, [feedback, normalizedLang, resolvedLocale, startListeningTurn, synthesizer, v.spokenUnavailableSuffix]);
 
   const builtInActions = useMemo(() => ({
-    SCROLL_DOWN: () => { window.scrollBy({ top: Math.max(window.innerHeight * 0.75, 420), behavior: "smooth" }); return { message: "Scrolling down." }; },
-    SCROLL_UP: () => { window.scrollBy({ top: -Math.max(window.innerHeight * 0.75, 420), behavior: "smooth" }); return { message: "Scrolling up." }; },
+    SCROLL_DOWN: () => { window.scrollBy({ top: Math.max(window.innerHeight * 0.75, 420), behavior: "smooth" }); return { message: vr.scrollingDown }; },
+    SCROLL_UP: () => { window.scrollBy({ top: -Math.max(window.innerHeight * 0.75, 420), behavior: "smooth" }); return { message: vr.scrollingUp }; },
     READ_PAGE: () => ({ message: conciseText(context.pageSummary || readMeaningfulPage()) }),
-    READ_RESULTS: () => ({ message: conciseText(context.resultsSummary || "No cognitive results are available yet.") }),
-    HELP: () => ({ message: `You can say: ${commandsForContext(context.view, context.role).slice(0, 6).map((command) => command.patterns[0]).join(". ")}.` }),
-    SETTINGS: () => { setSettingsOpen(true); return { message: "Voice settings opened." }; },
-    ENABLE_VOICE: () => { setFeedback(true); synthesizer.setEnabled(true); localStorage.setItem(FEEDBACK_KEY, "true"); return { message: "Voice feedback is on." }; },
-    DISABLE_VOICE: () => { setFeedback(false); synthesizer.setEnabled(false); localStorage.setItem(FEEDBACK_KEY, "false"); return { message: "Voice feedback is off." }; },
-    REPEAT_LAST_RESPONSE: () => ({ message: lastResponseRef.current || "There is no previous response to repeat." }),
-    SLOW_DOWN: () => { const rate = Math.max(0.6, synthesizer.getRate() - 0.15); synthesizer.setRate(rate); localStorage.setItem(RATE_KEY, String(rate)); return { message: "I will speak more slowly." }; },
-    SPEED_UP: () => { const rate = Math.min(1.5, synthesizer.getRate() + 0.15); synthesizer.setRate(rate); localStorage.setItem(RATE_KEY, String(rate)); return { message: "I will speak more quickly." }; },
-  }), [context.pageSummary, context.resultsSummary, context.role, context.view, synthesizer]);
+    READ_RESULTS: () => ({ message: conciseText(context.resultsSummary || vr.noCognitiveResults) }),
+    HELP: () => ({ message: `${vr.generalHelp} ${commandsForContext(context.view, context.role).slice(0, 6).map((command) => command.patterns[0]).join(". ")}.` }),
+    SETTINGS: () => { setSettingsOpen(true); return { message: vr.settingsOpened }; },
+    ENABLE_VOICE: () => { setFeedback(true); synthesizer.setEnabled(true); localStorage.setItem(FEEDBACK_KEY, "true"); return { message: vr.feedbackOn }; },
+    DISABLE_VOICE: () => { setFeedback(false); synthesizer.setEnabled(false); localStorage.setItem(FEEDBACK_KEY, "false"); return { message: vr.feedbackOff }; },
+    REPEAT_LAST_RESPONSE: () => ({ message: lastResponseRef.current || vr.noPreviousResponse }),
+    SLOW_DOWN: () => { const rate = Math.max(0.6, synthesizer.getRate() - 0.15); synthesizer.setRate(rate); localStorage.setItem(RATE_KEY, String(rate)); return { message: vr.speakSlower }; },
+    SPEED_UP: () => { const rate = Math.min(1.5, synthesizer.getRate() + 0.15); synthesizer.setRate(rate); localStorage.setItem(RATE_KEY, String(rate)); return { message: vr.speakFaster }; },
+  }), [context.pageSummary, context.resultsSummary, context.role, context.view, synthesizer, vr]);
 
   const execute = useCallback(async (command: VoiceCommandDefinition) => {
     setVoiceState("EXECUTING");
-    setStatus(`Executing ${command.description.toLowerCase()}.`);
+    setStatus(`${vr.carryingOutAction} (${command.description.toLowerCase()})`);
     try {
       const routed = await routeVoiceCommand(command, {
         view: context.view,
@@ -129,42 +133,42 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
       await announce(routed.result.message);
     } catch {
       setVoiceState("ERROR");
-      await announce("That command could not be completed. Please try again.");
+      await announce(vr.cmdFailed);
     }
-  }, [announce, builtInActions, context.actions, context.role, context.view]);
+  }, [announce, builtInActions, context.actions, context.role, context.view, vr]);
 
   const executeFrontend = useCallback(async (intent: FrontendIntent) => {
     setVoiceState("EXECUTING");
-    setStatus("Carrying out the requested on-screen action.");
+    setStatus(vr.carryingOutAction);
     try {
       const result = await executeFrontendIntent(intent);
       await announce(result.message);
     } catch {
       setVoiceState("ERROR");
-      await announce("That on-screen action could not be completed. Please try again.");
+      await announce(vr.actionFailed);
     }
-  }, [announce]);
+  }, [announce, vr]);
 
   const handleParsedCommand = useCallback(async (parsed: ParsedVoiceCommand) => {
     if (!parsed.command) {
       if (parsed.suggestion) {
         setPendingSuggestion(parsed.suggestion);
-        await announce(`I am not certain. Did you mean ${parsed.suggestion.patterns[0]}?`);
+        await announce(`${vr.didNotUnderstand} (${parsed.suggestion.patterns[0]})`);
       } else {
-        await announce("I didn't understand that command. You can say help to hear available commands.");
+        await announce(vr.didNotUnderstand);
       }
       return;
     }
     if (parsed.command.requiresConfirmation) {
       setPendingConfirmation(parsed.command);
       const prompt = parsed.command.id === "LOGOUT"
-        ? "Are you sure you want to sign out? Say yes to confirm or no to cancel."
-        : "Are you sure you want to notify your caregiver that you need emergency help? Say yes to confirm or no to cancel.";
+        ? vr.confirmSignOut
+        : vr.confirmEmergency;
       await announce(prompt);
       return;
     }
     await execute(parsed.command);
-  }, [announce, execute]);
+  }, [announce, execute, vr]);
 
   const converse = useCallback(async (clean: string) => {
     const quickReply = quickConversationReply(clean, context.language);
@@ -173,26 +177,26 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
       return;
     }
     if (!context.converse) {
-      await announce("I can help with Neurovia and the controls visible on this screen. Say help to hear suggestions.");
+      await announce(vr.generalHelp);
       return;
     }
     setVoiceState("EXECUTING");
-    setStatus("Thinking about your question.");
+    setStatus(vr.thinking);
     try {
       const result = await context.converse(clean);
       await announce(result.message);
     } catch {
       setVoiceState("ERROR");
-      await announce("I couldn’t answer that just now. Please try again.");
+      await announce(vr.couldNotAnswer);
     }
-  }, [announce, context]);
+  }, [announce, context, vr]);
 
   const processTranscript = useCallback(async (rawText: string) => {
     const clean = rawText.trim();
     if (!clean) return;
     setTranscript(clean);
     setVoiceState("PROCESSING");
-    setStatus(`You said: ${clean}`);
+    setStatus(`${v.youSaidLabel}: ${clean}`);
 
     // Background acoustic & linguistic biomarker analysis
     try {
@@ -220,9 +224,7 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
 
     if (/(?:^|\s)(?:bye|goodbye|see you|bye bye|stop|exit|अलविदा|बंद करो|बस करो|चुप रहो|रुक जाओ)(?:\s|$)/i.test(clean)) {
       continuousRef.current = false;
-      const isHindi = /[\u0900-\u097F]/.test(clean) || context.language === "hi";
-      const byeReply = isHindi ? "फिर मिलेंगे! अपना ध्यान रखिए।" : "Goodbye! Tap Voice anytime you want to talk.";
-      await announce(byeReply);
+      await announce(vr.goodbye);
       setTimeout(() => {
         if (mountedRef.current) closeVoiceSession();
       }, 1500);
@@ -244,10 +246,10 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
         setPendingConfirmation(null);
         setPendingFrontendConfirmation(null);
         setPendingSuggestion(null);
-        await announce("Cancelled.");
+        await announce(dict.common.cancel);
         return;
       }
-      await announce("Please say yes to confirm or no to cancel.");
+      await announce(vr.confirmYesNo);
       return;
     }
     const parsed = parseVoiceCommand(clean);
@@ -269,7 +271,7 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
     if (ruleIntent) {
       if (requiresFrontendConfirmation(ruleIntent)) {
         setPendingFrontendConfirmation(ruleIntent);
-        await announce(`Are you sure you want to ${ruleIntent.target}? Say yes to confirm or no to cancel.`);
+        await announce(`${vr.confirmYesNo} (${ruleIntent.target})`);
       } else {
         await executeFrontend(ruleIntent);
       }
@@ -277,7 +279,7 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
     }
 
     setVoiceState("LOADING");
-    setStatus("Understanding your request with the private language model.");
+    setStatus(vr.preparingSlm);
     try {
       const interpreter = interpreterRef.current || new LocalSlmInterpreter();
       interpreterRef.current = interpreter;
@@ -301,19 +303,19 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
       if (intent.kind === "REGISTERED_COMMAND" && intent.commandId) {
         const command = getCommand(intent.commandId);
         if (command) await handleParsedCommand({ command, confidence: intent.confidence, normalizedText: clean });
-        else await announce("That action is not available.");
+        else await announce(vr.actionUnavailable);
         return;
       }
       if (requiresFrontendConfirmation(intent)) {
         setPendingFrontendConfirmation(intent);
-        await announce(`Are you sure you want to ${intent.target}? Say yes to confirm or no to cancel.`);
+        await announce(`${vr.confirmYesNo} (${intent.target})`);
         return;
       }
       await executeFrontend(intent);
     } catch {
-      await announce("I couldn’t match that request to this screen. Try saying the name of the button or tab you want.");
+      await announce(vr.unmatchedAction);
     }
-  }, [announce, context.language, context.role, context.view, converse, execute, executeFrontend, handleParsedCommand, pendingConfirmation, pendingFrontendConfirmation, pendingSuggestion]);
+  }, [announce, context.language, context.role, context.view, converse, dict.common.cancel, execute, executeFrontend, handleParsedCommand, pendingConfirmation, pendingFrontendConfirmation, pendingSuggestion, v.youSaidLabel, vr]);
 
   const processTranscriptRef = useRef(processTranscript);
   useEffect(() => {
@@ -327,8 +329,8 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
     void recognizerRef.current?.stop();
     setOpen(false);
     setVoiceState("IDLE");
-    setStatus(context.language === "hi" ? "वॉइस सहायक बंद हुआ।" : "Voice assistant closed.");
-  }, [context.language, synthesizer]);
+    setStatus(vr.closed);
+  }, [synthesizer, vr.closed]);
 
   const connectRecognizer = useCallback((recognizer: SpeechRecognizer, selectedMode: RecognitionMode) => {
     recognizerRef.current = recognizer;
@@ -342,8 +344,7 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
       if (!mountedRef.current) return;
       if (selectedMode === "whisper" && error.code === "model-load-failed") return;
       if (error.code === "no-speech" && continuousRef.current && openRef.current) {
-        const prompt = context.language === "hi" ? "मैं सुन रहा हूँ... बोलिए।" : "Still listening... speak whenever you're ready.";
-        setStatus(prompt);
+        setStatus(vr.stillListening);
         setTimeout(() => {
           if (mountedRef.current && continuousRef.current && openRef.current) {
             recognizerRef.current?.start().catch(() => {});
@@ -354,13 +355,13 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
       setVoiceState("ERROR");
       setStatus(error.message);
       setResponse(error.message);
-      if (feedback) void synthesizer.speak(error.message, { locale: context.locale }).catch(() => undefined);
+      if (feedback) void synthesizer.speak(error.message, { locale: resolvedLocale }).catch(() => undefined);
     });
     recognizer.onTranscript((result) => {
       if (!result.final) return;
       void recognizer.stop().then(() => processTranscriptRef.current(result.text));
     });
-  }, [context.language, context.locale, feedback, synthesizer]);
+  }, [feedback, resolvedLocale, synthesizer, vr.stillListening]);
 
   const activate = useCallback(async () => {
     if (open && (voiceState === "LISTENING" || voiceState === "SPEAKING" || voiceState === "PROCESSING")) {
@@ -374,15 +375,14 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
     setTranscript("");
     setResponse("");
     setVoiceState("LOADING");
-    setStatus(mode === "whisper" ? "Preparing the private speech model." : "Preparing microphone.");
+    setStatus(mode === "whisper" ? vr.preparingWhisper : vr.preparingMic);
     try {
       await recognizerRef.current?.destroy();
-      const locale = context.language === "hi" ? "hi-IN" : context.locale;
-      const recognizer = await createSpeechRecognizer(mode, locale);
+      const recognizer = await createSpeechRecognizer(mode, resolvedLocale);
       connectRecognizer(recognizer, mode);
       await recognizer.start();
       setVoiceState("LISTENING");
-      setStatus(context.language === "hi" ? "सुन रहा हूँ... बोलिए。" : "Listening... speak freely.");
+      setStatus(v.listeningPrompt);
     } catch (error) {
       if (!mountedRef.current) return;
       if (mode === "whisper") {
@@ -391,9 +391,8 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
           setMode("browser");
           localStorage.setItem(MODE_KEY, "browser");
           setResponse("");
-          setStatus("The private speech model is unavailable, so I switched to faster browser speech.");
-          const locale = context.language === "hi" ? "hi-IN" : context.locale;
-          const fallback = await createSpeechRecognizer("browser", locale);
+          setStatus(vr.whisperUnavailableFallback);
+          const fallback = await createSpeechRecognizer("browser", resolvedLocale);
           connectRecognizer(fallback, "browser");
           await fallback.start();
           setVoiceState("LISTENING");
@@ -401,33 +400,35 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
         } catch {}
       }
       setVoiceState("ERROR");
-      const message = error instanceof Error ? error.message : "Voice assistant could not start.";
+      const message = error instanceof Error ? error.message : vr.couldNotStart;
       setStatus(message);
       setResponse(message);
     }
-  }, [closeVoiceSession, connectRecognizer, context.language, context.locale, mode, open, synthesizer, voiceState]);
+  }, [closeVoiceSession, connectRecognizer, mode, open, resolvedLocale, synthesizer, v.listeningPrompt, voiceState, vr]);
 
   const changeMode = useCallback((next: RecognitionMode) => {
     void recognizerRef.current?.destroy();
     recognizerRef.current = null;
     setMode(next);
     localStorage.setItem(MODE_KEY, next);
-    setStatus(next === "whisper" ? "Local Whisper selected." : "Browser speech selected.");
-  }, []);
+    setStatus(next === "whisper" ? vr.whisperSelected : vr.browserSelected);
+  }, [vr.browserSelected, vr.whisperSelected]);
 
   const toggleFeedback = useCallback(() => {
     const next = !feedback;
     setFeedback(next);
     synthesizer.setEnabled(next);
     localStorage.setItem(FEEDBACK_KEY, String(next));
-    setStatus(`Voice feedback ${next ? "enabled" : "disabled"}.`);
-  }, [feedback, synthesizer]);
+    setStatus(next ? vr.feedbackOn : vr.feedbackOff);
+  }, [feedback, synthesizer, vr.feedbackOff, vr.feedbackOn]);
 
   const changeLanguage = useCallback(async (next: string) => {
     void context.onLanguageChange?.(next);
-    const isHindi = next === "hi";
-    setStatus(`Voice language: ${isHindi ? "हिन्दी" : "English"}.`);
-    const newLocale = isHindi ? "hi-IN" : "en-IN";
+    const nextNorm = normalizeLanguage(next);
+    const nextDict = getDictionary(nextNorm);
+    const nextLabel = LANGUAGES_META[nextNorm].nativeName;
+    setStatus(`${nextDict.nav.switchLanguage}: ${nextLabel}`);
+    const newLocale = LOCALE_BY_LANGUAGE[nextNorm] || "en-IN";
     try {
       await recognizerRef.current?.destroy();
       const recognizer = await createSpeechRecognizer(mode, newLocale);
@@ -435,7 +436,7 @@ export function VoiceAssistant({ context }: { context: VoiceAssistantContext }) 
       if (continuousRef.current && openRef.current) {
         await recognizer.start();
         setVoiceState("LISTENING");
-        setStatus(isHindi ? "सुन रहा हूँ... बोलिए。" : "Listening... speak freely.");
+        setStatus(nextDict.voice.listeningPrompt);
       }
     } catch {}
   }, [connectRecognizer, context, mode]);

@@ -7,9 +7,9 @@ import {
   ActiveTier,
   PlanTier,
   PRICING_PLANS,
-  formatINR,
   getPrice,
 } from "@/lib/pricing";
+import { useTranslation } from "@/lib/i18n";
 
 interface SubscriptionGateDialogProps {
   open: boolean;
@@ -28,10 +28,22 @@ export function SubscriptionGateDialog({
   currentTier,
   onOpenPlansModal,
 }: SubscriptionGateDialogProps) {
+  const { dict, interpolate, formatCurrencyINR } = useTranslation();
+  const p = dict.pricing;
   if (!open) return null;
 
   const targetPlan = PRICING_PLANS[requiredTier];
-  const monthlyCost = formatINR(targetPlan.monthlyPrice);
+  const monthlyCost = formatCurrencyINR(getPrice(requiredTier, "monthly"));
+  const planMap = {
+    normal: { name: p.normalName, tagline: p.normalTagline, features: p.normalFeatures },
+    lite: { name: p.liteName, tagline: p.liteTagline, features: p.liteFeatures },
+    pro: { name: p.proName, tagline: p.proTagline, features: p.proFeatures },
+  };
+  const localizedTarget = planMap[requiredTier];
+  const currentPlanLabel =
+    currentTier !== "none"
+      ? `${planMap[currentTier].name} (${formatCurrencyINR(PRICING_PLANS[currentTier]?.monthlyPrice)}${p.perMonth})`
+      : "";
 
   return (
     <div
@@ -49,7 +61,7 @@ export function SubscriptionGateDialog({
           type="button"
           onClick={() => onOpenChange(false)}
           className="absolute top-4 right-4 w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-sky-50 hover:bg-sky-100 text-ink-soft hover:text-ink flex items-center justify-center transition border border-line focus-visible:outline-focus cursor-pointer"
-          aria-label="Close dialog"
+          aria-label={dict.common.closeDialog}
         >
           <X className="w-5 h-5" />
         </button>
@@ -61,7 +73,7 @@ export function SubscriptionGateDialog({
           </div>
           <div>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 text-ink border border-line">
-              Plan Upgrade Required
+              {p.gateTitle}
             </span>
             <h2 className="font-heading text-xl sm:text-2xl font-bold text-ink pt-1">
               {featureTitle}
@@ -73,11 +85,12 @@ export function SubscriptionGateDialog({
         <div className="p-3.5 rounded-2xl bg-sky-50 border border-line text-xs sm:text-sm text-ink-soft leading-relaxed">
           {currentTier === "none" ? (
             <p>
-              You are currently viewing Neurovia <strong className="text-ink">without an active subscription</strong>. All features are locked until an introductory plan is activated starting at just <strong className="text-ink">₹1</strong>.
+              {p.gateUnlockedPrefix} — <strong className="text-ink">{p.gateNoSubDesc}</strong>
             </p>
           ) : (
             <p>
-              Your active plan is <strong className="text-ink">{PRICING_PLANS[currentTier]?.name} ({formatINR(PRICING_PLANS[currentTier]?.monthlyPrice)}/mo)</strong>. This feature requires the <strong className="text-ink">{targetPlan.name} Plan</strong> ({monthlyCost}/mo).
+              {interpolate(p.gateCurrentPlan, { currentPlan: currentPlanLabel })}{" "}
+              {interpolate(p.gateRequiresPlan, { requiredPlan: localizedTarget.name, priceLabel: `${monthlyCost}${p.perMonth}` })}
             </p>
           )}
         </div>
@@ -90,24 +103,24 @@ export function SubscriptionGateDialog({
               {requiredTier === "lite" && <Zap className="w-4 h-4 text-link" />}
               {requiredTier === "pro" && <ShieldCheck className="w-4 h-4 text-link" />}
               <span className="font-heading font-bold text-base text-ink">
-                {targetPlan.name} Plan
+                {localizedTarget.name}
               </span>
             </div>
             <div className="flex items-baseline gap-1">
               <span className="font-heading text-2xl font-extrabold text-ink tabular-nums">
                 {monthlyCost}
               </span>
-              <span className="text-xs text-ink-soft">/ month</span>
+              <span className="text-xs text-ink-soft">{p.perMonth}</span>
             </div>
           </div>
           <p className="text-xs text-ink-soft leading-snug">
-            {targetPlan.tagline}
+            {localizedTarget.tagline}
           </p>
           <ul className="text-xs text-ink-soft space-y-1.5 pt-1.5 border-t border-line">
-            {targetPlan.features.slice(0, 3).map((f, idx) => (
+            {localizedTarget.features.slice(0, 3).map((f, idx) => (
               <li key={idx} className="flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 text-success shrink-0" />
-                <span className="text-ink">{f.text}</span>
+                <span className="text-ink">{f}</span>
               </li>
             ))}
           </ul>
@@ -124,7 +137,7 @@ export function SubscriptionGateDialog({
               }}
               className="w-full min-h-[48px] py-3 px-4 rounded-xl font-bold text-base bg-accent hover:bg-accent-hover active:bg-accent-pressed text-on-accent shadow-md transition flex items-center justify-center gap-2 focus-visible:outline-focus cursor-pointer"
             >
-              <span>View Plans & Subscribe In-App</span>
+              <span>{p.gateSubscribeInApp}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (
@@ -133,7 +146,7 @@ export function SubscriptionGateDialog({
               onClick={() => onOpenChange(false)}
               className="w-full min-h-[48px] py-3 px-4 rounded-xl font-bold text-base bg-accent hover:bg-accent-hover active:bg-accent-pressed text-on-accent shadow-md transition flex items-center justify-center gap-2 focus-visible:outline-focus"
             >
-              <span>View All Plans & Subscribe</span>
+              <span>{p.gateViewAllPlans}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           )}

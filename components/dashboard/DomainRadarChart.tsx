@@ -10,10 +10,11 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-import { Brain, Sparkles, TrendingUp, TrendingDown, Target, Info } from "lucide-react";
+import { Brain, Sparkles, Target } from "lucide-react";
 import type { CognitiveAnalysisOutput } from "@/lib/ml/cognitive-analysis";
 import type { PatientBaseline } from "@/lib/ml/features";
 import { calculateDomainScores } from "@/lib/services/gameAnalyticsService";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   analysis?: CognitiveAnalysisOutput | null;
@@ -36,20 +37,20 @@ export function DomainRadarChart({
   analysis,
   baseline,
   sessions = [],
-  patientName = "Patient",
-  language = "en",
-  t = {},
 }: Props) {
+  const { dict } = useTranslation();
+  const r = dict.dashboard.radar;
+  const dm = r.domains;
   const radarData: RadarPoint[] = useMemo(() => {
     // 7 standard clinical cognitive domains
     const domainKeys = [
-      { key: "memory", label: t.domainMemory || "Memory", baselineKey: "memory_baseline" },
-      { key: "attention", label: t.domainAttention || "Attention", baselineKey: "attention_baseline" },
-      { key: "reaction", label: t.domainReaction || "Reaction", baselineKey: "reaction_baseline" },
-      { key: "accuracy", label: t.domainAccuracy || "Accuracy", baselineKey: "accuracy_baseline" },
-      { key: "language", label: t.domainLanguage || "Language", baselineKey: "language_baseline" },
-      { key: "visuospatial", label: t.domainVisuospatial || "Visuospatial", baselineKey: "visuospatial_baseline" },
-      { key: "executive", label: t.domainExecutive || "Executive", baselineKey: "executive_baseline" },
+      { key: "memory", label: dm.memory, baselineKey: "memory_baseline" },
+      { key: "attention", label: dm.attention, baselineKey: "attention_baseline" },
+      { key: "reaction", label: dm.reaction, baselineKey: "reaction_baseline" },
+      { key: "accuracy", label: dm.accuracy, baselineKey: "accuracy_baseline" },
+      { key: "language", label: dm.language, baselineKey: "language_baseline" },
+      { key: "visuospatial", label: dm.visuospatial, baselineKey: "visuospatial_baseline" },
+      { key: "executive", label: dm.executive, baselineKey: "executive_baseline" },
     ];
 
     // Compute recent average per domain from sessions (last 30 days)
@@ -150,7 +151,7 @@ export function DomainRadarChart({
         fullMark: 100,
       };
     });
-  }, [analysis, baseline, sessions, t]);
+  }, [analysis, baseline, sessions, dm.accuracy, dm.attention, dm.executive, dm.language, dm.memory, dm.reaction, dm.visuospatial]);
 
   // Identify highest and lowest cognitive domains
   const { strongest, weakest } = useMemo(() => {
@@ -171,14 +172,13 @@ export function DomainRadarChart({
         <div>
           <div className="flex items-center gap-2 text-cobalt-700 dark:text-blue-400 text-xs font-bold tracking-wider uppercase">
             <Brain className="w-4 h-4 text-blue-600" />
-            <span>{t.cognitiveDomainAnalysis || "7-Domain Cognitive Profile"}</span>
+            <span>{r.eyebrow}</span>
           </div>
           <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1">
-            {t.domainRadarTitle || "Cognitive Domain Spider Chart"}
+            {r.title}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {t.domainRadarSubtitle ||
-              "Current multi-domain cognitive performance plotted against established personal baseline"}
+            {r.subtitle}
           </p>
         </div>
 
@@ -186,11 +186,11 @@ export function DomainRadarChart({
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
             <span className="w-3 h-3 rounded-full bg-teal-500 inline-block shadow-sm" />
-            <span>{t.currentPerformance || "Current (30-Day)"}</span>
+            <span>{r.currentLegend}</span>
           </div>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
             <span className="w-3 h-3 rounded-full border-2 border-dashed border-blue-500 inline-block" />
-            <span>{hasEstablishedBaseline ? (t.personalBaseline || "Baseline") : (t.standardBenchmark || "Normative Target")}</span>
+            <span>{hasEstablishedBaseline ? dict.dashboard.cogAnalysis.baselineTitle : r.targetLegend}</span>
           </div>
         </div>
       </div>
@@ -211,7 +211,7 @@ export function DomainRadarChart({
               tickCount={6}
             />
             <Radar
-              name={hasEstablishedBaseline ? "Established Baseline" : "Normative Target"}
+              name={hasEstablishedBaseline ? dict.dashboard.cogAnalysis.baselineTitle : r.targetLegend}
               dataKey="baseline"
               stroke="#3b82f6"
               strokeWidth={2}
@@ -220,7 +220,7 @@ export function DomainRadarChart({
               fillOpacity={0.1}
             />
             <Radar
-              name="Current Performance"
+              name={r.currentLegend}
               dataKey="current"
               stroke="#0d9488"
               strokeWidth={2.5}
@@ -236,21 +236,21 @@ export function DomainRadarChart({
                     <div className="bg-slate-900 text-white px-3 py-2 rounded-xl text-xs shadow-lg space-y-1 border border-slate-700">
                       <div className="font-bold text-teal-300">{data.domain}</div>
                       <div className="flex justify-between gap-4 text-slate-300">
-                        <span>Current score:</span>
+                        <span>{r.currentScorePrefix}:</span>
                         <b className="text-white">{data.current}/100</b>
                       </div>
                       <div className="flex justify-between gap-4 text-slate-300">
-                        <span>{hasEstablishedBaseline ? "Baseline:" : "Target:"}</span>
+                        <span>{hasEstablishedBaseline ? dict.dashboard.cogAnalysis.baselineTitle : r.targetLegend}:</span>
                         <b className="text-slate-300">{data.baseline}/100</b>
                       </div>
                       <div className="pt-1 border-t border-slate-700 flex justify-between gap-4">
-                        <span>Variance:</span>
+                        <span>{r.variancePrefix}:</span>
                         <span
                           className={`font-semibold ${
                             delta >= 0 ? "text-emerald-400" : "text-rose-400"
                           }`}
                         >
-                          {delta >= 0 ? `+${delta}` : delta} pts
+                          {delta >= 0 ? `+${delta}` : delta} {dict.common.pts}
                         </span>
                       </div>
                     </div>
@@ -272,13 +272,13 @@ export function DomainRadarChart({
             </div>
             <div>
               <div className="text-[11px] font-bold text-teal-800 dark:text-teal-300 uppercase tracking-wide">
-                {t.leadingDomain || "Strongest Domain"}
+                {r.strongestDomain}
               </div>
               <div className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
                 {strongest.domain}: {strongest.current}/100
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                {t.strengthNotice || "Performance in this domain remains stable and well above reference thresholds."}
+                {r.strongestDesc}
               </p>
             </div>
           </div>
@@ -291,13 +291,13 @@ export function DomainRadarChart({
             </div>
             <div>
               <div className="text-[11px] font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wide">
-                {t.focusArea || "Recommended Focus Area"}
+                {r.focusDomain}
               </div>
               <div className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
                 {weakest.domain}: {weakest.current}/100
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                {t.focusNotice || "Adaptive training recommendations are automatically tailored to bolster this domain."}
+                {r.focusDesc}
               </p>
             </div>
           </div>

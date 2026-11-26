@@ -2,8 +2,9 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
-import { Mic, MicOff, Send, AlertCircle, Loader2 } from "lucide-react";
+import { Mic, MicOff, Send, AlertCircle } from "lucide-react";
 import { createSpeechRecognizer } from "../../voice";
+import { useTranslation, LOCALE_BY_LANGUAGE } from "@/lib/i18n";
 
 type Props = {
   level: number;
@@ -13,38 +14,24 @@ type Props = {
   t: Record<string, string>;
 };
 
-const SCENES = [
-  {
-    name: "Morning in the Park",
-    emojiScene: "🌳 🚶‍♂️ 🐕 🌺 🪑 ☀️ 🐦",
-    prompt: "Describe what you notice in this peaceful morning park scene:",
-    concepts: ["tree", "dog", "walk", "person", "man", "flower", "bench", "chair", "sun", "bird", "morning", "green", "park"],
-  },
-  {
-    name: "Busy Village Market",
-    emojiScene: "🍎 🍌 🛒 👩‍🌾 🧺 🥕 🫖 ☀️",
-    prompt: "Describe what you notice in this vibrant market scene:",
-    concepts: ["apple", "fruit", "banana", "basket", "vegetable", "carrot", "woman", "farmer", "cart", "market", "tea", "pot"],
-  },
-  {
-    name: "Cozy Living Room",
-    emojiScene: "🛋️ 🐱 📖 ☕ 🪴 📻 🕯️",
-    prompt: "Describe what you notice in this relaxing cozy room scene:",
-    concepts: ["sofa", "couch", "cat", "book", "reading", "tea", "coffee", "cup", "plant", "radio", "music", "candle", "room"],
-  },
-  {
-    name: "Golden Seaside Beach",
-    emojiScene: "🏖️ 🌊 ⛵ 🦀 🐚 🌴 ☀️",
-    prompt: "Describe what you notice along this calm seaside beach:",
-    concepts: ["beach", "sea", "ocean", "water", "wave", "waves", "boat", "sail", "crab", "shell", "palm", "tree", "sun", "sand"],
-  },
+const SCENE_EMOJIS = [
+  "🌳 🚶‍♂️ 🐕 🌺 🪑 ☀️ 🐦",
+  "🍎 🍌 🛒 👩‍🌾 🧺 🥕 🫖 ☀️",
+  "🛋️ 🐱 📖 ☕ 🪴 📻 🕯️",
+  "🏖️ 🌊 ⛵ 🦀 🐚 🌴 ☀️",
 ];
 
 type VoiceState = "idle" | "listening" | "processing" | "error";
 
-export function DescribeTheSceneGame({ level, close, save, language, t }: Props) {
-  // Anchor the scene into stable React state so it never resets across renders or mic events
-  const [scene] = useState(() => SCENES[(Math.max(1, level) - 1) % SCENES.length] || SCENES[0]);
+export function DescribeTheSceneGame({ level, close, save }: Props) {
+  const { lang, dict } = useTranslation();
+  const ds = dict.games.describeScene;
+  const sh = dict.games.shared;
+  const [sceneIdx] = useState(() => (Math.max(1, level) - 1) % SCENE_EMOJIS.length);
+  const scene = {
+    ...(ds.scenes[sceneIdx] || ds.scenes[0]),
+    emojiScene: SCENE_EMOJIS[sceneIdx] || SCENE_EMOJIS[0],
+  };
   const [description, setDescription] = useState("");
   const [interimText, setInterimText] = useState("");
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
@@ -91,7 +78,7 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
     textBeforeListenRef.current = description;
 
     try {
-      const locale = language === "hi" ? "hi-IN" : "en-IN";
+      const locale = LOCALE_BY_LANGUAGE[lang] || "en-IN";
       const recognizer = await createSpeechRecognizer("browser", locale);
 
       recognizer.onTranscript((result: { text: string; final?: boolean }) => {
@@ -111,9 +98,7 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
 
       recognizer.onError((err: { message?: string }) => {
         setVoiceState("error");
-        setVoiceError(
-          err?.message || "Microphone access unavailable. You can type your description below."
-        );
+        setVoiceError(err?.message || sh.micPaused);
         setInterimText("");
       });
 
@@ -122,16 +107,14 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
       setVoiceState("listening");
     } catch (err: any) {
       setVoiceState("error");
-      setVoiceError(
-        err?.message || "Could not start microphone. Please type your thoughts directly."
-      );
+      setVoiceError(err?.message || sh.micUnavailable);
       setInterimText("");
     }
   };
 
   const words = description.trim().split(/\s+/).filter(Boolean);
   const matchedConcepts = scene.concepts.filter((c) =>
-    description.toLowerCase().includes(c)
+    description.toLowerCase().includes(c.toLowerCase())
   );
 
   const duration = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
@@ -142,12 +125,12 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
       <DialogContent className="game-dialog advanced-game max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <span>🏞️</span> Describe The Scene
+            <span>🏞️</span> {ds.title}
           </DialogTitle>
           <DialogDescription>
             {phase === "result"
-              ? "Scene description complete"
-              : `${scene.name} · Level ${level}`}
+              ? ds.doneDesc
+              : `${scene.name} · ${sh.levelPrefix} ${level}`}
           </DialogDescription>
         </DialogHeader>
 
@@ -172,7 +155,7 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
               <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl flex items-center justify-between text-xs font-semibold animate-pulse">
                 <span className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
-                  Listening to your voice... Speak freely
+                  {ds.listeningVoice}
                 </span>
                 {interimText && <span className="italic text-slate-500 truncate max-w-[180px]">&ldquo;{interimText}&rdquo;</span>}
               </div>
@@ -194,7 +177,7 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
                   setInterimText("");
                 }}
                 rows={4}
-                placeholder="Say or type your observations (e.g., I see green trees, a person walking with a friendly dog...)"
+                placeholder={ds.textareaPlaceholder}
                 className="w-full p-3.5 border border-slate-200 rounded-2xl text-sm outline-none focus:border-teal-500 shadow-xs resize-none"
               />
 
@@ -209,11 +192,11 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
                   }`}
                 >
                   {voiceState === "listening" ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                  {voiceState === "listening" ? "Stop Listening" : "Speak Description"}
+                  {voiceState === "listening" ? sh.stopListening : ds.speakDescBtn}
                 </button>
 
                 <span className="text-xs text-slate-500 font-medium">
-                  {words.length} words · {matchedConcepts.length} key items
+                  {words.length} {ds.wordsUnit} · {matchedConcepts.length} {ds.keyItemsUnit}
                 </span>
               </div>
             </div>
@@ -227,7 +210,7 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
               disabled={words.length < 2}
               className="w-full py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow disabled:opacity-40 transition flex items-center justify-center gap-2 active:scale-95"
             >
-              <Send className="w-4 h-4" /> Complete Observation
+              <Send className="w-4 h-4" /> {ds.completeBtn}
             </button>
           </div>
         ) : (
@@ -235,10 +218,10 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
             <div className="w-16 h-16 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center mx-auto text-3xl">
               🏞️
             </div>
-            <h3 className="text-xl font-bold text-slate-800">Scene Description Complete</h3>
+            <h3 className="text-xl font-bold text-slate-800">{ds.completeTitle}</h3>
             <div className="text-4xl font-extrabold text-teal-600">{score}/100</div>
             <p className="text-sm text-slate-600 max-w-sm mx-auto">
-              {words.length} words expressed · {matchedConcepts.length} concepts observed · Verbal organization & language flow
+              {words.length} {ds.wordsExpressed} · {matchedConcepts.length} {ds.conceptsObserved}
             </p>
             <button
               type="button"
@@ -251,7 +234,7 @@ export function DescribeTheSceneGame({ level, close, save, language, t }: Props)
               }
               className="w-full py-3.5 rounded-xl bg-teal-600 text-white font-semibold hover:bg-teal-700 shadow-md transition active:scale-95"
             >
-              Save & Continue
+              {sh.saveContinue}
             </button>
           </div>
         )}

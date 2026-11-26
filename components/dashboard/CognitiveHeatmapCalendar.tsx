@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Calendar, Flame, Trophy, Activity, CheckCircle2 } from "lucide-react";
+import { Calendar, Flame, Trophy, Activity } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export type SessionItem = {
   id: number;
@@ -38,11 +39,10 @@ function formatIsoDate(d: Date): string {
 
 export function CognitiveHeatmapCalendar({
   sessions = [],
-  patientName = "Patient",
-  language = "en",
-  t = {},
   weeksToShow = 26,
 }: Props) {
+  const { dict, locale, formatDate } = useTranslation();
+  const h = dict.dashboard.heatmap;
   const [hoveredDay, setHoveredDay] = useState<DayData | null>(null);
 
   // Group sessions by calendar day
@@ -180,7 +180,14 @@ export function CognitiveHeatmapCalendar({
     }
   };
 
-  const dayLabels = ["S", "M", "T", "W", "T", "F", "S"];
+  const dayLabels = useMemo(() => {
+    const baseSunday = new Date(2024, 0, 7); // Sunday
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(baseSunday);
+      d.setDate(baseSunday.getDate() + i);
+      return d.toLocaleDateString(locale, { weekday: "narrow" });
+    });
+  }, [locale]);
 
   // Month labels across top
   const monthHeaders = useMemo(() => {
@@ -192,7 +199,7 @@ export function CognitiveHeatmapCalendar({
         const m = firstDayOfWeek.getMonth();
         if (m !== lastMonth) {
           headers.push({
-            month: firstDayOfWeek.toLocaleDateString(language || "en", { month: "short" }),
+            month: firstDayOfWeek.toLocaleDateString(locale, { month: "short" }),
             index: wIdx,
           });
           lastMonth = m;
@@ -200,7 +207,7 @@ export function CognitiveHeatmapCalendar({
       }
     });
     return headers;
-  }, [calendarWeeks, language]);
+  }, [calendarWeeks, locale]);
 
   return (
     <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-6">
@@ -209,13 +216,13 @@ export function CognitiveHeatmapCalendar({
         <div>
           <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 text-xs font-bold tracking-wider uppercase">
             <Calendar className="w-4 h-4" />
-            <span>{t.cognitiveHeatmapTitle || "Cognitive Activity Calendar"}</span>
+            <span>{h.eyebrow}</span>
           </div>
           <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1">
-            {t.dailyTrainingPattern || "Daily Training Consistency"}
+            {h.title}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {t.heatmapSubtitle || "Longitudinal training cadence and session intensity over the past 6 months"}
+            {h.subtitle}
           </p>
         </div>
 
@@ -224,23 +231,23 @@ export function CognitiveHeatmapCalendar({
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300">
             <Flame className="w-4 h-4 text-amber-600 fill-amber-500" />
             <div className="text-left">
-              <div className="text-[10px] uppercase font-semibold leading-none">{t.streak || "Streak"}</div>
-              <div className="text-sm font-black">{stats.streak} {t.days || "days"}</div>
+              <div className="text-[10px] uppercase font-semibold leading-none">{h.totalSessions}</div>
+              <div className="text-sm font-black">{stats.streak}</div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300">
             <Activity className="w-4 h-4 text-teal-600" />
             <div className="text-left">
-              <div className="text-[10px] uppercase font-semibold leading-none">{t.activeDays || "Active"}</div>
-              <div className="text-sm font-black">{stats.totalActiveDays} {t.days || "days"}</div>
+              <div className="text-[10px] uppercase font-semibold leading-none">{h.activeDays}</div>
+              <div className="text-sm font-black">{stats.totalActiveDays}</div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200">
             <Trophy className="w-4 h-4 text-emerald-600" />
             <div className="text-left">
-              <div className="text-[10px] uppercase font-semibold leading-none">{t.bestScore || "Best Avg"}</div>
+              <div className="text-[10px] uppercase font-semibold leading-none">{h.bestAvg}</div>
               <div className="text-sm font-black">{stats.maxDailyScore || "—"}</div>
             </div>
           </div>
@@ -253,7 +260,7 @@ export function CognitiveHeatmapCalendar({
           {/* Month headers row */}
           <div className="flex text-[11px] font-semibold text-slate-400 dark:text-slate-500 mb-1 pl-6">
             {calendarWeeks.map((_, wIdx) => {
-              const header = monthHeaders.find((h) => h.index === wIdx);
+              const header = monthHeaders.find((mh) => mh.index === wIdx);
               return (
                 <div key={wIdx} className="w-3.5 mr-1 text-left flex-shrink-0">
                   {header ? <span>{header.month}</span> : null}
@@ -274,7 +281,7 @@ export function CognitiveHeatmapCalendar({
             <div className="flex gap-1">
               {calendarWeeks.map((week, wIdx) => (
                 <div key={wIdx} className="flex flex-col gap-1">
-                  {week.map((day, dIdx) => (
+                  {week.map((day) => (
                     <button
                       key={day.dateStr}
                       type="button"
@@ -285,7 +292,7 @@ export function CognitiveHeatmapCalendar({
                       className={`w-3.5 h-3.5 rounded-sm transition-all duration-150 focus:outline-none focus:ring-1 focus:ring-teal-500 ${getColorClass(
                         day.level
                       )}`}
-                      aria-label={`${day.dateStr}: ${day.count} sessions, average score ${day.avgScore}`}
+                      aria-label={`${day.dateStr}: ${day.count} ${h.sessionsUnit}, ${h.avgScorePrefix} ${day.avgScore}`}
                     />
                   ))}
                 </div>
@@ -302,7 +309,7 @@ export function CognitiveHeatmapCalendar({
           {hoveredDay && hoveredDay.level >= 0 ? (
             <div className="flex items-center gap-2 animate-in fade-in duration-150">
               <span className="font-semibold text-slate-800 dark:text-slate-200">
-                {new Date(hoveredDay.dateStr).toLocaleDateString(language || "en", {
+                {formatDate(hoveredDay.dateStr, {
                   weekday: "short",
                   month: "short",
                   day: "numeric",
@@ -310,23 +317,23 @@ export function CognitiveHeatmapCalendar({
               </span>
               {hoveredDay.count > 0 ? (
                 <span className="text-teal-700 dark:text-teal-400 font-medium">
-                  {hoveredDay.count} {hoveredDay.count === 1 ? "session" : "sessions"} · Avg score: <b>{hoveredDay.avgScore}/100</b>
+                  {hoveredDay.count} {h.sessionsUnit} · {h.avgScorePrefix}: <b>{hoveredDay.avgScore}/100</b>
                   {hoveredDay.activities.length > 0 && ` (${hoveredDay.activities.slice(0, 3).join(", ")})`}
                 </span>
               ) : (
-                <span className="text-slate-400">{t.noTrainingRecorded || "No training recorded"}</span>
+                <span className="text-slate-400">{h.noTraining}</span>
               )}
             </div>
           ) : (
             <span className="text-slate-400 text-[11px] italic">
-              {t.hoverDayHint || "Hover or tap on any day to see details and session breakdown"}
+              {h.hoverHint}
             </span>
           )}
         </div>
 
         {/* Legend */}
         <div className="flex items-center gap-2 self-end text-[11px]">
-          <span>{t.lowerScore || "Lower score"}</span>
+          <span>{h.lowerScore}</span>
           <div className="flex gap-1 items-center">
             <span className="w-3 h-3 rounded-sm bg-slate-100 dark:bg-slate-800 inline-block" title="0" />
             <span className="w-3 h-3 rounded-sm bg-teal-200 dark:bg-teal-900/60 inline-block" title="<50" />
@@ -334,7 +341,7 @@ export function CognitiveHeatmapCalendar({
             <span className="w-3 h-3 rounded-sm bg-teal-600 dark:bg-teal-500 inline-block" title="70-84" />
             <span className="w-3 h-3 rounded-sm bg-teal-800 dark:bg-teal-400 inline-block" title="85-100" />
           </div>
-          <span>{t.higherScore || "High score (85+)"}</span>
+          <span>{h.highScore}</span>
         </div>
       </div>
     </section>

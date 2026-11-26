@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { Mic, Activity, AlertCircle, CheckCircle, Sparkles, Volume2, Clock } from "lucide-react";
-import type { SpeechAnalysisResult } from "@/lib/services/speechAnalysisService";
+import { Mic, AlertCircle, CheckCircle, Volume2 } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   analyses?: Array<{
@@ -26,9 +26,9 @@ type Props = {
 export function SpeechInsightsCard({
   analyses = [],
   patientName = "Patient",
-  language = "en",
-  t = {},
 }: Props) {
+  const { dict, interpolate, formatDate } = useTranslation();
+  const sp = dict.dashboard.speech;
   const latest = analyses[0];
 
   if (!latest) {
@@ -38,10 +38,10 @@ export function SpeechInsightsCard({
           <Mic className="w-5 h-5" />
         </div>
         <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-          Acoustic & Speech Pattern Biomarkers
+          {sp.emptyTitle}
         </h4>
         <p className="text-xs text-slate-500 max-w-sm mx-auto">
-          Natural verbal interactions with the Neurovia Voice Assistant will automatically analyze speech tempo, hesitations, and linguistic diversity.
+          {sp.emptyDesc}
         </p>
       </div>
     );
@@ -59,24 +59,24 @@ export function SpeechInsightsCard({
         <div>
           <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 text-xs font-bold tracking-wider uppercase">
             <Mic className="w-4 h-4" />
-            <span>Voice & Speech Biomarkers</span>
+            <span>{sp.eyebrow}</span>
           </div>
           <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1">
-            Speech Fluency & Articulation Analysis
+            {sp.title}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Non-invasive linguistic monitoring captured during voice interactions with {patientName}.
+            {interpolate(sp.subtitleWithName, { name: patientName })}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {isFlagged ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-              <AlertCircle className="w-3.5 h-3.5" /> Word-Finding Pauses
+              <AlertCircle className="w-3.5 h-3.5" /> {sp.flaggedBadge}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-              <CheckCircle className="w-3.5 h-3.5" /> Fluent & Articulate
+              <CheckCircle className="w-3.5 h-3.5" /> {sp.fluentBadge}
             </span>
           )}
         </div>
@@ -85,34 +85,34 @@ export function SpeechInsightsCard({
       {/* Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tempo (Speed)</div>
-          <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">{wpm} WPM</div>
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{sp.tempoLabel}</div>
+          <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">{wpm} {sp.wpmUnit}</div>
           <div className="text-[11px] text-slate-500 mt-0.5">
-            {wpm >= 110 ? "Normal Pace" : "Slower Tempo"}
+            {wpm >= 110 ? sp.normalPace : sp.slowerTempo}
           </div>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hesitations</div>
-          <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">{hesitations} pauses</div>
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{sp.hesitationsLabel}</div>
+          <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">{hesitations} {sp.pausesUnit}</div>
           <div className="text-[11px] text-slate-500 mt-0.5">
-            {hesitations === 0 ? "Zero Stutter" : `${hesitations} vocal gaps`}
+            {hesitations === 0 ? sp.zeroStutter : `${hesitations} ${sp.vocalGapsSuffix}`}
           </div>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Lexical Diversity</div>
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{sp.diversityLabel}</div>
           <div className="text-lg font-black text-teal-600 dark:text-teal-400 mt-0.5">{ttr}%</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Unique vocabulary</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{sp.uniqueVocabDesc}</div>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Recorded Audio</div>
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{sp.recordedAudioLabel}</div>
           <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
             {Math.round(latest.duration_ms / 1000)}s
           </div>
           <div className="text-[11px] text-slate-500 mt-0.5">
-            {new Date(latest.created_at).toLocaleDateString()}
+            {formatDate(latest.created_at)}
           </div>
         </div>
       </div>
@@ -120,7 +120,7 @@ export function SpeechInsightsCard({
       {/* Transcript Sample */}
       <div className="p-4 rounded-2xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200/70 dark:border-teal-900/50 space-y-1">
         <div className="text-[11px] font-bold text-teal-800 dark:text-teal-300 flex items-center gap-1.5 uppercase tracking-wide">
-          <Volume2 className="w-3.5 h-3.5" /> Spoken Transcript Sample
+          <Volume2 className="w-3.5 h-3.5" /> {sp.transcriptTitle}
         </div>
         <p className="text-xs text-slate-700 dark:text-slate-300 italic">
           &ldquo;{latest.transcript.slice(0, 180)}{latest.transcript.length > 180 ? "…" : ""}&rdquo;

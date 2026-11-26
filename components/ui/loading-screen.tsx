@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Brain, ShieldCheck } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 interface LoadingScreenProps {
   message?: string;
@@ -10,10 +11,14 @@ interface LoadingScreenProps {
 }
 
 export function LoadingScreen({
-  message = "Opening your private care space",
-  submessage = "Preparing your secure memories and daily schedule…",
+  message,
+  submessage,
   onComplete,
 }: LoadingScreenProps) {
+  const { dict, interpolate } = useTranslation();
+  const l = dict.loading;
+  const resolvedMessage = message || l.openingSpace;
+  const resolvedSubmessage = submessage || l.preparingData;
   const [progress, setProgress] = useState(20);
 
   useEffect(() => {
@@ -43,38 +48,34 @@ export function LoadingScreen({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 neurovia-ambient-bg"
       role="status"
       aria-live="polite"
-      aria-label={`${message}, ${progress}% loaded`}
+      aria-label={interpolate(l.ariaProgress, { message: resolvedMessage, progress })}
     >
-      {/* Ambient background glows */}
       <div
         aria-hidden="true"
         className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[350px] bg-sky/15 blur-3xl rounded-full pointer-events-none"
       />
 
       <div className="relative card-floating max-w-md w-full p-8 sm:p-10 text-center space-y-6 bg-cloudy-white shadow-2xl border border-line">
-        {/* Animated Brand Icon */}
         <div className="mx-auto w-16 h-16 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky shadow-inner">
           <Brain className="w-8 h-8 animate-pulse text-sky" />
         </div>
 
-        {/* Headings */}
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-100 text-xs font-bold text-sky-deep uppercase tracking-wider">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Private & Encrypted</span>
+            <span>{l.privateEncrypted}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-serif font-bold text-deep-navy tracking-tight">
-            {message}
+            {resolvedMessage}
           </h2>
           <p className="text-sm text-ink-soft leading-relaxed max-w-xs mx-auto">
-            {submessage}
+            {resolvedSubmessage}
           </p>
         </div>
 
-        {/* Progress bar with percentage */}
         <div className="space-y-2.5 pt-2">
           <div className="flex justify-between items-center text-xs font-bold">
-            <span className="text-ink-soft">Loading workspace</span>
+            <span className="text-ink-soft">{l.loadingWorkspace}</span>
             <span className="text-deep-navy font-mono">{progress}%</span>
           </div>
           <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-line">
@@ -85,9 +86,8 @@ export function LoadingScreen({
           </div>
         </div>
 
-        {/* Subtle trust badge */}
         <p className="text-xs text-ink-soft/70 pt-2">
-          Neurovia Cognitive Care • HIPAA & ABHA privacy standards
+          {l.trustFooter}
         </p>
       </div>
     </div>

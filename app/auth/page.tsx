@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { clearLocalUserData } from "@/lib/storage";
-import { useCurrentLanguage, authTranslations } from "@/lib/i18n";
+import { useTranslation, Language } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/marketing/language-switcher";
 import { Turnstile } from "@/components/turnstile";
 
@@ -32,8 +32,8 @@ function getSafeRedirectPath(raw: string | null): string | null {
 }
 
 export default function AuthPage() {
-  const currentLang = useCurrentLanguage();
-  const tAuth = authTranslations[currentLang] || authTranslations.en;
+  const { lang: currentLang, dict, interpolate, translateError, setLanguage } = useTranslation();
+  const tAuth = dict.auth;
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -118,19 +118,19 @@ export default function AuthPage() {
     if (errorDesc) {
       const decoded = decodeURIComponent(errorDesc.replace(/\+/g, " "));
       if (decoded.toLowerCase().includes("user profile")) {
-        setError("Could not retrieve your profile from this provider. If your account was originally registered with Google, please click 'Continue with Google'.");
+        setError(tAuth.errUserProfileProvider);
       } else {
-        setError(decoded);
+        setError(translateError(decoded));
       }
     } else if (errorParam === "confirmation") {
-      setError("Confirmation failed or link expired. Request a fresh recovery code.");
+      setError(tAuth.errConfirmationFailed);
     } else if (errorParam) {
-      setError(decodeURIComponent(errorParam.replace(/\+/g, " ")));
+      setError(translateError(decodeURIComponent(errorParam.replace(/\+/g, " "))));
     }
 
     if (recovery) {
       setMode("new-password");
-      setMessage("Verification successful. Please enter your new password below.");
+      setMessage(tAuth.msgRecoveryVerified);
     }
 
     let active = true;
@@ -151,7 +151,7 @@ export default function AuthPage() {
         if (!active) return;
         if (event === "PASSWORD_RECOVERY") {
           setMode("new-password");
-          setMessage("Choose a new password for your account.");
+          setMessage(tAuth.msgChooseNewPassword);
         }
       });
 
@@ -161,9 +161,10 @@ export default function AuthPage() {
       };
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Authentication is not configured"
+        err instanceof Error ? translateError(err.message) : tAuth.errNotConfigured
       );
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleGoogleSignIn = async () => {
@@ -193,7 +194,7 @@ export default function AuthPage() {
       busyRef.current = false;
       setBusy(false);
       setError(
-        err instanceof Error ? err.message : "Failed to initiate Google sign in."
+        err instanceof Error ? translateError(err.message) : tAuth.errGoogleInit
       );
     }
   };
@@ -221,7 +222,7 @@ export default function AuthPage() {
       busyRef.current = false;
       setBusy(false);
       setError(
-        err instanceof Error ? err.message : "Failed to initiate Facebook sign in."
+        err instanceof Error ? translateError(err.message) : tAuth.errFacebookInit
       );
     }
   };
@@ -245,13 +246,13 @@ export default function AuthPage() {
       // 1. LOGIN
       if (mode === "login") {
         if (!submittedEmail) {
-          throw new Error("Please enter your email address.");
+          throw new Error(tAuth.errEnterEmail);
         }
         if (!submittedPassword) {
-          throw new Error("Please enter your password.");
+          throw new Error(tAuth.errEnterPassword);
         }
 
-        setMessage("Signing you in…");
+        setMessage(tAuth.msgSigningIn);
 
         // Route through rate-limited login endpoint with exponential backoff protection
         try {
@@ -271,23 +272,24 @@ export default function AuthPage() {
             const retrySec = Number(data.retryAfter || 15);
             setBackoffSeconds(retrySec);
             throw new Error(
-              data.error ||
-                `Too many failed login attempts. Exponential backoff active. Please wait ${retrySec} seconds before trying again.`
+              data.error
+                ? translateError(data.error)
+                : interpolate(tAuth.backoffNotice, { seconds: retrySec })
             );
           }
 
           if (!res.ok) {
-            throw new Error(data.error || "Invalid email or password. Please check your credentials and try again.");
+            throw new Error(data.error ? translateError(data.error) : tAuth.errInvalidCredentials);
           }
 
           if (data.session) {
             await supabase.auth.setSession(data.session);
-            setMessage(redirectPath ? "Signed in! Returning you to complete your step…" : "Signed in! Opening your care space…");
+            setMessage(redirectPath ? tAuth.msgSignedInRedirect : tAuth.msgSignedInDashboard);
             window.location.href = getPostAuthDestination(portal);
             return;
           }
         } catch (fetchErr) {
-          if (fetchErr instanceof Error && (fetchErr.message.includes("Exponential backoff") || fetchErr.message.includes("Invalid email or password") || fetchErr.message.includes("confirm your email"))) {
+          if (fetchErr instanceof Error && (fetchErr.message.includes("Exponential backoff") || fetchErr.message.includes("Invalid email or password") || fetchErr.message.includes("confirm your email") || fetchErr.message === tAuth.errInvalidCredentials || fetchErr.message === tAuth.errConfirmEmailInbox)) {
             throw fetchErr;
           }
           // Direct fallback if fetch is blocked in isolated test runner
@@ -303,16 +305,16 @@ export default function AuthPage() {
               errLower.includes("invalid_grant") ||
               errLower.includes("wrong password")
             ) {
-              throw new Error("Invalid email or password. Please check your credentials and try again.");
+              throw new Error(tAuth.errInvalidCredentials);
             }
             if (errLower.includes("email not confirmed")) {
-              throw new Error("Please confirm your email address. Check your inbox for the confirmation link.");
+              throw new Error(tAuth.errConfirmEmailInbox);
             }
             throw loginErr;
           }
 
           if (loginData?.session) {
-            setMessage(redirectPath ? "Signed in! Returning you to complete your step…" : "Signed in! Opening your care space…");
+            setMessage(redirectPath ? tAuth.msgSignedInRedirect : tAuth.msgSignedInDashboard);
             window.location.href = getPostAuthDestination(portal);
             return;
           }
@@ -321,20 +323,18 @@ export default function AuthPage() {
 
       // 2. SIGNUP
       if (mode === "signup") {
-        if (!submittedEmail) throw new Error("Please enter an email address.");
-        if (submittedPassword.length < 8) throw new Error("Password must be at least 8 characters long.");
+        if (!submittedEmail) throw new Error(tAuth.errEnterEmail);
+        if (submittedPassword.length < 8) throw new Error(tAuth.errPasswordMin8);
 
         // Age Verification & DPDP / COPPA Compliance (Task H15)
         if (ageCategory === "minor_unassisted") {
-          throw new Error(
-            "Under the DPDP Act (India) and COPPA, individuals under 18 cannot register independently. An adult parent or legal guardian must register and provide verifiable consent on behalf of the minor."
-          );
+          throw new Error(tAuth.errMinorRestriction);
         }
         if (ageCategory === "guardian_assisted" && (!guardianName.trim() || guardianName.trim().length < 2)) {
-          throw new Error("Please enter the full legal name of the parent or guardian providing consent.");
+          throw new Error(tAuth.errGuardianNameRequired);
         }
         if (!consentConfirmed) {
-          throw new Error("Please confirm your age eligibility and consent to privacy policies to create an account.");
+          throw new Error(tAuth.errConsentRequired);
         }
 
         try {
@@ -362,13 +362,14 @@ export default function AuthPage() {
             const retrySec = Number(data.retryAfter || 15);
             setBackoffSeconds(retrySec);
             throw new Error(
-              data.error ||
-                `Too many registration attempts. Exponential backoff active. Please wait ${retrySec} seconds before retrying.`
+              data.error
+                ? translateError(data.error)
+                : interpolate(tAuth.backoffNotice, { seconds: retrySec })
             );
           }
 
           if (!res.ok) {
-            throw new Error(data.error || "Could not complete registration.");
+            throw new Error(data.error ? translateError(data.error) : tAuth.errSignupFailed);
           }
 
           if (data.session) {
@@ -376,7 +377,7 @@ export default function AuthPage() {
             window.location.href = getPostAuthDestination(portal);
             return;
           } else {
-            setMessage("Check your email to confirm your Neurovia account.");
+            setMessage(tAuth.msgCheckEmailConfirm);
           }
         } catch (fetchErr) {
           if (fetchErr instanceof Error && fetchErr.message.includes("Exponential backoff")) {
@@ -397,14 +398,14 @@ export default function AuthPage() {
             window.location.href = getPostAuthDestination(portal);
             return;
           } else {
-            setMessage("Check your email to confirm your Neurovia account.");
+            setMessage(tAuth.msgCheckEmailConfirm);
           }
         }
       }
 
       // 3. FORGOT PASSWORD (Send 6-digit recovery code & link)
       if (mode === "forgot") {
-        if (!submittedEmail) throw new Error("Please enter your email address.");
+        if (!submittedEmail) throw new Error(tAuth.errEnterEmail);
 
         try {
           const res = await fetch("/api/auth/reset-password", {
@@ -422,20 +423,19 @@ export default function AuthPage() {
             const retrySec = Number(data.retryAfter || 15);
             setBackoffSeconds(retrySec);
             throw new Error(
-              data.error ||
-                `Too many password reset attempts. Please wait ${retrySec} seconds before retrying.`
+              data.error
+                ? translateError(data.error)
+                : interpolate(tAuth.backoffNotice, { seconds: retrySec })
             );
           }
 
           if (!res.ok) {
-            throw new Error(data.error || "Could not send recovery instructions.");
+            throw new Error(data.error ? translateError(data.error) : tAuth.errRecoverySendFailed);
           }
 
           setEmail(submittedEmail);
           switchMode("verify");
-          setMessage(
-            `If an account exists with ${submittedEmail}, a recovery code has been sent. Check your inbox (or spam) and enter the code below.`
-          );
+          setMessage(`${tAuth.confirmationSent} (${submittedEmail})`);
         } catch (fetchErr) {
           if (fetchErr instanceof Error && fetchErr.message.includes("Too many")) {
             throw fetchErr;
@@ -452,17 +452,15 @@ export default function AuthPage() {
 
           setEmail(submittedEmail);
           switchMode("verify");
-          setMessage(
-            `If an account exists with ${submittedEmail}, a recovery code has been sent. Check your inbox (or spam) and enter the code below.`
-          );
+          setMessage(`${tAuth.confirmationSent} (${submittedEmail})`);
         }
       }
 
       // 4. VERIFY RECOVERY CODE (Supports 6 to 8 digits)
       if (mode === "verify") {
-        if (!submittedEmail) throw new Error("Please enter your email address.");
+        if (!submittedEmail) throw new Error(tAuth.errEnterEmail);
         if (!submittedOtp || submittedOtp.length < 6 || submittedOtp.length > 8) {
-          throw new Error("Please enter the complete recovery code from your email (6 to 8 digits).");
+          throw new Error(tAuth.errEnterRecoveryCode);
         }
 
         // Verify OTP with type: 'recovery'
@@ -486,18 +484,16 @@ export default function AuthPage() {
         // Code verified! Move to create new password
         switchMode("new-password");
         setOtp("");
-        setMessage(
-          "Code verified successfully! Please enter your new password below."
-        );
+        setMessage(tAuth.msgCodeVerified);
       }
 
       // 5. SET NEW PASSWORD & LOGOUT TO DESIRED DEVICE
       if (mode === "new-password") {
         if (submittedPassword.length < 8) {
-          throw new Error("Password must be at least 8 characters long.");
+          throw new Error(tAuth.errPasswordMin8);
         }
         if (submittedConfirm && submittedPassword !== submittedConfirm) {
-          throw new Error("Passwords do not match. Please re-enter.");
+          throw new Error(tAuth.errPasswordsMismatch);
         }
 
         const { error: updateErr } = await supabase.auth.updateUser({
@@ -513,13 +509,11 @@ export default function AuthPage() {
         switchMode("login");
         setPassword("");
         setConfirmPassword("");
-        setMessage(
-          "Password updated successfully! You can now sign in with your new password on any device."
-        );
+        setMessage(tAuth.msgPasswordUpdated);
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "We could not complete that request."
+        err instanceof Error ? translateError(err.message) : tAuth.errGenericRequest
       );
     } finally {
       busyRef.current = false;
@@ -531,8 +525,8 @@ export default function AuthPage() {
     login: tAuth.welcomeBack,
     signup: tAuth.createAccountTitle,
     forgot: tAuth.forgotPassword,
-    verify: "Enter recovery code",
-    "new-password": "Choose a new password",
+    verify: tAuth.verifyEmailTitle,
+    "new-password": tAuth.newPasswordTitle,
   };
 
   return (
@@ -542,17 +536,17 @@ export default function AuthPage() {
           <span>
             <Brain />
           </span>
-          <b>Neurovia</b>
+          <b>{dict.common.appName}</b>
         </Link>
         <div>
           <span className="privacy-pill">
             <ShieldCheck /> {tAuth.privateByDesign}
           </span>
-          <h1>{tAuth.careHeroTitle}</h1>
-          <p>{tAuth.careHeroSubtitle}</p>
+          <h1>{portal === "doctor" ? tAuth.doctorHeroTitle : tAuth.careHeroTitle}</h1>
+          <p>{portal === "doctor" ? tAuth.doctorHeroSubtitle : tAuth.careHeroSubtitle}</p>
         </div>
         <small>
-          Supportive information only — not a substitute for medical care.
+          {dict.common.supportiveDisclaimer}
         </small>
       </section>
 
@@ -562,13 +556,13 @@ export default function AuthPage() {
             <Link href="/" className="back-link" style={{ marginBottom: 0 }}>
               <ArrowLeft /> {tAuth.backToHome}
             </Link>
-            <LanguageSwitcher showIcon={true} />
+            <LanguageSwitcher showIcon={true} onLanguageChange={(l: Language) => setLanguage(l)} />
           </div>
 
           <div
             className="portal-switch"
             role="tablist"
-            aria-label="Choose sign-in portal"
+            aria-label={tAuth.choosePortalAria}
           >
             <button
               type="button"
@@ -602,23 +596,23 @@ export default function AuthPage() {
             </span>
             <h2>
               {portal === "doctor" && mode === "login"
-                ? "Doctor sign in"
+                ? tAuth.doctorSignInHeading
                 : titles[mode]}
             </h2>
             <p>
               {mode === "login"
                 ? portal === "doctor"
-                  ? "Open your clinical workspace."
-                  : "Sign in with your Neurovia ID."
+                  ? tAuth.doctorSignInSub
+                  : tAuth.signInSub
                 : mode === "signup"
                 ? portal === "doctor"
-                  ? "Create a doctor account. Professional verification is required."
-                  : "One secure account for patients and caregivers."
+                  ? tAuth.doctorSignupSub
+                  : tAuth.signupSub
                 : mode === "forgot"
-                ? "We’ll send a recovery code and secure reset link to your email."
+                ? tAuth.forgotSub
                 : mode === "verify"
-                ? "Enter the recovery code from your email to verify your identity."
-                : "Enter your new password to finish recovering your account."}
+                ? tAuth.verifySub
+                : tAuth.newPasswordSub}
             </p>
           </div>
 
@@ -627,7 +621,7 @@ export default function AuthPage() {
             {mode === "signup" && (
               <div className="auth-field">
                 <label htmlFor="auth-name">
-                  <span>Your name</span>
+                  <span>{tAuth.yourNameLabel}</span>
                 </label>
                 <div className="auth-input-wrapper">
                   <KeyRound aria-hidden="true" />
@@ -637,7 +631,7 @@ export default function AuthPage() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Full name"
+                    placeholder={tAuth.fullNamePlaceholder}
                     autoComplete="name"
                   />
                 </div>
@@ -648,7 +642,7 @@ export default function AuthPage() {
             {mode !== "new-password" && (
               <div className="auth-field">
                 <label htmlFor="auth-email">
-                  <span>Email address</span>
+                  <span>{tAuth.emailLabel}</span>
                 </label>
                 <div className="auth-input-wrapper">
                   <Mail aria-hidden="true" />
@@ -659,7 +653,7 @@ export default function AuthPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    placeholder={tAuth.emailPlaceholder}
                     autoComplete="email"
                     autoCapitalize="none"
                     autoCorrect="off"
@@ -684,18 +678,18 @@ export default function AuthPage() {
                     color: "var(--ink)",
                   }}
                 >
-                  <b>📩 Two ways to reset your password:</b>
+                  <b>📩 {tAuth.twoWaysResetHeading}</b>
                   <p style={{ margin: "6px 0" }}>
-                    <b>Option A:</b> Enter the recovery code from your email (e.g. <b>13744803</b>) in the box below.
+                    <b>{tAuth.optionATitle}</b> {tAuth.optionADesc}
                   </p>
                   <p style={{ margin: "6px 0 0" }}>
-                    <b>Option B:</b> Or tap the blue <b>&quot;Reset password&quot;</b> link in your Gmail to jump straight to creating your new password.
+                    <b>{tAuth.optionBTitle}</b> {tAuth.optionBDesc}
                   </p>
                 </div>
 
                 <div className="auth-field">
                   <label htmlFor="auth-otp">
-                    <span>Recovery code (from email)</span>
+                    <span>{tAuth.recoveryCodeLabel}</span>
                   </label>
                   <div className="auth-input-wrapper">
                     <KeyRound aria-hidden="true" />
@@ -710,7 +704,7 @@ export default function AuthPage() {
                       onChange={(e) =>
                         setOtp(e.target.value.replace(/\D/g, ""))
                       }
-                      placeholder="e.g. 13744803"
+                      placeholder={tAuth.recoveryCodePlaceholder}
                       autoComplete="one-time-code"
                       autoFocus
                     />
@@ -726,7 +720,7 @@ export default function AuthPage() {
               <div className="auth-field">
                 <label htmlFor="auth-password">
                   <span>
-                    {mode === "new-password" ? "New password" : "Password"}
+                    {mode === "new-password" ? tAuth.newPasswordLabel : tAuth.passwordLabel}
                   </span>
                 </label>
                 <div className="auth-input-wrapper">
@@ -739,7 +733,7 @@ export default function AuthPage() {
                     type={show ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === "login" ? "Enter your password" : "At least 8 characters"}
+                    placeholder={mode === "login" ? tAuth.enterPasswordPlaceholder : tAuth.min8CharsPlaceholder}
                     autoComplete={
                       mode === "login"
                         ? "current-password"
@@ -762,8 +756,8 @@ export default function AuthPage() {
                       e.stopPropagation();
                       setShow((prev) => !prev);
                     }}
-                    aria-label={show ? "Hide password" : "Show password"}
-                    title={show ? "Hide password" : "Show password"}
+                    aria-label={show ? tAuth.hidePasswordAria : tAuth.showPasswordAria}
+                    title={show ? tAuth.hidePasswordAria : tAuth.showPasswordAria}
                   >
                     {show ? (
                       <EyeOff aria-hidden="true" className="w-5 h-5 pointer-events-none" />
@@ -779,7 +773,7 @@ export default function AuthPage() {
             {mode === "new-password" && (
               <div className="auth-field">
                 <label htmlFor="auth-confirm-password">
-                  <span>Confirm new password</span>
+                  <span>{tAuth.confirmNewPasswordLabel}</span>
                 </label>
                 <div className="auth-input-wrapper">
                   <LockKeyhole aria-hidden="true" />
@@ -791,7 +785,7 @@ export default function AuthPage() {
                     type={showConfirm ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Repeat your new password"
+                    placeholder={tAuth.repeatPasswordPlaceholder}
                     autoComplete="new-password"
                     autoCapitalize="none"
                     autoCorrect="off"
@@ -809,8 +803,8 @@ export default function AuthPage() {
                       e.stopPropagation();
                       setShowConfirm((prev) => !prev);
                     }}
-                    aria-label={showConfirm ? "Hide password" : "Show password"}
-                    title={showConfirm ? "Hide password" : "Show password"}
+                    aria-label={showConfirm ? tAuth.hidePasswordAria : tAuth.showPasswordAria}
+                    title={showConfirm ? tAuth.hidePasswordAria : tAuth.showPasswordAria}
                   >
                     {showConfirm ? (
                       <EyeOff aria-hidden="true" className="w-5 h-5 pointer-events-none" />
@@ -838,10 +832,10 @@ export default function AuthPage() {
               >
                 <div style={{ fontWeight: 600, color: "var(--ink)", marginBottom: "8px", display: "flex", alignItems: "center", gap: "6px" }}>
                   <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-                  <span>Age Eligibility & Verifiable Consent</span>
+                  <span>{tAuth.ageEligibilityHeading}</span>
                 </div>
                 <p style={{ margin: "0 0 10px 0", color: "var(--muted)", fontSize: "12px" }}>
-                  In accordance with India&apos;s DPDP Act 2023 and COPPA regulations, please indicate your age eligibility category:
+                  {tAuth.ageEligibilityDesc}
                 </p>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "12px" }}>
@@ -855,7 +849,7 @@ export default function AuthPage() {
                       style={{ marginTop: "2px" }}
                     />
                     <span>
-                      <b>Adult (18+)</b> — I am 18 years of age or older and consenting on my own behalf.
+                      <b>{tAuth.ageAdultLabel}</b> — {tAuth.ageAdultDesc}
                     </span>
                   </label>
 
@@ -869,7 +863,7 @@ export default function AuthPage() {
                       style={{ marginTop: "2px" }}
                     />
                     <span>
-                      <b>Parent / Legal Guardian</b> — I am an adult registering and providing verifiable consent on behalf of a minor under 18.
+                      <b>{tAuth.ageGuardianLabel}</b> — {tAuth.ageGuardianDesc}
                     </span>
                   </label>
 
@@ -883,7 +877,7 @@ export default function AuthPage() {
                       style={{ marginTop: "2px" }}
                     />
                     <span style={{ color: "var(--muted)" }}>
-                      <b>Minor under 18</b> (unassisted)
+                      <b>{tAuth.ageMinorLabel}</b> ({tAuth.ageMinorSub})
                     </span>
                   </label>
                 </div>
@@ -903,7 +897,7 @@ export default function AuthPage() {
                   >
                     <div>
                       <label htmlFor="auth-guardian-name" style={{ display: "block", fontSize: "12px", fontWeight: 600, marginBottom: "4px" }}>
-                        Guardian Full Legal Name <span style={{ color: "#dc2626" }}>*</span>
+                        {tAuth.guardianNameLabel} <span style={{ color: "#dc2626" }}>*</span>
                       </label>
                       <input
                         id="auth-guardian-name"
@@ -911,7 +905,7 @@ export default function AuthPage() {
                         required
                         value={guardianName}
                         onChange={(e) => setGuardianName(e.target.value)}
-                        placeholder="e.g. Priya Sharma"
+                        placeholder={tAuth.guardianNamePlaceholder}
                         style={{
                           width: "100%",
                           padding: "8px 12px",
@@ -923,7 +917,7 @@ export default function AuthPage() {
                     </div>
                     <div>
                       <label htmlFor="auth-guardian-rel" style={{ display: "block", fontSize: "12px", fontWeight: 600, marginBottom: "4px" }}>
-                        Relationship to Minor <span style={{ color: "#dc2626" }}>*</span>
+                        {tAuth.guardianRelLabel} <span style={{ color: "#dc2626" }}>*</span>
                       </label>
                       <select
                         id="auth-guardian-rel"
@@ -938,9 +932,9 @@ export default function AuthPage() {
                           background: "#fff",
                         }}
                       >
-                        <option value="parent">Parent</option>
-                        <option value="legal_guardian">Legal Guardian</option>
-                        <option value="authorized_caregiver">Authorized Caregiver Delegate</option>
+                        <option value="parent">{tAuth.relParent}</option>
+                        <option value="legal_guardian">{tAuth.relLegalGuardian}</option>
+                        <option value="authorized_caregiver">{tAuth.relAuthorizedCaregiver}</option>
                       </select>
                     </div>
                   </div>
@@ -959,7 +953,7 @@ export default function AuthPage() {
                       lineHeight: "1.4",
                     }}
                   >
-                    ⚠️ <b>Registration Restriction:</b> Under India&apos;s DPDP Act 2023 and COPPA, individuals under 18 cannot register independently. An adult parent or legal guardian must register and provide verifiable consent.
+                    ⚠️ <b>{tAuth.minorRestrictionTitle}:</b> {tAuth.minorRestrictionDesc}
                   </div>
                 )}
 
@@ -973,7 +967,10 @@ export default function AuthPage() {
                     style={{ marginTop: "2px" }}
                   />
                   <span style={{ fontSize: "12px", color: "var(--ink)" }}>
-                    I confirm my age eligibility and consent to the collection and processing of cognitive health data in accordance with Neurovia&apos;s <Link href="/privacy" target="_blank" style={{ textDecoration: "underline", color: "var(--primary)" }}>Privacy Policy</Link> and <Link href="/terms" target="_blank" style={{ textDecoration: "underline", color: "var(--primary)" }}>Terms</Link>.
+                    {tAuth.consentCheckboxTextBefore}{" "}
+                    <Link href="/privacy" target="_blank" style={{ textDecoration: "underline", color: "var(--primary)" }}>{tAuth.privacyPolicyLink}</Link>{" "}
+                    {dict.common.and}{" "}
+                    <Link href="/terms" target="_blank" style={{ textDecoration: "underline", color: "var(--primary)" }}>{tAuth.termsLink}</Link>.
                   </span>
                 </label>
               </div>
@@ -1041,19 +1038,19 @@ export default function AuthPage() {
             >
               {busy
                 ? mode === "login"
-                  ? "Signing in…"
-                  : "Please wait…"
+                  ? tAuth.signingInBtn
+                  : tAuth.pleaseWaitBtn
                 : backoffSeconds > 0
-                ? `Retry in ${backoffSeconds}s`
+                ? interpolate(tAuth.backoffNotice, { seconds: backoffSeconds })
                 : mode === "login"
                 ? tAuth.signIn
                 : mode === "signup"
                 ? tAuth.createAccount
                 : mode === "forgot"
-                ? "Send recovery code"
+                ? tAuth.sendRecoveryCodeBtn
                 : mode === "verify"
-                ? "Verify code"
-                : "Save new password"}
+                ? tAuth.verifyCodeBtn
+                : tAuth.saveNewPasswordBtn}
             </button>
           </form>
 
@@ -1067,7 +1064,7 @@ export default function AuthPage() {
                 className="google-auth-button"
                 disabled={busy}
                 onClick={handleGoogleSignIn}
-                aria-label="Continue with Google"
+                aria-label={tAuth.continueWithGoogle}
               >
                 <svg className="google-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -1082,7 +1079,7 @@ export default function AuthPage() {
                 className="facebook-auth-button"
                 disabled={busy}
                 onClick={handleFacebookSignIn}
-                aria-label="Continue with Facebook"
+                aria-label={tAuth.continueWithFacebook}
               >
                 <svg className="facebook-icon" viewBox="0 0 24 24" width="20" height="20" fill="#1877F2" aria-hidden="true">
                   <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
@@ -1139,15 +1136,15 @@ export default function AuthPage() {
                         }`,
                       },
                     });
-                    if (resendErr) setError(resendErr.message);
-                    else setMessage("A new confirmation email was sent.");
+                    if (resendErr) setError(translateError(resendErr.message));
+                    else setMessage(tAuth.confirmationSent);
                   } finally {
                     busyRef.current = false;
                     setBusy(false);
                   }
                 }}
               >
-                {busy ? "Sending…" : "Resend confirmation email"}
+                {busy ? tAuth.pleaseWaitBtn : tAuth.resendConfirmation}
               </button>
               <p className="auth-switch">
                 {tAuth.alreadyRegistered}{" "}
@@ -1174,10 +1171,10 @@ export default function AuthPage() {
                   switchMode("verify");
                 }}
               >
-                Already have a recovery code? Enter code
+                {tAuth.alreadyHaveCodeLink}
               </a>
               <p className="auth-switch">
-                Remember your password?{" "}
+                {tAuth.rememberPasswordPrompt}{" "}
                 <a
                   href={`/auth${portal === "doctor" ? "?portal=doctor" : ""}`}
                   onClick={(e) => {
@@ -1185,7 +1182,7 @@ export default function AuthPage() {
                     switchMode("login");
                   }}
                 >
-                  Sign in
+                  {tAuth.signIn}
                 </a>
               </p>
             </>
@@ -1199,10 +1196,10 @@ export default function AuthPage() {
                 style={{ fontWeight: 600, color: "var(--link)" }}
                 onClick={() => {
                   switchMode("new-password");
-                  setMessage("Create your new password below.");
+                  setMessage(tAuth.msgChooseNewPassword);
                 }}
               >
-                🔗 Tapped the link in email? Click here to set password
+                🔗 {tAuth.tappedEmailLink}
               </button>
               <button
                 type="button"
@@ -1219,23 +1216,23 @@ export default function AuthPage() {
                       await supabase.auth.resetPasswordForEmail(email, {
                         redirectTo: `${window.location.origin}/auth/callback?recovery=1`,
                       });
-                    if (resetErr) setError(resetErr.message);
-                    else setMessage(`A new recovery code was sent to ${email}.`);
+                    if (resetErr) setError(translateError(resetErr.message));
+                    else setMessage(`${tAuth.confirmationSent} (${email})`);
                   } finally {
                     busyRef.current = false;
                     setBusy(false);
                   }
                 }}
               >
-                {busy ? "Sending…" : "Resend recovery code"}
+                {busy ? tAuth.pleaseWaitBtn : tAuth.resendRecoveryCodeBtn}
               </button>
               <p className="auth-switch">
-                Want to try another email?{" "}
+                {tAuth.tryAnotherEmail}{" "}
                 <button
                   type="button"
                   onClick={() => switchMode("forgot")}
                 >
-                  Back
+                  {dict.common.back}
                 </button>
               </p>
             </>
@@ -1247,15 +1244,14 @@ export default function AuthPage() {
               className="text-link"
               onClick={() => switchMode("login")}
             >
-              Cancel & return to sign in
+              {tAuth.cancelReturnSignIn}
             </button>
           )}
 
           <div className="auth-trust">
             <ShieldCheck />
             <span>
-              Your password is handled by Supabase Auth and is never stored by
-              Neurovia.
+              {tAuth.supabaseFooterNote}
             </span>
           </div>
         </div>

@@ -4,14 +4,14 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getMarketingContent } from "@/content/marketing";
-import { useCurrentLanguage } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 export function MobileStickyCta() {
   const [show, setShow] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
   const pathname = usePathname();
-  const lang = useCurrentLanguage();
+  const { lang, dict } = useTranslation();
   const content = getMarketingContent(lang);
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export function MobileStickyCta() {
         href={isSignedIn ? "/dashboard" : "/auth?mode=signup"}
         className="w-full marketing-btn-primary flex items-center justify-center font-bold text-[1.1875rem]"
       >
-        {isSignedIn ? "Open Dashboard" : content.hero.primaryCta}
+        {isSignedIn ? dict.marketing.header.dashboard : content.hero.primaryCta}
       </Link>
     </div>
   );

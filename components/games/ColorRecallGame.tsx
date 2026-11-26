@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Progress } from "../ui/progress";
 import { Sparkles, Check, ArrowRight, Trophy } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   level: number;
@@ -13,16 +14,17 @@ type Props = {
   t: Record<string, string>;
 };
 
-const COLOR_PALETTE = [
-  { name: "Rose", color: "#F43F5E", label: "Pink / Red" },
-  { name: "Emerald", color: "#10B981", label: "Green" },
-  { name: "Sky", color: "#0EA5E9", label: "Blue" },
-  { name: "Amber", color: "#F59E0B", label: "Yellow" },
-  { name: "Purple", color: "#8B5CF6", label: "Purple" },
-  { name: "Orange", color: "#F97316", label: "Orange" },
-];
+const COLOR_HEX = ["#F43F5E", "#10B981", "#0EA5E9", "#F59E0B", "#8B5CF6", "#F97316"];
 
-export function ColorRecallGame({ level: initialLevel, close, save, language, t }: Props) {
+export function ColorRecallGame({ level: initialLevel, close, save }: Props) {
+  const { dict, interpolate } = useTranslation();
+  const cr = dict.games.colorRecall;
+  const sh = dict.games.shared;
+  const COLOR_PALETTE = COLOR_HEX.map((color, idx) => ({
+    name: cr.colors[idx]?.name || `Color ${idx + 1}`,
+    label: cr.colors[idx]?.label || `Color ${idx + 1}`,
+    color,
+  }));
   // Support real session level progression
   const [currentLevel, setCurrentLevel] = useState(Math.max(1, initialLevel || 1));
   const [levelTransitionMessage, setLevelTransitionMessage] = useState<string | null>(null);
@@ -121,7 +123,7 @@ export function ColorRecallGame({ level: initialLevel, close, save, language, t 
     });
 
     const nextLvl = currentLevel + 1;
-    setLevelTransitionMessage(`Level ${currentLevel} Complete! Moving to Level ${nextLvl} 🎉`);
+    setLevelTransitionMessage(`${sh.levelPrefix} ${currentLevel} → ${nextLvl} 🎉`);
     setTimeout(() => {
       setLevelTransitionMessage(null);
       setCurrentLevel(nextLvl);
@@ -143,12 +145,12 @@ export function ColorRecallGame({ level: initialLevel, close, save, language, t 
       <DialogContent className="game-dialog advanced-game max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <span>🎨</span> Color Recall
+            <span>🎨</span> {cr.title}
           </DialogTitle>
           <DialogDescription>
             {phase === "result"
-              ? `Level ${currentLevel} Summary`
-              : `Round ${round + 1} of 5 · Level ${currentLevel} (${gridSize === 9 ? "3×3" : "2×2"} Grid)`}
+              ? `${sh.levelPrefix} ${currentLevel}`
+              : `${interpolate(sh.roundOf, { round: round + 1, total: 5 })} · ${sh.levelPrefix} ${currentLevel} (${gridSize === 9 ? "3×3" : "2×2"})`}
           </DialogDescription>
         </DialogHeader>
 
@@ -166,7 +168,7 @@ export function ColorRecallGame({ level: initialLevel, close, save, language, t 
             {phase === "memorize" && (
               <div className="text-center space-y-3">
                 <p className="text-sm font-bold text-amber-900 bg-amber-100/80 rounded-xl py-2 px-4 inline-block shadow-xs">
-                  Remember the color pattern! ({countdown}s)
+                  {cr.memorizeDesc} ({countdown}s)
                 </p>
                 <div
                   className="grid gap-3 mx-auto justify-center p-3 bg-slate-100/70 rounded-3xl border border-slate-200"
@@ -189,8 +191,8 @@ export function ColorRecallGame({ level: initialLevel, close, save, language, t 
               <div className="text-center space-y-4">
                 <p className="text-sm font-semibold text-slate-700">
                   {phase === "feedback"
-                    ? "Checking your pattern..."
-                    : "Fill the grid with the colors you saw"}
+                    ? cr.checkDesc
+                    : cr.recallDesc}
                 </p>
 
                 {/* Grid */}
@@ -226,7 +228,7 @@ export function ColorRecallGame({ level: initialLevel, close, save, language, t 
                 {/* Palette */}
                 {phase === "recall" && (
                   <div className="space-y-2 pt-2 border-t border-slate-100">
-                    <p className="text-xs text-slate-500 font-semibold">Select a color to paint:</p>
+                    <p className="text-xs text-slate-500 font-semibold">{cr.selectColorPrompt}</p>
                     <div className="flex gap-2.5 justify-center flex-wrap">
                       {availableColors.map((c) => (
                         <button
@@ -252,7 +254,7 @@ export function ColorRecallGame({ level: initialLevel, close, save, language, t 
                     disabled={!isFilled}
                     className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold shadow-md disabled:opacity-50 transition-all flex items-center justify-center gap-2 active:scale-95"
                   >
-                    <Check className="w-5 h-5" /> Check Colors
+                    <Check className="w-5 h-5" /> {cr.checkColorsBtn}
                   </button>
                 )}
               </div>
@@ -264,11 +266,11 @@ export function ColorRecallGame({ level: initialLevel, close, save, language, t 
               {hasPassed ? <Trophy className="w-9 h-9 text-amber-500" /> : "🎨"}
             </div>
             <h3 className="text-xl font-bold text-slate-800">
-              {hasPassed ? `Level ${currentLevel} Complete!` : "Level Practice Complete"}
+              {hasPassed ? `${sh.levelPrefix} ${currentLevel} · ${cr.completeTitle}` : cr.completeTitle}
             </h3>
             <div className="text-4xl font-extrabold text-emerald-600">{finalScore}/100</div>
             <p className="text-sm text-slate-600 max-w-xs mx-auto">
-              {correctRounds} of 5 perfect patterns recalled · Visual working memory & color association
+              {interpolate(cr.perfectSummary, { correct: correctRounds })}
             </p>
 
             <div className="pt-2 flex flex-col gap-2.5">
@@ -278,7 +280,7 @@ export function ColorRecallGame({ level: initialLevel, close, save, language, t 
                   onClick={handleContinueToNextLevel}
                   className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md transition flex items-center justify-center gap-2 active:scale-95"
                 >
-                  Continue to Level {currentLevel + 1} <ArrowRight className="w-4 h-4" />
+                  {interpolate(cr.continueLevelBtn, { level: currentLevel + 1 })} <ArrowRight className="w-4 h-4" />
                 </button>
               )}
 
@@ -299,7 +301,7 @@ export function ColorRecallGame({ level: initialLevel, close, save, language, t 
                     : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-md"
                 }`}
               >
-                Save & Finish
+                {sh.saveFinish}
               </button>
             </div>
           </div>

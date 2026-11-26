@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Progress } from "../ui/progress";
-import { Volume2, BookOpen, CheckCircle } from "lucide-react";
+import { Volume2 } from "lucide-react";
 import { getSpeechSynthesizer } from "../../voice";
+import { useTranslation, LOCALE_BY_LANGUAGE } from "@/lib/i18n";
 
 type Props = {
   level: number;
@@ -14,31 +15,12 @@ type Props = {
   t: Record<string, string>;
 };
 
-const STORIES = [
-  {
-    title: "A Tuesday Trip",
-    text: "Ravi went to the bustling market on Tuesday morning. He bought fresh red apples and a bottle of milk. After shopping, he happily returned home by bus.",
-    questions: [
-      { q: "Where did Ravi go?", options: ["To the market", "To the library", "To the doctor", "To the garden"], correct: "To the market" },
-      { q: "On which day did he go?", options: ["Tuesday", "Sunday", "Friday", "Monday"], correct: "Tuesday" },
-      { q: "What did Ravi buy?", options: ["Apples and milk", "Bread and butter", "Tea and biscuits", "Rice and dal"], correct: "Apples and milk" },
-      { q: "How did he return home?", options: ["By bus", "By train", "On foot", "By auto"], correct: "By bus" },
-    ],
-  },
-  {
-    title: "Maya's Afternoon Tea",
-    text: "Maya sat on her sunny balcony at four in the afternoon. Her sister Sunita brought her hot ginger tea and warm biscuits. Together they watched the colorful birds in the neem tree.",
-    questions: [
-      { q: "Where did Maya sit?", options: ["On the sunny balcony", "In the living room", "In the kitchen", "Under the tree"], correct: "On the sunny balcony" },
-      { q: "Who brought her tea?", options: ["Her sister Sunita", "Her neighbor", "Her daughter", "Her doctor"], correct: "Her sister Sunita" },
-      { q: "What kind of tea was it?", options: ["Ginger tea", "Green tea", "Masala chai", "Lemon tea"], correct: "Ginger tea" },
-      { q: "What did they watch in the tree?", options: ["Colorful birds", "Monkeys", "Squirrels", "Kites"], correct: "Colorful birds" },
-    ],
-  },
-];
-
-export function StoryRecallGame({ level, close, save, language, t }: Props) {
-  const story = STORIES[Math.floor(Math.random() * STORIES.length)];
+export function StoryRecallGame({ close, save }: Props) {
+  const { lang, dict, interpolate } = useTranslation();
+  const sr = dict.games.storyRecall;
+  const sh = dict.games.shared;
+  const [storyIdx] = useState(() => Math.floor(Math.random() * sr.stories.length));
+  const story = sr.stories[storyIdx] || sr.stories[0];
   const [phase, setPhase] = useState<"read" | "questions" | "result">("read");
   const [qIndex, setQIndex] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
@@ -48,7 +30,7 @@ export function StoryRecallGame({ level, close, save, language, t }: Props) {
   const handleReadAloud = () => {
     try {
       const synth = getSpeechSynthesizer();
-      synth.speak(story.text, { locale: language === "hi" ? "hi-IN" : "en-IN" });
+      synth.speak(story.text, { locale: LOCALE_BY_LANGUAGE[lang] || "en-IN" });
     } catch {
       // Fallback
     }
@@ -79,14 +61,14 @@ export function StoryRecallGame({ level, close, save, language, t }: Props) {
       <DialogContent className="game-dialog advanced-game max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <span>📖</span> Story Recall
+            <span>📖</span> {sr.title}
           </DialogTitle>
           <DialogDescription>
             {phase === "result"
-              ? "Story comprehension complete"
+              ? sr.doneDesc
               : phase === "read"
-              ? "Listen or read carefully"
-              : `Question ${qIndex + 1} of ${story.questions.length}`}
+              ? sr.readDesc
+              : interpolate(sh.roundOf, { round: qIndex + 1, total: story.questions.length })}
           </DialogDescription>
         </DialogHeader>
 
@@ -102,7 +84,7 @@ export function StoryRecallGame({ level, close, save, language, t }: Props) {
                   onClick={handleReadAloud}
                   className="p-2 rounded-xl bg-white border border-amber-200 text-amber-700 hover:bg-amber-100/50 flex items-center gap-1.5 text-xs font-semibold shadow-xs"
                 >
-                  <Volume2 className="w-4 h-4" /> Read Aloud
+                  <Volume2 className="w-4 h-4" /> {sr.readAloudBtn}
                 </button>
               </div>
               <p className="text-slate-800 text-base leading-relaxed font-serif">
@@ -115,7 +97,7 @@ export function StoryRecallGame({ level, close, save, language, t }: Props) {
               onClick={() => setPhase("questions")}
               className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition"
             >
-              I am ready for the questions
+              {sr.readyQuestionsBtn}
             </button>
           </div>
         )}
@@ -156,10 +138,10 @@ export function StoryRecallGame({ level, close, save, language, t }: Props) {
             <div className="w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto text-3xl">
               📖
             </div>
-            <h3 className="text-xl font-bold text-slate-800">Story Recall Complete</h3>
+            <h3 className="text-xl font-bold text-slate-800">{sr.completeTitle}</h3>
             <div className="text-4xl font-extrabold text-indigo-600">{score}/100</div>
             <p className="text-sm text-slate-600">
-              {correctCount} of {story.questions.length} correct · Verbal memory & narrative comprehension
+              {correctCount} {sh.outOf} {story.questions.length} · {sr.completeSuffix}
             </p>
             <button
               type="button"
@@ -172,7 +154,7 @@ export function StoryRecallGame({ level, close, save, language, t }: Props) {
               }
               className="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition"
             >
-              Save & Continue
+              {sh.saveContinue}
             </button>
           </div>
         )}

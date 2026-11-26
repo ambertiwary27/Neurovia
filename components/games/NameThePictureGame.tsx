@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Progress } from "../ui/progress";
 import { Mic, MicOff, Send, HelpCircle, ArrowRight, AlertCircle, Loader2 } from "lucide-react";
 import { createSpeechRecognizer } from "../../voice";
+import { useTranslation, LOCALE_BY_LANGUAGE } from "@/lib/i18n";
 
 type Props = {
   level: number;
@@ -14,20 +15,23 @@ type Props = {
   t: Record<string, string>;
 };
 
-const PICTURES = [
-  { icon: "🍎", name: "Apple", synonyms: ["apple", "seb", "xeb", "aple", "red apple", "fruit"], hint: "A sweet red fruit you can eat" },
-  { icon: "⏰", name: "Clock", synonyms: ["clock", "alarm", "watch", "ghadi", "ghari", "timepiece"], hint: "Tells you what time of day it is" },
-  { icon: "🪑", name: "Chair", synonyms: ["chair", "kursi", "seat", "stool", "armchair"], hint: "Something you sit on in a room" },
-  { icon: "☕", name: "Cup", synonyms: ["cup", "mug", "tea cup", "chai", "coffee cup"], hint: "Used for drinking hot tea or coffee" },
-  { icon: "🚲", name: "Bicycle", synonyms: ["bicycle", "cycle", "bike"], hint: "Has two wheels and pedals to ride" },
-  { icon: "☂️", name: "Umbrella", synonyms: ["umbrella", "chhatri", "parasol", "rain umbrella"], hint: "Protects you from heavy rain and sun" },
-  { icon: "👓", name: "Glasses", synonyms: ["glasses", "spectacles", "chashma", "specs"], hint: "Worn over eyes to help see clearly" },
-  { icon: "📖", name: "Book", synonyms: ["book", "kitab", "novel", "reader"], hint: "Full of pages you read" },
-];
+const PICTURE_ICONS = ["🍎", "⏰", "🪑", "☕", "🚲", "☂️", "👓", "📖"];
 
 type VoiceState = "idle" | "listening" | "processing" | "error";
 
-export function NameThePictureGame({ level, close, save, language, t }: Props) {
+export function NameThePictureGame({ level, close, save }: Props) {
+  const { lang, dict, interpolate } = useTranslation();
+  const np = dict.games.namePicture;
+  const sh = dict.games.shared;
+  const PICTURES = useMemo(
+    () =>
+      PICTURE_ICONS.map((icon, idx) => ({
+        icon,
+        ...(np.pictures[idx] || { name: "Object", synonyms: [], hint: "" }),
+      })),
+    [np.pictures]
+  );
+
   // Deterministic set of 5 pictures stable for this session
   const sessionPictures = useMemo(() => {
     const offset = Math.max(0, (level - 1) * 2);
@@ -36,7 +40,7 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
       list.push(PICTURES[(offset + i) % PICTURES.length]);
     }
     return list;
-  }, [level]);
+  }, [PICTURES, level]);
 
   const [round, setRound] = useState(0);
   const [inputVal, setInputVal] = useState("");
@@ -87,13 +91,14 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
     setVoiceState("idle");
 
     const clean = text.trim().toLowerCase();
-    const matched = target.synonyms.some((s) => clean.includes(s) || s.includes(clean));
+    const matched = target.synonyms.some((s) => clean.includes(s.toLowerCase()) || s.toLowerCase().includes(clean)) ||
+      (clean.length >= 2 && target.name.toLowerCase().includes(clean));
 
     if (matched) {
       setCorrectCount((c) => c + 1);
-      setFeedback("Correct! Well remembered.");
+      setFeedback(np.correctFeedback);
     } else {
-      setFeedback(`Good try! That is a ${target.name}.`);
+      setFeedback(`${np.tryFeedbackPrefix} ${target.name}`);
     }
 
     setTimeout(() => {
@@ -118,7 +123,7 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
 
     setVoiceErrorMessage(null);
     try {
-      const locale = language === "hi" ? "hi-IN" : "en-IN";
+      const locale = LOCALE_BY_LANGUAGE[lang] || "en-IN";
       const recognizer = await createSpeechRecognizer("browser", locale);
 
       recognizer.onTranscript((result: { text: string; final?: boolean }) => {
@@ -137,9 +142,7 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
 
       recognizer.onError((err: { message?: string }) => {
         setVoiceState("error");
-        setVoiceErrorMessage(
-          err?.message || "Microphone access unavailable. You can type your answer below."
-        );
+        setVoiceErrorMessage(err?.message || sh.micPaused);
       });
 
       recognizerRef.current = recognizer;
@@ -147,9 +150,7 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
       setVoiceState("listening");
     } catch (err: any) {
       setVoiceState("error");
-      setVoiceErrorMessage(
-        err?.message || "Could not access microphone. Please type your answer."
-      );
+      setVoiceErrorMessage(err?.message || sh.micUnavailable);
     }
   };
 
@@ -167,10 +168,10 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
       <DialogContent className="game-dialog advanced-game max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <span>🖼️</span> Name The Picture
+            <span>🖼️</span> {np.title}
           </DialogTitle>
           <DialogDescription>
-            {phase === "result" ? "Session complete" : `Picture ${round + 1} of 5 · Level ${level}`}
+            {phase === "result" ? np.doneDesc : `${interpolate(sh.roundOf, { round: round + 1, total: 5 })} · ${sh.levelPrefix} ${level}`}
           </DialogDescription>
         </DialogHeader>
 
@@ -182,7 +183,7 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
             <div className="flex flex-col items-center justify-center p-6 bg-slate-50 border border-slate-200 rounded-3xl text-7xl shadow-sm my-2">
               <span className="drop-shadow-sm select-none">{target.icon}</span>
               <p className="text-xs font-semibold text-slate-500 mt-3 uppercase tracking-wider">
-                Say or type what you see
+                {np.sayOrType}
               </p>
             </div>
 
@@ -190,14 +191,14 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
             {voiceState === "listening" && (
               <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl flex items-center justify-center gap-2 text-sm font-semibold animate-pulse">
                 <span className="w-3 h-3 rounded-full bg-rose-500 animate-ping" />
-                Listening... Speak clearly now
+                {np.listeningClear}
               </div>
             )}
 
             {voiceState === "processing" && (
               <div className="p-3 bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-2xl flex items-center justify-center gap-2 text-sm font-semibold">
                 <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
-                Checking your spoken answer...
+                {np.checkingSpoken}
               </div>
             )}
 
@@ -216,7 +217,7 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
 
             {showHint && (
               <div className="p-3 bg-amber-50 text-amber-800 text-center text-sm rounded-xl border border-amber-200">
-                💡 <b>Hint:</b> {target.hint}
+                💡 <b>{sh.hintPrefix}:</b> {target.hint}
               </div>
             )}
 
@@ -227,7 +228,7 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
                   type="text"
                   value={inputVal}
                   onChange={(e) => setInputVal(e.target.value)}
-                  placeholder="Type object name or use mic..."
+                  placeholder={np.inputPlaceholder}
                   className="flex-1 px-4 py-3 border border-slate-200 rounded-2xl text-base outline-none focus:border-indigo-500 shadow-sm"
                   disabled={Boolean(feedback)}
                   autoComplete="off"
@@ -244,8 +245,8 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
                       ? "bg-indigo-400 cursor-wait"
                       : "bg-indigo-600 hover:bg-indigo-700 active:scale-95"
                   }`}
-                  aria-label={voiceState === "listening" ? "Stop listening" : "Speak answer"}
-                  title={voiceState === "listening" ? "Stop listening" : "Speak answer"}
+                  aria-label={voiceState === "listening" ? sh.stopListening : np.speakAnswer}
+                  title={voiceState === "listening" ? sh.stopListening : np.speakAnswer}
                 >
                   {voiceState === "listening" ? (
                     <MicOff className="w-5 h-5" />
@@ -260,8 +261,8 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
                   type="submit"
                   disabled={!inputVal.trim() || Boolean(feedback)}
                   className="w-12 h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center disabled:opacity-40 transition shadow shrink-0 active:scale-95"
-                  aria-label="Submit answer"
-                  title="Submit answer"
+                  aria-label={np.submitAnswer}
+                  title={np.submitAnswer}
                 >
                   <Send className="w-5 h-5" />
                 </button>
@@ -276,7 +277,7 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
                   }}
                   className="text-amber-600 hover:text-amber-700 font-medium flex items-center gap-1.5"
                 >
-                  <HelpCircle className="w-4 h-4" /> Need a gentle hint?
+                  <HelpCircle className="w-4 h-4" /> {sh.needHint}
                 </button>
 
                 <button
@@ -284,7 +285,7 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
                   onClick={() => checkAnswer("")}
                   className="text-slate-400 hover:text-slate-600 flex items-center gap-1"
                 >
-                  Skip <ArrowRight className="w-3.5 h-3.5" />
+                  {sh.skip} <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </form>
@@ -294,10 +295,10 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
             <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl">
               🖼️
             </div>
-            <h3 className="text-xl font-bold text-slate-800">Exercise Complete</h3>
+            <h3 className="text-xl font-bold text-slate-800">{sh.exerciseComplete}</h3>
             <div className="text-4xl font-extrabold text-emerald-600">{finalScore}/100</div>
             <p className="text-sm text-slate-600">
-              {correctCount} of 5 named correctly · Language naming & word retrieval
+              {interpolate(np.completeDesc, { correct: correctCount })}
             </p>
             <button
               type="button"
@@ -310,7 +311,7 @@ export function NameThePictureGame({ level, close, save, language, t }: Props) {
               }
               className="w-full py-3.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md transition active:scale-95"
             >
-              Save & Continue
+              {sh.saveContinue}
             </button>
           </div>
         )}

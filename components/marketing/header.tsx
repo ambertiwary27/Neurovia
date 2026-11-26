@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { getMarketingContent } from "@/content/marketing";
-import { useCurrentLanguage } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { MenuIcon, CloseIcon } from "./icons";
 import { LanguageSwitcher } from "./language-switcher";
@@ -15,9 +15,10 @@ interface HeaderProps {
 export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
-  const lang = useCurrentLanguage();
+  const { lang, dict } = useTranslation();
   const content = getMarketingContent(lang);
   const t = content.nav;
+  const hm = dict.marketing.header;
 
   useEffect(() => {
     let active = true;
@@ -58,7 +59,7 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
         {/* Desktop Navigation */}
         <nav
           className="hidden lg:flex items-center gap-8 text-[1rem] font-medium text-ink-soft"
-          aria-label="Main Navigation"
+          aria-label={hm.mainNavAria}
         >
           <Link
             href="/overview"
@@ -101,7 +102,7 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
           <div className="hidden lg:flex items-center gap-3">
             {isSignedIn ? (
               <Link href="/dashboard" className="marketing-btn-primary">
-                Dashboard
+                {hm.dashboard}
               </Link>
             ) : (
               <>
@@ -176,7 +177,7 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
               onClick={() => setMobileMenuOpen(false)}
               className="w-full marketing-btn-primary"
             >
-              {isSignedIn ? "Open Dashboard" : t.getStarted}
+              {isSignedIn ? hm.dashboard : t.getStarted}
             </Link>
           </div>
         </div>

@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Progress } from "../ui/progress";
-import { ListOrdered, Sparkles, ArrowUp, ArrowDown, Check, RefreshCw } from "lucide-react";
+import { ListOrdered, Sparkles, ArrowUp, ArrowDown } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   level: number;
@@ -13,56 +14,14 @@ type Props = {
   t: Record<string, string>;
 };
 
-type Routine = {
-  id: string;
-  title: string;
-  icon: string;
-  steps: string[];
-};
+const ROUTINE_ICONS = ["☕", "🪥", "🌅"];
 
-const ROUTINES: Routine[] = [
-  {
-    id: "tea",
-    title: "Making Morning Tea",
-    icon: "☕",
-    steps: [
-      "1. Boil water with crushed ginger & cardamom",
-      "2. Add black tea leaves to the boiling water",
-      "3. Pour in milk and a spoon of sugar",
-      "4. Let the tea simmer until rich and golden",
-      "5. Strain the hot tea through a sieve into a cup",
-    ],
-  },
-  {
-    id: "teeth",
-    title: "Brushing Teeth",
-    icon: "🪥",
-    steps: [
-      "1. Pick up the toothbrush and tube of toothpaste",
-      "2. Squeeze a pea-sized amount of paste onto the bristles",
-      "3. Brush all teeth gently in small circular motions",
-      "4. Spit out foam and rinse mouth with fresh water",
-      "5. Rinse the brush clean and place it upright to dry",
-    ],
-  },
-  {
-    id: "breakfast",
-    title: "Morning Routine",
-    icon: "🌅",
-    steps: [
-      "1. Wake up and gently stretch your arms and legs",
-      "2. Wash your face and refresh with cool water",
-      "3. Sit down for a warm, nourishing breakfast",
-      "4. Take prescribed morning medicines with water",
-      "5. Open Neurovia to play your daily brain exercises",
-    ],
-  },
-];
-
-export function RoutineSequencingGame({ level, close, save, language, t }: Props) {
-  const [currentRoutine, setCurrentRoutine] = useState<Routine>(ROUTINES[0]);
-  const [userSteps, setUserSteps] = useState<string[]>([]);
-  const [correctSteps, setCorrectSteps] = useState<string[]>([]);
+export function RoutineSequencingGame({ close, save }: Props) {
+  const { dict, interpolate } = useTranslation();
+  const rs = dict.games.routineSeq;
+  const sh = dict.games.shared;
+  const [routineIdx, setRoutineIdx] = useState(0);
+  const [userOrder, setUserOrder] = useState<number[]>([]);
   const [swapsCount, setSwapsCount] = useState(0);
   const [verified, setVerified] = useState(false);
   const [isAllCorrect, setIsAllCorrect] = useState(false);
@@ -73,34 +32,39 @@ export function RoutineSequencingGame({ level, close, save, language, t }: Props
 
   useEffect(() => {
     gameStartTimeRef.current = Date.now();
-    const routine = ROUTINES[Math.floor(Math.random() * ROUTINES.length)];
-    setCurrentRoutine(routine);
-    setCorrectSteps(routine.steps);
-
-    // Shuffle steps until not identical to original
-    let shuffled = [...routine.steps];
-    while (shuffled.every((s, i) => s === routine.steps[i])) {
+    const idx = Math.floor(Math.random() * rs.routines.length);
+    setRoutineIdx(idx);
+    const len = rs.routines[idx]?.steps.length || 5;
+    const base = Array.from({ length: len }, (_, i) => i);
+    let shuffled = [...base];
+    while (shuffled.every((v, i) => v === i)) {
       shuffled = shuffled.sort(() => Math.random() - 0.5);
     }
-    setUserSteps(shuffled);
-  }, []);
+    setUserOrder(shuffled);
+  }, [rs.routines.length]);
+
+  const currentRoutine = {
+    ...(rs.routines[routineIdx] || rs.routines[0]),
+    icon: ROUTINE_ICONS[routineIdx] || "☕",
+  };
+  const correctSteps = currentRoutine.steps;
 
   const moveStep = (index: number, direction: "up" | "down") => {
     const targetIndex = direction === "up" ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= userSteps.length) return;
+    if (targetIndex < 0 || targetIndex >= userOrder.length) return;
 
-    const copy = [...userSteps];
+    const copy = [...userOrder];
     const temp = copy[index];
     copy[index] = copy[targetIndex];
     copy[targetIndex] = temp;
 
-    setUserSteps(copy);
+    setUserOrder(copy);
     setSwapsCount((s) => s + 1);
     setVerified(false);
   };
 
   const handleVerify = () => {
-    const correctMatches = userSteps.filter((s, idx) => s === correctSteps[idx]).length;
+    const correctMatches = userOrder.filter((val, idx) => val === idx).length;
     const allRight = correctMatches === correctSteps.length;
     setVerified(true);
     setIsAllCorrect(allRight);
@@ -140,12 +104,12 @@ export function RoutineSequencingGame({ level, close, save, language, t }: Props
             <ListOrdered className="w-6 h-6" />
           </div>
           <DialogTitle className="text-xl font-bold text-slate-900 dark:text-white">
-            {t.routineSequencingTitle || "Daily Routine Sequencing"}
+            {rs.title}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
             {phase === "playing"
-              ? `Arrange the steps of "${currentRoutine.title}" in the proper chronological order using the arrows.`
-              : "Executive sequencing task completed."}
+              ? currentRoutine.title
+              : rs.doneDesc}
           </DialogDescription>
         </DialogHeader>
 
@@ -155,18 +119,19 @@ export function RoutineSequencingGame({ level, close, save, language, t }: Props
               <span className="flex items-center gap-1.5">
                 <span className="text-xl">{currentRoutine.icon}</span> {currentRoutine.title}
               </span>
-              <span>{swapsCount} moves made</span>
+              <span>{interpolate(rs.movesMade, { count: swapsCount })}</span>
             </div>
 
             {/* List of draggable / moveable steps */}
             <div className="space-y-2">
-              {userSteps.map((step, idx) => {
-                const isCorrect = verified && step === correctSteps[idx];
-                const isIncorrect = verified && step !== correctSteps[idx];
+              {userOrder.map((stepIdx, idx) => {
+                const step = correctSteps[stepIdx] || "";
+                const isCorrect = verified && stepIdx === idx;
+                const isIncorrect = verified && stepIdx !== idx;
 
                 return (
                   <div
-                    key={step}
+                    key={stepIdx}
                     className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
                       isCorrect
                         ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-900 dark:text-emerald-200"
@@ -185,16 +150,16 @@ export function RoutineSequencingGame({ level, close, save, language, t }: Props
                         disabled={idx === 0}
                         onClick={() => moveStep(idx, "up")}
                         className="p-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 disabled:opacity-30 hover:bg-slate-100"
-                        aria-label="Move step up"
+                        aria-label={rs.moveUpAria}
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
-                        disabled={idx === userSteps.length - 1}
+                        disabled={idx === userOrder.length - 1}
                         onClick={() => moveStep(idx, "down")}
                         className="p-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 disabled:opacity-30 hover:bg-slate-100"
-                        aria-label="Move step down"
+                        aria-label={rs.moveDownAria}
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -206,7 +171,7 @@ export function RoutineSequencingGame({ level, close, save, language, t }: Props
 
             {verified && !isAllCorrect && (
               <p className="text-xs text-rose-600 dark:text-rose-400 text-center font-medium">
-                Some steps are still in the wrong spot. Keep adjusting!
+                {rs.wrongSpotMsg}
               </p>
             )}
 
@@ -215,7 +180,7 @@ export function RoutineSequencingGame({ level, close, save, language, t }: Props
               onClick={handleVerify}
               className="w-full py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-md transition"
             >
-              Verify Order
+              {rs.verifyOrderBtn}
             </button>
           </div>
         ) : (
@@ -225,10 +190,10 @@ export function RoutineSequencingGame({ level, close, save, language, t }: Props
               <Sparkles className="w-8 h-8" />
             </div>
             <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Routine Perfectly Ordered!
+              {rs.completeTitle}
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              You sequenced all steps of {currentRoutine.title} in the right chronological order.
+              {interpolate(rs.orderedSummary, { title: currentRoutine.title })}
             </p>
 
             <button
@@ -236,7 +201,7 @@ export function RoutineSequencingGame({ level, close, save, language, t }: Props
               disabled={saving}
               className="w-full py-3.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold shadow-lg transition-all"
             >
-              {saving ? "Saving..." : (t.continue || "Continue")}
+              {saving ? sh.savingSession : sh.continueBtn}
             </button>
           </div>
         )}

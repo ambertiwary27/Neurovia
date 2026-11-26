@@ -51,7 +51,17 @@ import { SettingsDialog, type ThemeOption } from "@/components/settings-dialog";
 import { AppNavDrawer } from "@/components/app-nav-drawer";
 import { MobileForceUpdateDialog } from "@/components/mobile-force-update";
 import { LoadingScreen } from "@/components/ui/loading-screen";
-import { getClientLanguage, setLanguageCookie, type Language } from "@/lib/i18n";
+import {
+  dictionaries,
+  getClientLanguage,
+  LANGUAGES_META,
+  LOCALE_BY_LANGUAGE,
+  normalizeLanguage,
+  setLanguageCookie,
+  SUPPORTED_LANGUAGES,
+  translateApiError,
+  type Language,
+} from "@/lib/i18n";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -472,6 +482,68 @@ const copy: Record<string, Record<string, string>> = {
     timeline: "খ্বাইদগী নৌবা এক্তিভিতি",
     signout: "সাইন আউট",
   },
+  ta: {
+    hello: "அமைதியான நாள் இங்கே தொடங்குகிறது",
+    subtitle: "உங்கள் அன்பானவர்களுடன் ஒரு நேரத்தில் ஒரு சிறிய அடி.",
+    today: "இன்று",
+    reminders: "உங்கள் நினைவூட்டல்கள்",
+    activities: "மூளைத் தோட்டம்",
+    add: "நினைவூட்டல் சேர்",
+    done: "முடிந்தது",
+    play: "விளையாடு",
+    care: "பராமரிப்பு சுருக்கம்",
+    sessions: "இந்த வார செயல்பாடுகள்",
+    comfort: "சராசரி செயல்திறன்",
+    adherence: "நினைவூட்டல் கடைப்பிடிப்பு",
+    connect: "நோயாளியை இணைக்கவும்",
+    share: "உங்கள் தனிப்பட்ட நோயாளி குறியீடு",
+    listen: "கேள்",
+    privacy: "தனிப்பட்ட பராமரிப்பு இடம்",
+    signin: "பாதுகாப்பாக உள்நுழையவும்",
+    role: "Neurovia-வை எப்படிப் பயன்படுத்துவீர்கள்?",
+    patient: "நான் ஒரு நோயாளி",
+    caregiver: "நான் ஒரு பராமரிப்பாளர்",
+    continue: "தொடரவும்",
+    consent: "Neurovia ஆதரவு தகவல்களை மட்டுமே வழங்குகிறது, மருத்துவ ஆலோசனைக்கு மாற்றல்ல என்பதைப் புரிந்துகொள்கிறேன்.",
+    empty: "இன்னும் எதுவும் திட்டமிடப்படவில்லை",
+    timeline: "சமீபத்திய செயல்பாடு",
+    signout: "வெளியேறு",
+    upcoming: "வரவிருப்பவை",
+    completedTab: "முடிந்தவை",
+    noUpcoming: "வரவிருக்கும் நினைவூட்டல்கள் இல்லை",
+    noCompleted: "இன்னும் முடிந்த நினைவூட்டல்கள் இல்லை",
+  },
+  mr: {
+    hello: "एक शांत दिवस येथून सुरू होतो",
+    subtitle: "एका वेळी एक छोटे पाऊल, तुमच्या प्रियजनांसोबत.",
+    today: "आज",
+    reminders: "तुमचे स्मरणपत्र",
+    activities: "मेंदूचे उपक्रम",
+    add: "स्मरणपत्र जोडा",
+    done: "पूर्ण",
+    play: "खेळा",
+    care: "काळजी सारांश",
+    sessions: "या आठवड्यातील उपक्रम",
+    comfort: "सरासरी कामगिरी",
+    adherence: "स्मरणपत्र पालन",
+    connect: "रुग्ण जोडा",
+    share: "तुमचा खाजगी रुग्ण कोड",
+    listen: "ऐका",
+    privacy: "खाजगी काळजी कक्ष",
+    signin: "सुरक्षित साइन इन",
+    role: "तुम्ही Neurovia कसे वापराल?",
+    patient: "मी रुग्ण आहे",
+    caregiver: "मी काळजीवाहू आहे",
+    continue: "पुढे जा",
+    consent: "Neurovia केवळ सहाय्यक माहिती देते आणि वैद्यकीय सल्ल्याचा पर्याय नाही हे मला समजते.",
+    empty: "अद्याप काहीही नियोजित नाही",
+    timeline: "अलीकडील उपक्रम",
+    signout: "साइन आउट",
+    upcoming: "येणारे",
+    completedTab: "पूर्ण झालेले",
+    noUpcoming: "कोणतेही येणारे स्मरणपत्र नाहीत",
+    noCompleted: "अद्याप कोणतेही स्मरणपत्र पूर्ण झाले नाहीत",
+  },
 };
 
 const interfaceCopy: Record<string, Record<string, string>> = {
@@ -554,7 +626,9 @@ const languageEssentials: Record<string, Record<string, string>> = {
   bn: { secureFamily:"প্রতিটি পরিবারের জন্য নিরাপদ যত্ন",landingTitle:"একসঙ্গে থাকলে স্মৃতির যত্ন সহজ হয়।",landingSubtitle:"Neurovia কোমল স্মৃতি অনুশীলন, দৈনিক রিমাইন্ডার ও বিশ্বস্ত পরিচর্যাকারীদের একটি শান্ত ব্যক্তিগত স্থানে যুক্ত করে।",encrypted:"এনক্রিপ্ট করা যত্নের রেকর্ড",controlAccess:"কে যুক্ত হবে তা আপনি ঠিক করেন",calmPath:"সামনে এগোনোর শান্ত পথ",builtFor:"রোগী ও তাদের পরিচর্যাকারীদের জন্য তৈরি",footerDisclaimer:"শুধু সহায়ক তথ্য — চিকিৎসার বিকল্প নয়।",northeast:"উত্তর-পূর্ব ভারতের জন্য তৈরি",upcoming:"আসন্ন",completedTab:"সম্পন্ন",noUpcoming:"কোনো আসন্ন রিমাইন্ডার নেই",noCompleted:"এখনও কোনো সম্পন্ন রিমাইন্ডার নেই" },
   kha: { secureFamily:"Ka jingsumar kaba shngain ïa man ka ïing",landingTitle:"Ka jingsumar jingkynmaw ka kham suk haba ngi don lang.",landingSubtitle:"Neurovia ka pynïasoh ïa ki jingïalehkai jingmut, ki jingpynkynmaw bad ki nongsumar ha ka jaka kaba jai jai bad shimet.",encrypted:"Ki record sumar ba la kyrshan",controlAccess:"Phi jied mano ban pynïasoh",calmPath:"Ka lynti kaba jai jai sha khmat",builtFor:"La shna na ka bynta ki nongpang bad nongsumar",footerDisclaimer:"Jingtip jingïarap — kam bujli ïa ka jingsumar doktor.",northeast:"La shna na ka bynta North Eastern India",upcoming:"Ban wan",completedTab:"La dep",noUpcoming:"Ym don jingpynkynmaw ban wan",noCompleted:"Ym pat don jingpynkynmaw ba la dep" },
   mni: { secureFamily:"ইমুং খুদিংগীদমক শোয়দনা ঙম্লবা কেয়র",landingTitle:"লয়ননা লৈমিন্নরবদি নীংশিংবগী কেয়র লাইথোকই।",landingSubtitle:"Neurovia-না লাইবা মেমোরি এক্টিভিটি, নুমিৎসিগী রিমাইন্দর অমসুং থাজবা কেয়রগিভরশিং প্রাইভেত মফম অমদা পুনশিল্লি।",encrypted:"এনক্রিপ্ত তৌরবা কেয়র রেকোর্দ",controlAccess:"কনা লিংক তৌগদগে নহাক্না খল্লি",calmPath:"মাঙজৌননা চৎনবগী শান্ত লম্বী",builtFor:"পেসেন্ত অমসুং কেয়রগিভরশিংগীদমক শেম্বা",footerDisclaimer:"মতেংগী ঈপাউখক্তমক — মেদিকেল কেয়রগী মহুৎ শিন্দে।",northeast:"অৱাং-নোংপোক ভারতকীদমক শেম্বা",upcoming:"লাক্কদবা",completedTab:"লোইরবা",noUpcoming:"লাক্কদবা রিমাইন্দর লৈতে",noCompleted:"লোইরবা রিমাইন্দর লৈত্রি" },
-  nag: { hello:"Aji ekta shanti laga din start koribi",subtitle:"Ekta ekta chutu step, apuni laga care circle logot.",today:"Aji",reminders:"Apuni laga reminder",activities:"Brain garden",add:"Reminder add koribi",done:"complete",play:"Khelibi",care:"Care overview",sessions:"Eitu hafta laga activity",comfort:"Average performance",adherence:"Reminder follow kora",connect:"Patient connect koribi",share:"Apuni laga private patient code",listen:"Hunibi",privacy:"Private care space",signin:"Secure sign in",role:"Apuni Neurovia kineka use koribo?",patient:"Moi patient ase",caregiver:"Moi caregiver ase",continue:"Agete jai",consent:"Moi bujise Neurovia supportive information diye, medical advice laga replacement nohoi.",empty:"Etiya eku schedule nai",timeline:"Notun activity",signout:"Sign out",upcoming:"Ahibole ase",completedTab:"Complete",noUpcoming:"Ahibole reminder nai",noCompleted:"Etiya complete reminder nai",secureFamily:"Prottek family nimite secure care",landingTitle:"Ekloge thakile memory care olop easy lage.",landingSubtitle:"Neurovia gentle memory activity, daily reminder aru trusted caregiver ke ekta shanti private space te connect kore.",encrypted:"Encrypted care record",controlAccess:"Kun connect koribo apuni decide kore",calmPath:"Agete jabole shanti laga rasta",builtFor:"Patient aru care kora manu nimite bonai ase",footerDisclaimer:"Supportive information he — medical care laga replacement nohoi.",northeast:"North Eastern India nimite bonai ase" }
+  nag: { hello:"Aji ekta shanti laga din start koribi",subtitle:"Ekta ekta chutu step, apuni laga care circle logot.",today:"Aji",reminders:"Apuni laga reminder",activities:"Brain garden",add:"Reminder add koribi",done:"complete",play:"Khelibi",care:"Care overview",sessions:"Eitu hafta laga activity",comfort:"Average performance",adherence:"Reminder follow kora",connect:"Patient connect koribi",share:"Apuni laga private patient code",listen:"Hunibi",privacy:"Private care space",signin:"Secure sign in",role:"Apuni Neurovia kineka use koribo?",patient:"Moi patient ase",caregiver:"Moi caregiver ase",continue:"Agete jai",consent:"Moi bujise Neurovia supportive information diye, medical advice laga replacement nohoi.",empty:"Etiya eku schedule nai",timeline:"Notun activity",signout:"Sign out",upcoming:"Ahibole ase",completedTab:"Complete",noUpcoming:"Ahibole reminder nai",noCompleted:"Etiya complete reminder nai",secureFamily:"Prottek family nimite secure care",landingTitle:"Ekloge thakile memory care olop easy lage.",landingSubtitle:"Neurovia gentle memory activity, daily reminder aru trusted caregiver ke ekta shanti private space te connect kore.",encrypted:"Encrypted care record",controlAccess:"Kun connect koribo apuni decide kore",calmPath:"Agete jabole shanti laga rasta",builtFor:"Patient aru care kora manu nimite bonai ase",footerDisclaimer:"Supportive information he — medical care laga replacement nohoi.",northeast:"North Eastern India nimite bonai ase" },
+  ta: { secureFamily:"ஒவ்வொரு குடும்பத்திற்கும் பாதுகாப்பான பராமரிப்பு",landingTitle:"ஒன்றாக இருக்கும்போது நினைவாற்றல் பராமரிப்பு எளிதாகிறது.",landingSubtitle:"Neurovia அமைதியான தனிப்பட்ட இடத்தில் அறிவாற்றல் செயல்பாடுகள், தினசரி நினைவூட்டல்கள் மற்றும் நம்பகமான பராமரிப்பாளர்களை இணைக்கிறது.",encrypted:"மறையாக்கப்பட்ட பராமரிப்பு பதிவுகள்",controlAccess:"யார் இணைவதை நீங்கள் தீர்மானிக்கிறீர்கள்",calmPath:"முன்னே செல்ல அமைதியான பாதை",builtFor:"நோயாளிகளுக்கும் அவர்களைப் பராமரிப்பவர்களுக்கும் உருவாக்கப்பட்டது",footerDisclaimer:"ஆதரவுத் தகவல் மட்டுமே — மருத்துவ சிகிச்சைக்கு மாற்றல்ல.",northeast:"இந்தியாவின் 9 மொழிகளுக்காக உருவாக்கப்பட்டது",upcoming:"வரவிருப்பவை",completedTab:"முடிந்தவை",noUpcoming:"வரவிருக்கும் நினைவூட்டல்கள் இல்லை",noCompleted:"முடிந்த நினைவூட்டல்கள் இல்லை" },
+  mr: { secureFamily:"प्रत्येक कुटुंबासाठी सुरक्षित काळजी",landingTitle:"एकत्र असताना स्मृती काळजी अधिक हलकी वाटते.",landingSubtitle:"Neurovia एका शांत, खाजगी जागेत संज्ञानात्मक उपक्रम, दैनंदिन स्मरणपत्रे आणि विश्वासू काळजीवाहूंना जोडते.",encrypted:"एनक्रिप्टेड काळजी नोंदी",controlAccess:"कोण जोडले जावे हे तुम्ही ठरवता",calmPath:"पुढे जाण्याचा शांत मार्ग",builtFor:"रुग्ण आणि त्यांची काळजी घेणाऱ्यांसाठी तयार केलेले",footerDisclaimer:"केवळ सहाय्यक माहिती — वैद्यकीय उपचाराचा पर्याय नाही.",northeast:"भारताच्या ९ भाषांसाठी तयार केलेले",upcoming:"येणारे",completedTab:"पूर्ण झालेले",noUpcoming:"येणारे स्मरणपत्र नाही",noCompleted:"अद्याप कोणतेही पूर्ण स्मरणपत्र नाही" }
 };
 const careSafetyCopy: Record<string, Record<string, string>> = {
   en: {
@@ -567,7 +641,9 @@ const careSafetyCopy: Record<string, Record<string, string>> = {
   bn: {careTeam:"যত্ন দল",doctorAppointments:"ডাক্তার ও অ্যাপয়েন্টমেন্ট",connectDoctor:"ডাক্তারের সঙ্গে যুক্ত হন",safety:"নিরাপত্তা",mySafetyZone:"আমার নিরাপত্তা অঞ্চল",sharingActive:"লোকেশন শেয়ার সক্রিয়",consentNeeded:"অনুমতি প্রয়োজন",notActive:"সক্রিয় নয়",selectDoctor:"ডাক্তার বাছুন",noDoctor:"কোনো ডাক্তার যুক্ত নেই",setSafetyZone:"নিরাপত্তা অঞ্চল ঠিক করুন",boundaryActive:"সীমা সক্রিয়",notConfigured:"ঠিক করা হয়নি",careTeamIntro:"বিশ্বস্ত ডাক্তার, অ্যাপয়েন্টমেন্ট ও কল পরিচালনা করুন।",safetyZone:"নিরাপত্তা অঞ্চল",safetyIntro:"সম্মতি-ভিত্তিক সীমা ও পরিচর্যাকারীর জন্য স্পষ্ট সতর্কতা।",doctorSelection:"ডাক্তার নির্বাচন",connectedDoctor:"যুক্ত ডাক্তার",connectADoctor:"ডাক্তার যুক্ত করুন",searchDoctors:"ডাক্তার, বিশেষত্ব, শহর বা রাজ্য খুঁজুন",connect:"যুক্ত করুন",myCareTeam:"আমার যত্ন দল",scheduling:"সময় নির্ধারণ",newAppointment:"নতুন অ্যাপয়েন্টমেন্ট",dateTime:"তারিখ ও সময়",consultationType:"পরামর্শের ধরন",videoCall:"ভিডিও কল",voiceCall:"ভয়েস কল",inPerson:"সশরীরে",reasonBrief:"কারণ (সংক্ষেপে)",scheduleAppointment:"অ্যাপয়েন্টমেন্ট ঠিক করুন",consultations:"পরামর্শ",appointments:"অ্যাপয়েন্টমেন্ট",noAppointments:"কোনো অ্যাপয়েন্টমেন্ট নেই।",verificationPending:"যাচাই বাকি",safetyBoundary:"নিরাপত্তা সীমা",familiarSafeArea:"পরিচিত নিরাপদ এলাকা ঠিক করুন",live:"লাইভ",notTracking:"ট্র্যাকিং বন্ধ",setSafeBoundary:"নিরাপদ সীমা ঠিক করুন",findCentre:"সঠিক কেন্দ্র খুঁজুন",searchHome:"বাড়ি, ল্যান্ডমার্ক বা ঠিকানা খুঁজুন",search:"খুঁজুন",usePatientLocation:"রোগীর লোকেশন নিন",useMyLocation:"আমার লোকেশন নিন",chooseAreaSize:"এলাকার আকার বাছুন",zoneName:"এলাকার নাম",customRadius:"নিজস্ব ব্যাসার্ধ",metres:"মিটার",checkSave:"যাচাই করে সেভ করুন",saveSafetyZone:"নিরাপত্তা অঞ্চল সেভ করুন",locationSharing:"লোকেশন শেয়ারিং",noZone:"পরিচর্যাকারী নিরাপত্তা অঞ্চল ঠিক করেননি।",allowOnce:"শুধু একবার অনুমতি দিন",allowLocation:"লোকেশন অনুমতি দিয়ে শুরু করুন",outsideBoundary:"সীমার বাইরে",insideBoundary:"সীমার ভিতরে",waitingLocation:"লোকেশনের অপেক্ষা",locationBlocked:"লোকেশন বন্ধ আছে",pauseDevice:"এই ডিভাইসে থামান",enableTracking:"স্বয়ংক্রিয় ট্র্যাকিং চালু করুন",resumeTracking:"ট্র্যাকিং আবার চালু করুন",withdrawConsent:"সম্মতি তুলে সর্বশেষ লোকেশন মুছুন",boundaryAlerts:"সীমা সতর্কতা",reviewed:"দেখা হয়েছে",needsAttention:"মনোযোগ প্রয়োজন",openMaps:"Google Maps-এ খুলুন",markReviewed:"দেখা হয়েছে চিহ্নিত করুন",trackingHow:"স্বয়ংক্রিয় ট্র্যাকিং কীভাবে কাজ করে"},
   kha: {careTeam:"Ka kynhun sumar",doctorAppointments:"Doktor bad ki appointment",connectDoctor:"Pynïasoh bad doktor",safety:"Jingshngain",mySafetyZone:"Ka thaiñ jingshngain jong nga",sharingActive:"Ka jingïasam jaka ka treikam",consentNeeded:"Donkam jingmynjur",notActive:"Kam treikam",selectDoctor:"Jied doktor",noDoctor:"Ym pat pynïasoh doktor",setSafetyZone:"Burom ïa ka thaiñ jingshngain",boundaryActive:"Ka pud ka treikam",notConfigured:"Ym pat buh",careTeamIntro:"Pynïaid ïa ki doktor, appointment bad call ba shaniah.",safetyZone:"Ka thaiñ jingshngain",safetyIntro:"Ka pud ba don jingmynjur bad ki jingmaham kiba shai.",doctorSelection:"Jied doktor",connectedDoctor:"Doktor ba la pynïasoh",connectADoctor:"Pynïasoh doktor",searchDoctors:"Wad doktor, specialty, shnong ne jylla",connect:"Pynïasoh",myCareTeam:"Ka kynhun sumar jong nga",scheduling:"Buh por",newAppointment:"Appointment thymmai",dateTime:"Tarik bad por",consultationType:"Jait jingïakynduh",videoCall:"Video call",voiceCall:"Voice call",inPerson:"Face to face",reasonBrief:"Daw (lyngkot)",scheduleAppointment:"Buh appointment",consultations:"Ki jingïakynduh",appointments:"Ki appointment",noAppointments:"Ym don appointment.",verificationPending:"Dang ap jingpynshisha",safetyBoundary:"Ka pud jingshngain",familiarSafeArea:"Buh ka jaka ba shngain",live:"Live",notTracking:"Ym tracking",setSafeBoundary:"Buh ka pud ba shngain",findCentre:"Wad ïa ka pdeng",searchHome:"Wad ïing, landmark ne address",search:"Wad",usePatientLocation:"Py_n_donkam jaka nongpang",useMyLocation:"Pyndonkam jaka jong nga",chooseAreaSize:"Jied jingheh ka jaka",zoneName:"Kyrteng ka jaka",customRadius:"Radius",metres:"metre",checkSave:"Peit bad save",saveSafetyZone:"Save safety zone",locationSharing:"Sam jaka",noZone:"Ym pat buh safety zone.",allowOnce:"Ai jingbit tang shisien",allowLocation:"Ai jingbit jaka bad sdang",outsideBoundary:"Shabar pud",insideBoundary:"Hapoh pud",waitingLocation:"Ap ïa ka jaka",locationBlocked:"La khang location",pauseDevice:"Pynsangeh ha kane ka device",enableTracking:"Pynmeh automatic tracking",resumeTracking:"Sdang biang tracking",withdrawConsent:"Weng jingmynjur bad delete jaka",boundaryAlerts:"Ki jingmaham pud",reviewed:"La peit",needsAttention:"Donkam jingpeit",openMaps:"Plie ha Google Maps",markReviewed:"Mark ba la peit",trackingHow:"Kumno automatic tracking ka treikam"},
   mni: {careTeam:"কেয়র তীম",doctorAppointments:"দোক্তর অমসুং এপোইন্তমেন্ত",connectDoctor:"দোক্তরগা লিংক তৌবা",safety:"শোয়দনা লেইবা",mySafetyZone:"ঐগী সেফ্তি জোন",sharingActive:"লোকেসন শেয়র তৌরি",consentNeeded:"অয়াবা দরকার",notActive:"এক্টিভ নত্তে",selectDoctor:"দোক্তর খনবা",noDoctor:"দোক্তর লিংক তৌদ্রি",setSafetyZone:"সেফ্তি জোন শেম্বা",boundaryActive:"বাউন্দরি এক্টিভ ওই",notConfigured:"শেমদ্রি",careTeamIntro:"থাজবা দোক্তর, এপোইন্তমেন্ত অমসুং কোল মেনেজ তৌরো।",safetyZone:"সেফ্তি জোন",safetyIntro:"কনসেন্তগী মতুং ইন্না বাউন্দরি অমসুং কেয়রগিভরগী এলার্ত।",doctorSelection:"দোক্তর খনবা",connectedDoctor:"লিংক তৌরবা দোক্তর",connectADoctor:"দোক্তর লিংক তৌবা",searchDoctors:"দোক্তর, স্পেসিএলিতি, সহর নত্রগা স্তেত থিবা",connect:"লিংক তৌবা",myCareTeam:"ঐগী কেয়র তীম",scheduling:"মতম লেপ্পা",newAppointment:"অনৌবা এপোইন্তমেন্ত",dateTime:"তারিখ অমসুং মতম",consultationType:"কনসলতেসনগী মখল",videoCall:"ভিদিও কোল",voiceCall:"ভোইস কোল",inPerson:"মীৎয়েংনা",reasonBrief:"মরম (অতেনবা)",scheduleAppointment:"এপোইন্তমেন্ত শেদ্যুল তৌবা",consultations:"কনসলতেসন",appointments:"এপোইন্তমেন্ত",noAppointments:"এপোইন্তমেন্ত লেইতে।",verificationPending:"ভেরিফিকেসন লোইদ্রি",safetyBoundary:"সেফ্তি বাউন্দরি",familiarSafeArea:"চঙনবা সেফ এরিয়া শেম্বা",live:"লাইভ",notTracking:"ত্রেক তৌদে",setSafeBoundary:"সেফ বাউন্দরি শেম্বা",findCentre:"অচুম্বা সেন্তর থিবা",searchHome:"য়ুম, লেন্দমার্ক নত্রগা এদ্রেস থিবা",search:"থিবা",usePatientLocation:"পেসেন্তকী লোকেসন শিজিন্নবা",useMyLocation:"ঐগী লোকেসন শিজিন্নবা",chooseAreaSize:"এরিয়াগী চাওবা খনবা",zoneName:"জোনগী মমিং",customRadius:"রেদিয়স",metres:"মিতর",checkSave:"য়েংসিনদুনা সেভ তৌবা",saveSafetyZone:"সেফ্তি জোন সেভ তৌবা",locationSharing:"লোকেসন শেয়রিং",noZone:"কেয়রগিভরনা সেফ্তি জোন শেমদ্রি।",allowOnce:"অমুক্তং অয়াবা পীবা",allowLocation:"লোকেসন অয়াবা পীদুনা হৌবা",outsideBoundary:"বাউন্দরি মপান্দা",insideBoundary:"বাউন্দরি মনুংদা",waitingLocation:"লোকেসন ঙাইরি",locationBlocked:"লোকেসন ব্লোক তৌরে",pauseDevice:"দিভাইস অসিদা লেপ্পা",enableTracking:"ওতোমেতিক ত্রেকিং হৌবা",resumeTracking:"ত্রেকিং অমুক হৌবা",withdrawConsent:"কনসেন্ত লৌথোকদুনা লোকেসন মুথত্পা",boundaryAlerts:"বাউন্দরি এলার্ত",reviewed:"য়েংলে",needsAttention:"খন্নবা দরকার",openMaps:"Google Maps-তা হাংবা",markReviewed:"য়েংলে হায়না মার্ক তৌবা",trackingHow:"ওতোমেতিক ত্রেকিং করম্না তৌবগে"},
-  nag: {careTeam:"Care team",doctorAppointments:"Doctor aru appointment",connectDoctor:"Doctor logot connect koribi",safety:"Safety",mySafetyZone:"Moi laga safety zone",sharingActive:"Location share hoi ase",consentNeeded:"Permission lage",notActive:"Active nai",selectDoctor:"Doctor choose koribi",noDoctor:"Doctor connect nai",setSafetyZone:"Safety zone set koribi",boundaryActive:"Boundary active ase",notConfigured:"Set kora nai",careTeamIntro:"Trusted doctor, appointment aru call manage koribi.",safetyZone:"Safety zone",safetyIntro:"Permission logot boundary aru caregiver nimite clear alert.",doctorSelection:"Doctor selection",connectedDoctor:"Connected doctor",connectADoctor:"Doctor connect koribi",searchDoctors:"Doctor, specialty, city nohoile state bisaribi",connect:"Connect",myCareTeam:"Moi laga care team",scheduling:"Time set kora",newAppointment:"Notun appointment",dateTime:"Date aru time",consultationType:"Consultation type",videoCall:"Video call",voiceCall:"Voice call",inPerson:"Samna-samni",reasonBrief:"Karon (short te)",scheduleAppointment:"Appointment set koribi",consultations:"Consultation",appointments:"Appointment",noAppointments:"Appointment schedule nai.",verificationPending:"Verification baki ase",safetyBoundary:"Safety boundary",familiarSafeArea:"Jana safe area set koribi",live:"Live",notTracking:"Tracking nai",setSafeBoundary:"Safe boundary set koribi",findCentre:"Thik centre bisaribi",searchHome:"Ghor, landmark nohoile address bisaribi",search:"Bisaribi",usePatientLocation:"Patient laga location use koribi",useMyLocation:"Moi laga location use koribi",chooseAreaSize:"Area size choose koribi",zoneName:"Zone laga naam",customRadius:"Custom radius",metres:"metre",checkSave:"Check kori save koribi",saveSafetyZone:"Safety zone save koribi",locationSharing:"Location sharing",noZone:"Caregiver etiya safety zone set kora nai.",allowOnce:"Ekbar permission dibi",allowLocation:"Location allow kori start",outsideBoundary:"Boundary bahar te",insideBoundary:"Boundary bhitor te",waitingLocation:"Location wait kori ase",locationBlocked:"Location block ase",pauseDevice:"Eitu device te pause",enableTracking:"Automatic tracking on koribi",resumeTracking:"Tracking aru start koribi",withdrawConsent:"Permission hatai latest location delete koribi",boundaryAlerts:"Boundary alert",reviewed:"Sabi loise",needsAttention:"Attention lage",openMaps:"Google Maps te khulibi",markReviewed:"Reviewed mark koribi",trackingHow:"Automatic tracking kineka kaam kore"}
+  nag: {careTeam:"Care team",doctorAppointments:"Doctor aru appointment",connectDoctor:"Doctor logot connect koribi",safety:"Safety",mySafetyZone:"Moi laga safety zone",sharingActive:"Location share hoi ase",consentNeeded:"Permission lage",notActive:"Active nai",selectDoctor:"Doctor choose koribi",noDoctor:"Doctor connect nai",setSafetyZone:"Safety zone set koribi",boundaryActive:"Boundary active ase",notConfigured:"Set kora nai",careTeamIntro:"Trusted doctor, appointment aru call manage koribi.",safetyZone:"Safety zone",safetyIntro:"Permission logot boundary aru caregiver nimite clear alert.",doctorSelection:"Doctor selection",connectedDoctor:"Connected doctor",connectADoctor:"Doctor connect koribi",searchDoctors:"Doctor, specialty, city nohoile state bisaribi",connect:"Connect",myCareTeam:"Moi laga care team",scheduling:"Time set kora",newAppointment:"Notun appointment",dateTime:"Date aru time",consultationType:"Consultation type",videoCall:"Video call",voiceCall:"Voice call",inPerson:"Samna-samni",reasonBrief:"Karon (short te)",scheduleAppointment:"Appointment set koribi",consultations:"Consultation",appointments:"Appointment",noAppointments:"Appointment schedule nai.",verificationPending:"Verification baki ase",safetyBoundary:"Safety boundary",familiarSafeArea:"Jana safe area set koribi",live:"Live",notTracking:"Tracking nai",setSafeBoundary:"Safe boundary set koribi",findCentre:"Thik centre bisaribi",searchHome:"Ghor, landmark nohoile address bisaribi",search:"Bisaribi",usePatientLocation:"Patient laga location use koribi",useMyLocation:"Moi laga location use koribi",chooseAreaSize:"Area size choose koribi",zoneName:"Zone laga naam",customRadius:"Custom radius",metres:"metre",checkSave:"Check kori save koribi",saveSafetyZone:"Safety zone save koribi",locationSharing:"Location sharing",noZone:"Caregiver etiya safety zone set kora nai.",allowOnce:"Ekbar permission dibi",allowLocation:"Location allow kori start",outsideBoundary:"Boundary bahar te",insideBoundary:"Boundary bhitor te",waitingLocation:"Location wait kori ase",locationBlocked:"Location block ase",pauseDevice:"Eitu device te pause",enableTracking:"Automatic tracking on koribi",resumeTracking:"Tracking aru start koribi",withdrawConsent:"Permission hatai latest location delete koribi",boundaryAlerts:"Boundary alert",reviewed:"Sabi loise",needsAttention:"Attention lage",openMaps:"Google Maps te khulibi",markReviewed:"Reviewed mark koribi",trackingHow:"Automatic tracking kineka kaam kore"},
+  ta: {careTeam:"பராமரிப்பு குழு",doctorAppointments:"மருத்துவர் & சந்திப்புகள்",connectDoctor:"மருத்துவருடன் இணையவும்",safety:"பாதுகாப்பு",mySafetyZone:"என் பாதுகாப்பு மண்டலம்",sharingActive:"இருப்பிடப் பகிர்வு இயக்கத்தில் உள்ளது",consentNeeded:"ஒப்புதல் தேவை",notActive:"செயலில் இல்லை",selectDoctor:"மருத்துவரைத் தேர்ந்தெடு",noDoctor:"மருத்துவர் இணைக்கப்படவில்லை",setSafetyZone:"பாதுகாப்பு மண்டலம் அமைக்கவும்",boundaryActive:"எல்லை செயலில் உள்ளது",notConfigured:"அமைக்கப்படவில்லை",careTeamIntro:"நம்பகமான பராமரிப்பு இணைப்புகள், சந்திப்புகள் மற்றும் அழைப்புகளை நிர்வகிக்கவும்.",safetyZone:"பாதுகாப்பு மண்டலம்",safetyIntro:"ஒப்புதல் அடிப்படையிலான எல்லை மற்றும் பராமரிப்பாளருக்கான தெளிவான எச்சரிக்கைகள்.",doctorSelection:"மருத்துவர் தேர்வு",connectedDoctor:"இணைக்கப்பட்ட மருத்துவர்",connectADoctor:"மருத்துவரை இணை",doctorSearchHelp:"இந்தியா முழுவதும் உள்ள பதிவு செய்யப்பட்ட மருத்துவர்களைத் தேடவும் அல்லது தனிப்பட்ட குறியீட்டை உள்ளிடவும்.",searchDoctors:"மருத்துவர், சிறப்பு, நகரம் அல்லது மாநிலம் தேடு",orPrivateCode:"அல்லது தனிப்பட்ட குறியீட்டைப் பயன்படுத்து",connect:"இணை",myCareTeam:"என் பராமரிப்பு குழு",caregiverConnectHelp:"உங்கள் பராமரிப்பாளர் மருத்துவரின் தனிப்பட்ட குறியீட்டைப் பயன்படுத்தி இணைக்கலாம்.",scheduling:"நேரம் திட்டமிடல்",newAppointment:"புதிய சந்திப்பு",connectBeforeScheduling:"நேரம் ஒதுக்கும் முன் மருத்துவரை இணைக்கவும்.",dateTime:"தேதி மற்றும் நேரம்",consultationType:"ஆலோசனை வகை",videoCall:"வீடியோ அழைப்பு",voiceCall:"குரல் அழைப்பு",inPerson:"நேரில்",reasonBrief:"காரணம் (சுருக்கமாக)",reasonPlaceholder:"தொடர் பரிசோதனை அல்லது கவலை",schedulingNow:"திட்டமிடப்படுகிறது…",scheduleAppointment:"சந்திப்பைத் திட்டமிடு",consultations:"ஆலோசனைகள்",appointments:"சந்திப்புகள்",careAppointment:"பராமரிப்பு சந்திப்பு",join:"சேர்",noAppointments:"சந்திப்புகள் எதுவும் திட்டமிடப்படவில்லை.",verifiedRegistration:"HPR / பதிவு சரிபார்க்கப்பட்டது",verificationPending:"சரிபார்ப்பு நிலுவையில்",appointmentScheduled:"சந்திப்பு திட்டமிடப்பட்டது.",safetyBoundary:"பாதுகாப்பு எல்லை",familiarSafeArea:"பழக்கமான பாதுகாப்பான பகுதியை அமைக்கவும்",live:"நேரலை",notTracking:"கண்காணிக்கவில்லை",safetyMap:"பாதுகாப்பு மண்டல வரைபடம்",setSafeBoundary:"பாதுகாப்பான எல்லையை அமை",setupIntro:"இந்த மூன்று படிகளைப் பின்பற்றவும். நீலப் பின்னை இழுத்து மையத்தை மாற்றலாம்.",findCentre:"சரியான மையத்தைக் கண்டறி",findCentreHelp:"வீடு/முகவரியைத் தேடவும், நோயாளியின் கடைசி இருப்பிடத்தைப் பயன்படுத்தவும் அல்லது வரைபடத்தைத் தட்டவும்.",searchHome:"வீடு, அடையாளம் அல்லது முகவரியைத் தேடு",search:"தேடு",searching:"தேடுகிறது…",usePatientLocation:"நோயாளி இருப்பிடத்தைப் பயன்படுத்து",useMyLocation:"என் இருப்பிடத்தைப் பயன்படுத்து",mapHelp:"மையத்தைச் சரிசெய்ய வரைபடத்தில் தட்டவும் அல்லது பின்னை இழுக்கவும்.",chooseAreaSize:"பகுதியின் அளவைத் தேர்ந்தெடு",circleUpdates:"வட்டம் உடனடியாகப் புதுப்பிக்கப்படும்.",zoneName:"மண்டலத்தின் பெயர்",customRadius:"விருப்ப ஆரம்",metres:"மீட்டர்",checkSave:"சரிபார்த்துச் சேமி",consentRemains:"எல்லையைத் திருத்தும்போது நோயாளியின் ஒப்புதல் செயலில் இருக்கும்.",saveSafetyZone:"பாதுகாப்பு மண்டலத்தைச் சேமி",saveChanges:"மாற்றங்களைச் சேமி",safetyZoneSaved:"பாதுகாப்பு மண்டலம் சேமிக்கப்பட்டது",locationSharing:"இருப்பிடப் பகிர்வு",caregiverSetBoundary:"உங்கள் பராமரிப்பாளர் இந்த எல்லையை அமைத்தார். சமீபத்திய இருப்பிடம் மட்டுமே சேமிக்கப்படும்.",noZone:"பராமரிப்பாளர் இன்னும் பாதுகாப்பு மண்டலத்தை அமைக்கவில்லை.",allowOnce:"ஒருமுறை மட்டும் அனுமதி",futureTracking:"உங்கள் ஒப்புதல் சேமிக்கப்பட்டது. உலாவி அனுமதி இருந்தால் தானாகக் கண்காணிக்கப்படும்.",allowLocation:"இருப்பிடத்தை அனுமதித்துத் தொடங்கு",outsideBoundary:"எல்லைக்கு வெளியே",insideBoundary:"எல்லைக்கு உள்ளே",waitingLocation:"இருப்பிடத்திற்காகக் காத்திருக்கிறது",startTracking:"வீட்டை விட்டு வெளியேறும்போது கண்காணிப்பைத் தொடங்குங்கள்.",locationBlocked:"இருப்பிடம் தடுக்கப்பட்டுள்ளது",locationHelp:"உலாவி அமைப்புகள் → இந்த தளம் → இருப்பிடம் → அனுமதி.",pauseDevice:"இந்தச் சாதனத்தில் நிறுத்து",enableTracking:"தானியங்கி கண்காணிப்பை இயக்கு",resumeTracking:"கண்காணிப்பைத் தொடர்",withdrawConsent:"ஒப்புதலைத் திரும்பப் பெற்று இருப்பிடத்தை அழி",boundaryAlerts:"எல்லை எச்சரிக்கைகள்",reviewed:"பார்க்கப்பட்டது",needsAttention:"கவனம் தேவை",openMaps:"Google Maps-இல் திற",markReviewed:"பார்த்ததாகக் குறி",trackingHow:"தானியங்கி கண்காணிப்பு எப்படி வேலை செய்கிறது",trackingExplanation:"ஒப்புதல் ஒருமுறை கோரப்பட்டு Neurovia திறந்திருக்கும் போது கண்காணிப்பு தொடரும்."},
+  mr: {careTeam:"काळजी पथक",doctorAppointments:"डॉक्टर आणि भेटी",connectDoctor:"डॉक्टरांशी जोडा",safety:"सुरक्षा",mySafetyZone:"माझे सुरक्षा क्षेत्र",sharingActive:"स्थान सामायिकरण सक्रिय आहे",consentNeeded:"परवानगी आवश्यक",notActive:"सक्रिय नाही",selectDoctor:"डॉक्टर निवडा",noDoctor:"कोणतेही डॉक्टर जोडलेले नाहीत",setSafetyZone:"सुरक्षा क्षेत्र निश्चित करा",boundaryActive:"सीमा सक्रिय आहे",notConfigured:"निश्चित केलेले नाही",careTeamIntro:"विश्वासू काळजी संपर्क, भेटी आणि कॉल व्यवस्थापित करा.",safetyZone:"सुरक्षा क्षेत्र",safetyIntro:"संमती-आधारित सीमा आणि काळजीवाहूसाठी स्पष्ट सूचना.",doctorSelection:"डॉक्टर निवड",connectedDoctor:"जोडलेले डॉक्टर",connectADoctor:"डॉक्टर जोडा",doctorSearchHelp:"भारतभरातील नोंदणीकृत डॉक्टर शोधा किंवा त्यांचा Neurovia कोड प्रविष्ट करा.",searchDoctors:"डॉक्टर, तज्ञता, शहर किंवा राज्य शोधा",orPrivateCode:"किंवा खाजगी कोड वापरा",connect:"जोडा",myCareTeam:"माझे काळजी पथक",caregiverConnectHelp:"तुमचे काळजीवाहू डॉक्टरांच्या खाजगी कोडने त्यांना जोडू शकतात.",scheduling:"वेळ ठरवणे",newAppointment:"नवीन भेट",connectBeforeScheduling:"वेळ ठरवण्यापूर्वी डॉक्टर जोडा.",dateTime:"तारीख आणि वेळ",consultationType:"सल्ला प्रकार",videoCall:"व्हिडिओ कॉल",voiceCall:"व्हॉईस कॉल",inPerson:"प्रत्यक्ष भेट",reasonBrief:"कारण (थोडक्यात)",reasonPlaceholder:"फॉलो-अप किंवा तक्रार",schedulingNow:"निश्चित होत आहे…",scheduleAppointment:"भेट निश्चित करा",consultations:"सल्ले",appointments:"भेटी",careAppointment:"काळजी भेट",join:"सामील व्हा",noAppointments:"कोणत्याही भेटी ठरलेल्या नाहीत.",verifiedRegistration:"HPR / नोंदणी सत्यापित",verificationPending:"सत्यापन प्रलंबित",appointmentScheduled:"भेट निश्चित झाली.",safetyBoundary:"सुरक्षा सीमा",familiarSafeArea:"परिचित सुरक्षित क्षेत्र सेट करा",live:"थेट",notTracking:"ट्रॅकिंग बंद",safetyMap:"सुरक्षा क्षेत्र नकाशा",setSafeBoundary:"सुरक्षित सीमा सेट करा",setupIntro:"हे तीन टप्पे पूर्ण करा. केंद्र बदलण्यासाठी पिन ड्रॅग करा.",findCentre:"योग्य केंद्र शोधा",findCentreHelp:"घर/पत्ता शोधा, रुग्णाचे शेवटचे स्थान वापरा किंवा नकाशावर टॅप करा.",searchHome:"घर, खूण किंवा पत्ता शोधा",search:"शोधा",searching:"शोधत आहे…",usePatientLocation:"रुग्णाचे स्थान वापरा",useMyLocation:"माझे स्थान वापरा",mapHelp:"केंद्र ठीक करण्यासाठी नकाशावर टॅप करा किंवा पिन ओढा.",chooseAreaSize:"क्षेत्राचा आकार निवडा",circleUpdates:"वर्तुळ लगेच अद्ययावत होते.",zoneName:"क्षेत्राचे नाव",customRadius:"कस्टम त्रिज्या",metres:"मीटर",checkSave:"तपासा आणि जतन करा",consentRemains:"सीमा बदलताना रुग्णाची एकदा दिलेली संमती कायम राहते.",saveSafetyZone:"सुरक्षा क्षेत्र जतन करा",saveChanges:"बदल जतन करा",safetyZoneSaved:"सुरक्षा क्षेत्र जतन केले",locationSharing:"स्थान सामायिकरण",caregiverSetBoundary:"तुमच्या काळजीवाहूने ही सीमा सेट केली आहे. Neurovia फक्त ताजे स्थान जतन करते.",noZone:"काळजीवाहूने अद्याप सुरक्षा क्षेत्र सेट केलेले नाही.",allowOnce:"फक्त एकदा परवानगी द्या",futureTracking:"तुमची संमती जतन केली आहे. ब्राउझर परवानगी असल्यास ट्रॅकिंग आपोआप सुरू होईल.",allowLocation:"स्थानाची परवानगी देऊन सुरू करा",outsideBoundary:"सीमेबाहेर",insideBoundary:"सीमेआत",waitingLocation:"स्थानाची प्रतीक्षा",startTracking:"घरातून बाहेर पडताना ट्रॅकिंग सुरू करा.",locationBlocked:"स्थान अवरोधित आहे",locationHelp:"ब्राउझर सेटिंग्ज → ही वेबसाइट → स्थान → परवानगी द्या.",pauseDevice:"या डिव्हाइसवर थांबवा",enableTracking:"स्वयंचलित ट्रॅकिंग सुरू करा",resumeTracking:"ट्रॅकिंग पुन्हा सुरू करा",withdrawConsent:"संमती मागे घ्या आणि स्थान हटवा",boundaryAlerts:"सीमा सूचना",reviewed:"पाहिले",needsAttention:"लक्ष आवश्यक",openMaps:"Google Maps मध्ये उघडा",markReviewed:"पाहिले म्हणून चिन्हांकित करा",trackingHow:"स्वयंचलित ट्रॅकिंग कसे कार्य करते",trackingExplanation:"संमती एकदा मागितली जाते आणि Neurovia उघडे असताना ट्रॅकिंग पुन्हा सुरू होते."}
 };
 Object.entries(careSafetyCopy).forEach(([language, values]) => Object.assign(interfaceCopy[language], values));
 const careStatusCopy: Record<string, Record<string, string>> = {
@@ -577,7 +653,9 @@ const careStatusCopy: Record<string, Record<string, string>> = {
   bn: { appointmentMinute:"মিনিট",statusScheduled:"নির্ধারিত",statusCompleted:"সম্পন্ন",statusCancelled:"বাতিল",homeSafetyZone:"বাড়ির নিরাপত্তা অঞ্চল" },
   kha: { appointmentMinute:"minit",statusScheduled:"La buh",statusCompleted:"La dep",statusCancelled:"La pynduh",homeSafetyZone:"Ka thaiñ jingshngain ïing" },
   mni: { appointmentMinute:"মিনিত",statusScheduled:"মতম লেপ্পা",statusCompleted:"লোইরে",statusCancelled:"কেনসেল তৌরে",homeSafetyZone:"য়ুমগী সেফ্তি জোন" },
-  nag: { appointmentMinute:"minute",statusScheduled:"Schedule hoise",statusCompleted:"Complete",statusCancelled:"Cancel",homeSafetyZone:"Ghor laga safety zone" }
+  nag: { appointmentMinute:"minute",statusScheduled:"Schedule hoise",statusCompleted:"Complete",statusCancelled:"Cancel",homeSafetyZone:"Ghor laga safety zone" },
+  ta: { appointmentMinute:"நிமிடம்",statusScheduled:"திட்டமிடப்பட்டது",statusCompleted:"முடிந்தது",statusCancelled:"ரத்து செய்யப்பட்டது",homeSafetyZone:"வீட்டு பாதுகாப்பு மண்டலம்" },
+  mr: { appointmentMinute:"मिनिट",statusScheduled:"निश्चित",statusCompleted:"पूर्ण",statusCancelled:"रद्द",homeSafetyZone:"घर सुरक्षा क्षेत्र" }
 };
 Object.entries(careStatusCopy).forEach(([language, values]) => Object.assign(interfaceCopy[language], values));
 const toolkitCopy: Record<string, Record<string, string>> = {
@@ -587,7 +665,9 @@ const toolkitCopy: Record<string, Record<string, string>> = {
   bn: {lifeStory:"আপনার ব্যক্তিগত জীবনকথা",lifeStoryIntro:"ছবি, কণ্ঠ ও পরিবারের তথ্য এই রোগী ID-র সঙ্গে নিরাপদে যুক্ত থাকে।",photos:"ছবি",voice:"কণ্ঠ",family:"পরিবার",myAI:"আমার AI",privacyTab:"গোপনীয়তা",addMoment:"জীবনের একটি মুহূর্ত যোগ করুন",photo:"ছবি",memoryTitle:"স্মৃতির শিরোনাম",dateYear:"তারিখ বা বছর",whoHere:"এখানে কে আছেন?",whatHappened:"কী ঘটেছিল?",savePhoto:"ছবি ব্যক্তিগতভাবে সেভ করুন",recordVoice:"পরিচিত কণ্ঠ রেকর্ড করুন",recordingTitle:"রেকর্ডিংয়ের শিরোনাম",helpfulContext:"সহায়ক তথ্য",stopSave:"থামিয়ে সেভ করুন",startRecording:"কণ্ঠ রেকর্ড শুরু করুন",chooseAudio:"অথবা অডিও ফাইল বাছুন",addFamilyTree:"পরিবারের গাছে যোগ করুন",name:"নাম",relationship:"সম্পর্ক",helpfulDetails:"সহায়ক বিবরণ",addFamily:"পরিবারের সদস্য যোগ করুন",familyEmpty:"আপনার পরিবার এখানে দেখা যাবে।",privateAssistant:"ব্যক্তিগত সহায়ক",talkTo:"Neurovia-র সঙ্গে কথা বলুন",listeningNow:"আমি শুনছি…",yourQuestion:"আপনার প্রশ্ন",thinking:"ভাবছি…",askNeurovia:"Neurovia-কে জিজ্ঞাসা করুন",listenAgain:"আবার শুনুন",privacyControls:"রোগীর গোপনীয়তা নিয়ন্ত্রণ",deleteMemory:"মুছুন",deleteConfirm:"এই স্মৃতি স্থায়ীভাবে মুছবেন?",tapOpen:"খুলতে ট্যাপ করুন",noMemories:"এখনও কোনো স্মৃতি নেই। ইচ্ছেমতো যোগ করুন।"},
   kha: {lifeStory:"Ka jingïathuhkhana shimet jong phi",lifeStoryIntro:"Ki dur, ki sur bad ka jingtip ïing ki neh bad kane ka patient ID.",photos:"Ki dur",voice:"Sur",family:"Ka ïing",myAI:"AI jong nga",privacyTab:"Privacy",addMoment:"Pynrung kawei ka jingkynmaw",photo:"Dur",memoryTitle:"Kyrteng jingkynmaw",dateYear:"Tarik ne snem",whoHere:"Mano ba don hangne?",whatHappened:"Kaei kaba jia?",savePhoto:"Save dur shimet",recordVoice:"Record ïa ka sur ba ju tip",recordingTitle:"Kyrteng recording",helpfulContext:"Jingtip jingïarap",stopSave:"Pynsangeh bad save",startRecording:"Sdang voice recording",chooseAudio:"Ne jied audio file",addFamilyTree:"Pynrung ha family tree",name:"Kyrteng",relationship:"Jingïadei",helpfulDetails:"Ki detail jingïarap",addFamily:"Pynrung family member",familyEmpty:"Ka family tree kan paw hangne.",privateAssistant:"Private assistant",talkTo:"Kren bad Neurovia",listeningNow:"Nga dang sngap…",yourQuestion:"Ka jingkylli jong phi",thinking:"Dang pyrkhat…",askNeurovia:"Kylli Neurovia",listenAgain:"Sngap biang",privacyControls:"Patient privacy controls",deleteMemory:"Delete",deleteConfirm:"Delete ïa kane ka memory junom?",tapOpen:"Tap ban plie",noMemories:"Ym pat don memory hangne. Pynrung katba phi kwah."},
   mni: {lifeStory:"নহাক্কী প্রাইভেত পুন্সি ৱারী",lifeStoryIntro:"ফোতো, খোনজেল অমসুং ইমুংগী ঈপাউ পেসেন্ত ID অসিগা লোয়ননা সেফ ওইনা লৈ।",photos:"ফোতো",voice:"খোনজেল",family:"ইমুং",myAI:"ঐগী AI",privacyTab:"প্রাইভেসি",addMoment:"পুন্সিগী নীংশিংবা অমা হাপচিল্লু",photo:"ফোতো",memoryTitle:"নীংশিংবগী মমিং",dateYear:"তারিখ নত্রগা চহী",whoHere:"মফম অসিদা কনা লৈ?",whatHappened:"করি থোকখিবগে?",savePhoto:"ফোতো প্রাইভেত ওইনা সেভ তৌরো",recordVoice:"শকখঙবা খোনজেল রেকোর্দ তৌরো",recordingTitle:"রেকোর্দিংগী মমিং",helpfulContext:"মতেং ঈপাউ",stopSave:"লেপ্পা অমসুং সেভ",startRecording:"ভোইস রেকোর্দিং হৌরো",chooseAudio:"নত্রগা অদিও ফাইল খল্লু",addFamilyTree:"ইমুংগী ত্রীদা হাপচিল্লু",name:"মমিং",relationship:"মরী",helpfulDetails:"মতেং ঈপাউ",addFamily:"ইমুং মী হাপচিল্লু",familyEmpty:"নহাক্কী ইমুং ত্রী মফম অসিদা উগনি।",privateAssistant:"প্রাইভেত এসিস্তেন্ত",talkTo:"Neurovia-গা ৱারী শান্নৌ",listeningNow:"ঐ তারি…",yourQuestion:"নহাক্কী ৱাহং",thinking:"খল্লি…",askNeurovia:"Neurovia-দা হংউ",listenAgain:"অমুক তারো",privacyControls:"পেসেন্ত প্রাইভেসি কন্ত্রোল",deleteMemory:"মুথৎউ",deleteConfirm:"নীংশিংবা অসি মতম চুপ্পগীদমক মুথৎকদ্রা?",tapOpen:"হাংনবা তেপ তৌরো",noMemories:"হৌজিক ফাওবা নীংশিংবা লৈতে। পাম্বা মখৈ হাপচিল্লু।"},
-  nag: {lifeStory:"Apuni laga private life story",lifeStoryIntro:"Photo, voice aru family details eitu patient ID logot safe thake.",photos:"Photo",voice:"Voice",family:"Family",myAI:"Moi laga AI",privacyTab:"Privacy",addMoment:"Life laga moment add koribi",photo:"Photo",memoryTitle:"Memory title",dateYear:"Date nohoile year",whoHere:"Yate kun ase?",whatHappened:"Ki hoise?",savePhoto:"Photo privately save koribi",recordVoice:"Jana voice record koribi",recordingTitle:"Recording title",helpfulContext:"Helpful context",stopSave:"Stop kori save",startRecording:"Voice recording start",chooseAudio:"Nohoile audio file choose koribi",addFamilyTree:"Family tree te add koribi",name:"Naam",relationship:"Relation",helpfulDetails:"Helpful detail",addFamily:"Family member add koribi",familyEmpty:"Apuni laga family tree yate dikhabo.",privateAssistant:"Private assistant",talkTo:"Neurovia logot kotha koribi",listeningNow:"Moi huni ase…",yourQuestion:"Apuni laga question",thinking:"Bhabi ase…",askNeurovia:"Neurovia ke hudibi",listenAgain:"Aru ekbar hunibi",privacyControls:"Patient privacy control",deleteMemory:"Delete",deleteConfirm:"Eitu memory permanently delete koribo?",tapOpen:"Khulibole tap koribi",noMemories:"Etiya memory nai. Jitna mon jai add koribi."}
+  nag: {lifeStory:"Apuni laga private life story",lifeStoryIntro:"Photo, voice aru family details eitu patient ID logot safe thake.",photos:"Photo",voice:"Voice",family:"Family",myAI:"Moi laga AI",privacyTab:"Privacy",addMoment:"Life laga moment add koribi",photo:"Photo",memoryTitle:"Memory title",dateYear:"Date nohoile year",whoHere:"Yate kun ase?",whatHappened:"Ki hoise?",savePhoto:"Photo privately save koribi",recordVoice:"Jana voice record koribi",recordingTitle:"Recording title",helpfulContext:"Helpful context",stopSave:"Stop kori save",startRecording:"Voice recording start",chooseAudio:"Nohoile audio file choose koribi",addFamilyTree:"Family tree te add koribi",name:"Naam",relationship:"Relation",helpfulDetails:"Helpful detail",addFamily:"Family member add koribi",familyEmpty:"Apuni laga family tree yate dikhabo.",privateAssistant:"Private assistant",talkTo:"Neurovia logot kotha koribi",listeningNow:"Moi huni ase…",yourQuestion:"Apuni laga question",thinking:"Bhabi ase…",askNeurovia:"Neurovia ke hudibi",listenAgain:"Aru ekbar hunibi",privacyControls:"Patient privacy control",deleteMemory:"Delete",deleteConfirm:"Eitu memory permanently delete koribo?",tapOpen:"Khulibole tap koribi",noMemories:"Etiya memory nai. Jitna mon jai add koribi."},
+  ta: {lifeStory:"உங்கள் தனிப்பட்ட வாழ்க்கைக்கதை",lifeStoryIntro:"புகைப்படங்கள், குரல்கள் மற்றும் குடும்ப விவரங்கள் இந்த நோயாளி குறியீட்டுடன் பாதுகாப்பாக இணைக்கப்பட்டுள்ளன.",photos:"படங்கள்",voice:"குரல்",family:"குடும்பம்",myAI:"என் AI",privacyTab:"தனியுரிமை",addMoment:"வாழ்க்கை தருணத்தைச் சேர்",momentHelp:"திருமணம், குழந்தைகள், கொண்டாட்டங்கள், பள்ளி நாட்கள் அல்லது எந்த முக்கிய நினைவும்.",photo:"புகைப்படம்",memoryTitle:"நினைவுத் தலைப்பு",memoryTitlePlaceholder:"எங்கள் திருமண நாள்",dateYear:"தேதி அல்லது ஆண்டு",whoHere:"இங்கே யார் இருக்கிறார்கள்?",whoHerePlaceholder:"மாயா மற்றும் அருண்",whatHappened:"என்ன நடந்தது?",storyPlaceholder:"கதையை எளிய வார்த்தைகளில் எழுதுங்கள்",saving:"சேமிக்கிறது…",savePhoto:"படத்தைத் தனிப்பட்ட முறையில் சேமி",recordVoice:"பழக்கமான குரலைப் பதிவு செய்",recordVoiceHelp:"கதை, பெயர், பாடல், ஆறுதல் அல்லது குடும்பச் செய்தியைச் சேமிக்கவும்.",recordingTitle:"பதிவின் தலைப்பு",recordingPlaceholder:"மகளின் வரவேற்புச் செய்தி",helpfulContext:"உதவும் சூழல்",contextPlaceholder:"யார் பேசுகிறார்கள், இதன் பொருள் என்ன",stopSave:"நிறுத்தி சேமி",startRecording:"குரல் பதிவைத் தொடங்கு",chooseAudio:"அல்லது ஆடியோ கோப்பைத் தேர்ந்தெடு",addFamilyTree:"குடும்ப மரத்தில் சேர்",name:"பெயர்",relationship:"உறவு",helpfulDetails:"உதவும் விவரங்கள்",detailsPlaceholder:"சென்னையில் வசிக்கிறார், தோட்டக்கலை பிடிக்கும்",addFamily:"குடும்ப உறுப்பினரைச் சேர்",familyEmpty:"உங்கள் குடும்ப மரம் இங்கே தோன்றும்.",onlineAI:"ஆன்லைன் AI",privateAssistant:"தனிப்பட்ட உதவியாளர்",onlineHelp:"சேமித்த தகவலுடன் பாதுகாப்பான ஆன்லைன் உதவி பயன்படுகிறது.",privateHelp:"சேமித்த நினைவுகள் மற்றும் சாதனக் குரலுடன் செயல்படுகிறது.",stopListening:"கேட்பதை நிறுத்து",talkTo:"Neurovia உடன் பேசு",listeningNow:"நான் கேட்கிறேன்…",assistantHelp:"உங்கள் நாள், கவலைகள், குடும்பம் அல்லது நினைவுகள் பற்றிப் பேசுங்கள் அல்லது கீழே தட்டச்சு செய்யுங்கள்.",yourQuestion:"உங்கள் கேள்வி",questionPlaceholder:"மாயா யார்? எங்கள் திருமணத்தில் என்ன நடந்தது?",thinking:"சிந்திக்கிறது…",askNeurovia:"Neurovia-விடம் கேள்",listenAgain:"மீண்டும் கேள்",cognitiveScore:"அறிவாற்றல் மதிப்பெண்",buildingBaselineShort:"அடிப்படை நிலை உருவாகிறது",adaptiveTracking:"தகவமைப்பு நிலை {level}. ஆதரவுப் போக்கு கண்காணிப்பு மட்டுமே—மருத்துவ நோயறிதல் அல்ல.",privacyControls:"நோயாளி தனியுரிமைக் கட்டுப்பாடுகள்",privacyOne:"ஒவ்வொரு கோரிக்கைக்கும் சரியான உள்நுழைவு கணக்கு தேவை.",privacyTwo:"புகைப்படங்களும் பதிவுகளும் தனிப்பட்டவை மற்றும் இணைக்கப்பட்ட நோயாளி குறியீட்டுடன் சரிபார்க்கப்படுகின்றன.",privacyThree:"நோயாளியின் தனிப்பட்ட குறியீட்டை உள்ளிட்ட பிறகே பராமரிப்பாளர்கள் தரவைப் பார்க்க முடியும்.",privacyFour:"முக அடையாளப் பதிவுக்கு நோயாளியின் தெளிவான ஒப்புதல் தேவை.",allowFace:"மறையாக்கப்பட்ட முக சுயவிவரத்தை அனுமதி",allowFaceHelp:"இந்தத் தனிப்பட்ட பராமரிப்பு இடத்தில் நம்பகமான குடும்பத்தை அடையாளம் காண மட்டுமே பயன்படுத்தவும்.",addFace:"ஒப்புதல் பெற்ற முகப் படத்தைச் சேர்",faceNote:"முகப் பொருத்தம் ஒப்புதல் அடிப்படையிலான ஒருங்கிணைப்பாகத் தயார் செய்யப்பட்டுள்ளது.",savedPrivately:"தனிப்பட்ட முறையில் சேமிக்கப்பட்டது",couldNotSave:"சேமிக்க முடியவில்லை",micNeeded:"பதிவு செய்ய மைக்ரோஃபோன் அனுமதி தேவை.",voiceCouldNotStart:"குரல் உள்ளீட்டைத் தொடங்க முடியவில்லை. உங்கள் கேள்வியைத் தட்டச்சு செய்யலாம்.",deleteMemory:"நீக்கு",deleteConfirm:"இந்த நினைவை நிரந்தரமாக நீக்கவா?",tapOpen:"திறக்க தட்டவும்",noMemories:"இங்கே இன்னும் நினைவுகள் இல்லை. விரும்பும் அளவு சேர்க்கலாம்."},
+  mr: {lifeStory:"तुमची खाजगी जीवनकथा",lifeStoryIntro:"फोटो, आवाज आणि कौटुंबिक माहिती या रुग्ण आयडीशी सुरक्षितपणे जोडलेली राहते.",photos:"फोटो",voice:"आवाज",family:"कुटुंब",myAI:"माझा AI",privacyTab:"गोपनीयता",addMoment:"जीवनाचा एक क्षण जोडा",momentHelp:"लग्न, मुले, सण, शाळेचे दिवस किंवा कोणतीही खास आठवण.",photo:"फोटो",memoryTitle:"आठवणीचे शीर्षक",memoryTitlePlaceholder:"आमचा लग्नाचा दिवस",dateYear:"तारीख किंवा वर्ष",whoHere:"येथे कोण आहे?",whoHerePlaceholder:"माया आणि अरुण",whatHappened:"काय घडले?",storyPlaceholder:"कथा सोप्या शब्दांत लिहा",saving:"जतन होत आहे…",savePhoto:"फोटो खाजगीरित्या जतन करा",recordVoice:"ओळखीचा आवाज रेकॉर्ड करा",recordVoiceHelp:"गोष्ट, नाव, गाणे, धीर देणारा संदेश किंवा कौटुंबिक निरोप जतन करा.",recordingTitle:"रेकॉर्डिंगचे शीर्षक",recordingPlaceholder:"मुलीचा स्वागत संदेश",helpfulContext:"उपयुक्त माहिती",contextPlaceholder:"कोण बोलत आहे आणि याचा अर्थ काय",stopSave:"थांबवा आणि जतन करा",startRecording:"आवाज रेकॉर्डिंग सुरू करा",chooseAudio:"किंवा ऑडिओ फाइल निवडा",addFamilyTree:"कुटुंब वृक्षात जोडा",name:"नाव",relationship:"नाते",helpfulDetails:"उपयुक्त तपशील",detailsPlaceholder:"पुण्यात राहतात, बागकामाची आवड आहे",addFamily:"कुटुंब सदस्य जोडा",familyEmpty:"तुमचा कुटुंब वृक्ष येथे दिसेल.",onlineAI:"ऑनलाइन AI",privateAssistant:"खाजगी सहाय्यक",onlineHelp:"तुमच्या जतन केलेल्या संदर्भासह सुरक्षित ऑनलाइन मदत वापरली जात आहे.",privateHelp:"जतन केलेल्या आठवणी आणि डिव्हाइसच्या आवाजासह कार्य करत आहे.",stopListening:"ऐकणे थांबवा",talkTo:"Neurovia शी बोला",listeningNow:"मी ऐकत आहे…",assistantHelp:"तुमचा दिवस, चिंता, कुटुंब किंवा आठवणींबद्दल मोकळेपणाने बोला. खाली टाइपही करू शकता.",yourQuestion:"तुमचा प्रश्न",questionPlaceholder:"माया कोण आहे? आमच्या लग्नात काय झाले होते?",thinking:"विचार करत आहे…",askNeurovia:"Neurovia ला विचारा",listenAgain:"पुन्हा ऐका",cognitiveScore:"संज्ञानात्मक गुण",buildingBaselineShort:"पायाभूत पातळी तयार होत आहे",adaptiveTracking:"अनुकूल पातळी {level}. केवळ सहाय्यक नमुना ट्रॅकिंग—वैद्यकीय निदान नाही.",privacyControls:"रुग्ण गोपनीयता नियंत्रणे",privacyOne:"प्रत्येक विनंतीसाठी वैध साइन-इन खाते आवश्यक आहे.",privacyTwo:"फोटो आणि रेकॉर्डिंग खाजगी आहेत आणि जोडलेल्या रुग्ण आयडीशी तपासल्या जातात.",privacyThree:"रुग्णाचा खाजगी कोड टाकल्यानंतरच काळजीवाहू डेटा पाहू शकतात.",privacyFour:"चेहरा ओळख प्रोफाइलसाठी रुग्णाची स्पष्ट संमती आवश्यक आहे.",allowFace:"एनक्रिप्टेड चेहरा प्रोफाइल सेटअपला परवानगी द्या",allowFaceHelp:"फक्त या खाजगी काळजी जागेत विश्वासू कुटुंब ओळखण्यासाठी वापरा.",addFace:"संमती असलेला चेहऱ्याचा फोटो जोडा",faceNote:"चेहरा जुळवणी संमती-आधारित क्लाउड एकत्रीकरण म्हणून तयार आहे.",savedPrivately:"खाजगीरित्या जतन केले",couldNotSave:"जतन करता आले नाही",micNeeded:"रेकॉर्ड करण्यासाठी मायक्रोफोन परवानगी आवश्यक आहे.",voiceCouldNotStart:"व्हॉईस इनपुट सुरू होऊ शकले नाही. तुम्ही प्रश्न टाइप करू शकता.",deleteMemory:"हटवा",deleteConfirm:"ही आठवण कायमची हटवायची का?",tapOpen:"उघडण्यासाठी टॅप करा",noMemories:"येथे अद्याप आठवणी नाहीत. तुम्हाला हव्या तितक्या जोडा."}
 };
 Object.entries(toolkitCopy).forEach(([language, values]) => Object.assign(interfaceCopy[language], values));
 Object.entries(languageEssentials).forEach(([language, values]) => Object.assign(interfaceCopy[language], values));
@@ -1305,6 +1385,210 @@ const clinicalRiskCopy: Record<string, Record<string, string>> = {
     taskAccuracy: "Task accuracy",
     memory: "Memory",
     attention: "Attention"
+  },
+  ta: {
+    clinicallyInformedStaging: "மருத்துவ தகவலறிந்த AI நிலைப்படுத்தல்",
+    cognitiveRiskProgression: "அறிவாற்றல் அபாய முன்னேற்றக் கண்காணிப்பு",
+    patientProgressionSuffix: "இன் அறிவாற்றல் அபாய முன்னேற்றம்",
+    clinicalRiskIntro: "OASIS-2 மற்றும் CDR அளவுகோல்களை அடிப்படையாகக் கொண்ட AI இடைவெளி அபாய வகைப்பாடு.",
+    clinicalRiskEmptyIntro: "மருத்துவ டிமென்ஷியா நிலை அளவுகோல்களை (OASIS-2 & CDR) அடிப்படையாகக் கொண்ட நீண்டகால அபாயக் கண்காணிப்பு.",
+    baselineProgressTitle: "அடிப்படை மதிப்பீடு நடைபெறுகிறது",
+    baselineProgressDesc: "வாராந்திர மற்றும் மாதாந்திர கண்காணிப்பைத் தொடங்க அறிவாற்றல் விளையாட்டுகளை விளையாடுங்கள்.",
+    clinicalSafetyNotice: "மருத்துவ பாதுகாப்பு அறிவிப்பு:",
+    monthlyTimeline: "மாதாந்திர காலவரிசை",
+    weeklyTimeline: "வாராந்திர காலவரிசை",
+    aiRiskScore: "AI அபாய மதிப்பெண்",
+    lowerRiskScoreHint: "குறைந்த மதிப்பெண் = குறைந்த அறிவாற்றல் அபாயம்",
+    memoryRetention: "நினைவாற்றல் தக்கவைப்பு",
+    recallRecognitionHint: "நினைவுகூரல் & அடையாளம் காணும் பணிகள்",
+    attentionExecutive: "கவனம் & செயல்பாடு",
+    speedVisualHint: "வேகம் & காட்சி வரிசைப்படுத்தல்",
+    performanceStability: "செயல்திறன் நிலைத்தன்மை",
+    lowFatigueHint: "குறைந்த சோர்வு மாறுபாடு",
+    periodMilestonesTitle: "காலவாரியான அபாய மைல்கற்கள்",
+    periodMilestonesDesc: "காலவரிசைப்படியான அறிவாற்றல் அபாய வகைப்பாடுகள். விவரங்களுக்கு எந்த மைல்கல்லையும் கிளிக் செய்யவும்.",
+    riskReductionSinceBaseline: "அடிப்படையிலிருந்து புள்ளி அபாயக் குறைப்பு",
+    riskIncreaseSinceBaseline: "அடிப்படையிலிருந்து புள்ளி அபாய அதிகரிப்பு",
+    taskScore: "பணி மதிப்பெண்",
+    riskScore: "அபாய மதிப்பெண்",
+    sessions: "அமர்வுகள்",
+    initialBaselineRecorded: "ஆரம்ப அடிப்படை நிலை பதிவு செய்யப்பட்டது",
+    initialBaselineNote: "தினசரி மற்றும் வாராந்திரப் பயிற்சிகளைத் தொடரும்போது, Neurovia பல கால ஒப்பீடுகளைக் கண்காணிக்கும்.",
+    longitudinalTimelineTitle: "நீண்டகால அபாயம் & துல்லிய காலவரிசை",
+    longitudinalTimelineDesc: "காலப்போக்கில் பணி செயல்திறனுடன் ஒப்பிடப்பட்ட அபாய மதிப்பெண் (குறைவது பாதுகாப்பானது).",
+    riskScoreLegend: "அபாய மதிப்பெண் (0-100)",
+    taskAccuracyLegend: "பணி துல்லியம் (0-100)",
+    lowRiskZoneLegend: "குறைந்த அபாயம் (≤28)",
+    lowRiskThreshold: "குறைந்த அபாய வரம்பு",
+    moderateMciThreshold: "மிதமான / MCI வரம்பு",
+    clinicalFrameworkTitle: "மருத்துவ நிலைப்படுத்தல் கட்டமைப்பு (OASIS-2 & CDR)",
+    clinicalFrameworkDesc: "நீண்டகால செயல்பாடுகளை Neurovia எவ்வாறு மருத்துவ அபாய மதிப்பீடுகளாக மாற்றுகிறது:",
+    cdr0Title: "CDR 0 ஒப்புமை (மதிப்பெண் 80–100)",
+    cdr0Desc: "சீரான நினைவுகூரல் மற்றும் செயல்பாட்டு நிலைத்தன்மை. குறைந்தபட்ச அபாய முறை.",
+    cdr05Title: "CDR 0.5 MCI முறை (மதிப்பெண் 58–79)",
+    cdr05Desc: "சிறிய நினைவாற்றல் தாமதம் காட்டும் மிதமான அறிவாற்றல் அபாய ஒப்புமை.",
+    cdr1Title: "CDR 1+ குறைபாடு ஒப்புமை (மதிப்பெண் < 58)",
+    cdr1Desc: "இரு பிரிவுகளிலும் உயர்ந்த சவால்; கூடுதல் பராமரிப்பாளர் ஆதரவு தேவை.",
+    cognitiveAiTitle: "அறிவாற்றல் AI",
+    yourLongitudinalProgress: "உங்கள் நீண்டகால முன்னேற்றம்",
+    patientLongitudinalProgressSuffix: "இன் நீண்டகால முன்னேற்றம்",
+    cognitiveAiSubtitle: "காலப்போக்கில் விளையாட்டு செயல்திறன். ஆதரவு கண்காணிப்பு மட்டுமே—நோயறிதல் அல்ல.",
+    pointTrend: "புள்ளி போக்கு",
+    allTime: "அனைத்தும்",
+    days: "நாட்கள்",
+    baselineLabel: "அடிப்படை",
+    latestCheckIn: "சமீபத்திய சரிபார்ப்பு",
+    memoryGames: "நினைவாற்றல் விளையாட்டுகள்",
+    attentionGames: "கவன விளையாட்டுகள்",
+    overallScore: "ஒட்டுமொத்த மதிப்பெண்",
+    sevenDayTrend: "7-நாள் போக்கு",
+    memoryLabel: "நினைவாற்றல்",
+    attentionLabel: "கவனம்",
+    overallLabel: "ஒட்டுமொத்தம்",
+    sessionsCompleted: "முடிந்தவை",
+    moreGamesNeeded: "மேலும் விளையாட்டுகள் தேவை",
+    recommendedNext: "அடுத்த பரிந்துரை",
+    playRecommendedGame: "பரிந்துரைக்கப்பட்ட விளையாட்டை விளையாடு",
+    confidence: "நம்பகத்தன்மை",
+    howToReadThis: "இதைப் படிப்பது எப்படி",
+    chartExplainerText: "உயர்ந்த கோடுகள் சிறந்த மதிப்பெண்களைக் குறிக்கின்றன. எந்தப் பயிற்சி மேம்படுகிறது என்பதைப் பார்க்க வண்ணக் கோடுகளை ஒப்பிடுங்கள்.",
+    chartStartsFirst: "முதல் விளையாட்டை முடித்த பிறகு உங்கள் வரைபடம் தொடங்கும்.",
+    aiDecisionHistory: "AI முடிவு வரலாறு",
+    whatChangedTitle: "ஒவ்வொரு விளையாட்டுக்குப் பிறகும் மாறியவை",
+    patientProgressChangesSuffix: "இன் முன்னேற்ற மாற்றங்கள்",
+    whatChangedSubtitle: "தகவமைப்பு மாதிரி பயன்படுத்திய மதிப்பெண், நிலை மாற்றம் மற்றும் காரணத்தைப் பாருங்கள்.",
+    gameScore: "விளையாட்டு மதிப்பெண்",
+    levelChange: "நிலை மாற்றம்",
+    modelConfidence: "மாதிரி நம்பகத்தன்மை",
+    whyReason: "காரணம்:",
+    recently: "சமீபத்தில்",
+    noDecisionsYet: "இன்னும் AI முடிவுகள் இல்லை",
+    completeGamePrompt: "Neurovia ஏன் நிலையை மாற்றுகிறது என்பதை அறிய ஒரு விளையாட்டை முடிக்கவும்.",
+    careOverview: "பராமரிப்பு சுருக்கம்",
+    caregiverChooseArea: "மதிப்பாய்வு செய்ய ஒரு பகுதியைத் தேர்ந்தெடுக்கவும்",
+    caregiverFocusView: "ஒரு நேரத்தில் ஒரு கவனப் பார்வையைத் திறக்கவும்.",
+    patientInsights: "நோயாளி நுண்ணறிவுகள்",
+    reviewProgress: "முன்னேற்றத்தை மதிப்பாய்வு செய்",
+    carePlan: "பராமரிப்பு திட்டம்",
+    reviewReminders: "நினைவூட்டல்களை மதிப்பாய்வு செய்",
+    upcomingTasks: "வரவிருக்கும் பணிகள்",
+    careNotifications: "பராமரிப்பு அறிவிப்புகள்",
+    emergencyAlert: "அவசர எச்சரிக்கை",
+    noCompletedActivities: "இன்னும் முடிந்த செயல்பாடுகள் இல்லை.",
+    clinicalWorkspace: "மருத்துவ பணியிடம்",
+    completeDoctorProfile: "உங்கள் மருத்துவர் சுயவிவரத்தை நிரப்பவும்",
+    doctorProfileHelp: "நோயாளிகளை இணைக்கும் முன் பதிவு மற்றும் மருத்துவமனை விவரங்களைச் சேர்க்கவும்.",
+    doctorCodeLabel: "மருத்துவர் இணைப்பு குறியீடு",
+    doctorCodeShareHelp: "நோயாளியின் பராமரிப்பாளருடன் மட்டும் பகிரவும்",
+    identityVerified: "அடையாளம் சரிபார்க்கப்பட்டது",
+    clinicalRiskReview: "மருத்துவ அபாய மதிப்பாய்வு",
+    patientTrajectorySuffix: "இன் பாதை",
+    shareCaregiverOnly: "நம்பகமான பராமரிப்பாளருடன் மட்டும் பகிரவும்.",
+    taskAccuracy: "பணி துல்லியம்",
+    memory: "நினைவாற்றல்",
+    attention: "கவனம்"
+  },
+  mr: {
+    clinicallyInformedStaging: "वैद्यकीयदृष्ट्या माहितीपूर्ण AI टप्पे",
+    cognitiveRiskProgression: "संज्ञानात्मक जोखीम प्रगती ट्रॅकिंग",
+    patientProgressionSuffix: "ची संज्ञानात्मक जोखीम प्रगती",
+    clinicalRiskIntro: "OASIS-2 आणि CDR मानकांवर आधारित AI अंतराळ जोखीम वर्गीकरण.",
+    clinicalRiskEmptyIntro: "वैद्यकीय स्मृतिभ्रंश टप्प्यांच्या मानकांवर (OASIS-2 आणि CDR) आधारित दीर्घकालीन जोखीम ट्रॅकिंग.",
+    baselineProgressTitle: "पायाभूत मूल्यमापन सुरू आहे",
+    baselineProgressDesc: "साप्ताहिक आणि मासिक ट्रॅकिंग सुरू करण्यासाठी संज्ञानात्मक खेळ खेळा.",
+    clinicalSafetyNotice: "वैद्यकीय सुरक्षा सूचना:",
+    monthlyTimeline: "मासिक वेळापत्रक",
+    weeklyTimeline: "साप्ताहिक वेळापत्रक",
+    aiRiskScore: "AI जोखीम गुण",
+    lowerRiskScoreHint: "कमी गुण = कमी संज्ञानात्मक जोखीम",
+    memoryRetention: "स्मृती धारणा",
+    recallRecognitionHint: "आठवण आणि ओळख कामे",
+    attentionExecutive: "लक्ष आणि कार्यकारी कौशल्ये",
+    speedVisualHint: "वेग आणि दृश्य क्रमवारी",
+    performanceStability: "कामगिरी स्थिरता",
+    lowFatigueHint: "थकव्यातील कमी चढ-उतार",
+    periodMilestonesTitle: "कालावधीनुसार जोखीम टप्पे",
+    periodMilestonesDesc: "कालक्रमानुसार संज्ञानात्मक जोखीम वर्गीकरण. तपशिलांसाठी कोणत्याही टप्प्यावर क्लिक करा.",
+    riskReductionSinceBaseline: "पायाभूत पातळीपासून जोखीम घट",
+    riskIncreaseSinceBaseline: "पायाभूत पातळीपासून जोखीम वाढ",
+    taskScore: "कार्य गुण",
+    riskScore: "जोखीम गुण",
+    sessions: "सत्रे",
+    initialBaselineRecorded: "प्रारंभिक पायाभूत पातळी नोंदवली गेली",
+    initialBaselineNote: "तुम्ही दैनंदिन आणि साप्ताहिक सराव सुरू ठेवताच, Neurovia बहु-कालावधी तुलना ट्रॅक करेल.",
+    longitudinalTimelineTitle: "दीर्घकालीन जोखीम आणि अचूकता वेळापत्रक",
+    longitudinalTimelineDesc: "काळानुसार कार्य कामगिरीशी तुलना केलेले जोखीम गुण (कमी म्हणजे अधिक सुरक्षित).",
+    riskScoreLegend: "जोखीम गुण (0-100)",
+    taskAccuracyLegend: "कार्य अचूकता (0-100)",
+    lowRiskZoneLegend: "कमी जोखीम (≤28)",
+    lowRiskThreshold: "कमी जोखीम मर्यादा",
+    moderateMciThreshold: "मध्यम / MCI मर्यादा",
+    clinicalFrameworkTitle: "वैद्यकीय टप्पा आराखडा (OASIS-2 आणि CDR)",
+    clinicalFrameworkDesc: "Neurovia दीर्घकालीन कार्यांचे वैद्यकीय जोखीम अंदाजात कसे रूपांतर करते:",
+    cdr0Title: "CDR 0 समकक्ष (गुण ८०–१००)",
+    cdr0Desc: "उच्च स्मरण आणि कार्यकारी स्थिरतेसह सामान्य सहभाग. किमान जोखीम.",
+    cdr05Title: "CDR 0.5 MCI नमुना (गुण ५८–७९)",
+    cdr05Desc: "सौम्य संज्ञानात्मक जोखीम आणि किंचित स्मृती विलंब दर्शवणारा टप्पा.",
+    cdr1Title: "CDR 1+ उणीव समकक्ष (गुण < ५८)",
+    cdr1Desc: "दोन्ही क्षेत्रांमध्ये वाढलेले आव्हान, काळजीवाहूची अधिक मदत आवश्यक.",
+    cognitiveAiTitle: "संज्ञानात्मक AI",
+    yourLongitudinalProgress: "तुमची दीर्घकालीन प्रगती",
+    patientLongitudinalProgressSuffix: "ची दीर्घकालीन प्रगती",
+    cognitiveAiSubtitle: "काळानुसार खेळातील कामगिरी. केवळ सहाय्यक ट्रॅकिंग—वैद्यकीय निदान नाही.",
+    pointTrend: "गुण कल",
+    allTime: "सर्व",
+    days: "दिवस",
+    baselineLabel: "पायाभूत",
+    latestCheckIn: "ताजी तपासणी",
+    memoryGames: "स्मृती खेळ",
+    attentionGames: "लक्ष खेळ",
+    overallScore: "एकूण गुण",
+    sevenDayTrend: "७-दिवसांचा कल",
+    memoryLabel: "स्मृती",
+    attentionLabel: "लक्ष",
+    overallLabel: "एकूण",
+    sessionsCompleted: "पूर्ण झाले",
+    moreGamesNeeded: "आणखी खेळ आवश्यक",
+    recommendedNext: "पुढील शिफारस",
+    playRecommendedGame: "शिफारस केलेला खेळ खेळा",
+    confidence: "विश्वासार्हता",
+    howToReadThis: "हे कसे वाचावे",
+    chartExplainerText: "वरच्या रेषा चांगले गुण दर्शवतात. कोणता सराव बदलत आहे ते पाहण्यासाठी रंगीत रेषांची तुलना करा.",
+    chartStartsFirst: "पहिला खेळ पूर्ण केल्यानंतर तुमचा तक्ता सुरू होईल.",
+    aiDecisionHistory: "AI निर्णय इतिहास",
+    whatChangedTitle: "प्रत्येक खेळानंतर काय बदलले",
+    patientProgressChangesSuffix: "चे प्रगती बदल",
+    whatChangedSubtitle: "अनुकूल मॉडेलने वापरलेले गुण, पातळी बदल आणि कारण पहा.",
+    gameScore: "खेळ गुण",
+    levelChange: "पातळी बदल",
+    modelConfidence: "मॉडेल विश्वासार्हता",
+    whyReason: "कारण:",
+    recently: "नुकतेच",
+    noDecisionsYet: "अद्याप AI निर्णय नाहीत",
+    completeGamePrompt: "Neurovia पातळी का वाढवते किंवा कमी करते हे पाहण्यासाठी एक खेळ पूर्ण करा.",
+    careOverview: "काळजी सारांश",
+    caregiverChooseArea: "पुनरावलोकनासाठी विभाग निवडा",
+    caregiverFocusView: "एका वेळी एक केंद्रित दृश्य उघडा.",
+    patientInsights: "रुग्ण निरीक्षणे",
+    reviewProgress: "प्रगती पहा",
+    carePlan: "काळजी योजना",
+    reviewReminders: "स्मरणपत्रे पहा",
+    upcomingTasks: "येणारी कामे",
+    careNotifications: "काळजी सूचना",
+    emergencyAlert: "आणीबाणी इशारा",
+    noCompletedActivities: "अद्याप कोणतेही पूर्ण उपक्रम नाहीत.",
+    clinicalWorkspace: "वैद्यकीय कार्यक्षेत्र",
+    completeDoctorProfile: "तुमचे डॉक्टर प्रोफाइल पूर्ण करा",
+    doctorProfileHelp: "रुग्णांना जोडण्यापूर्वी नोंदणी आणि क्लिनिक तपशील भरा.",
+    doctorCodeLabel: "डॉक्टर जोडणी कोड",
+    doctorCodeShareHelp: "फक्त रुग्णाच्या काळजीवाहूसोबत सामायिक करा",
+    identityVerified: "ओळख सत्यापित",
+    clinicalRiskReview: "वैद्यकीय जोखीम आढावा",
+    patientTrajectorySuffix: "चा प्रगती मार्ग",
+    shareCaregiverOnly: "फक्त विश्वासू काळजीवाहूसोबत सामायिक करा.",
+    taskAccuracy: "कार्य अचूकता",
+    memory: "स्मृती",
+    attention: "लक्ष"
   }
 };
 Object.entries(clinicalRiskCopy).forEach(([language, values]) => Object.assign(interfaceCopy[language], values));
@@ -1795,6 +2079,70 @@ const clinicalTermTranslations: Record<string, Record<string, string>> = {
     "Steady performance, practicing current level": "Steady performance, eitu level practice koribi",
     "Supportive adjustment to build confidence": "Confidence banabole supportive adjustment",
   },
+  ta: {
+    month: "மாதம்",
+    week: "வாரம்",
+    "Low Risk": "குறைந்த அபாயம்",
+    "Moderate Risk": "மிதமான அபாயம்",
+    "High Risk": "அதிக அபாயம்",
+    "Improving / Risk Decreasing": "முன்னேற்றம் / அபாயம் குறைகிறது",
+    Stable: "நிலையானது",
+    "Declining / Risk Increasing": "குறைவு / அபாயம் அதிகரிக்கிறது",
+    "significant improvement": "குறிப்பிடத்தக்க முன்னேற்றம்",
+    improved: "மேம்பட்டது",
+    "slight improvement": "சிறிய முன்னேற்றம்",
+    "slight decline": "சிறிய குறைவு",
+    declined: "குறைந்தது",
+    stable: "நிலையானது",
+    "Normal / Minimal Task Impairment (CDR 0 Analog)": "இயல்பான / குறைந்தபட்ச செயல்பாட்டுச் சிக்கல் (CDR 0 ஒப்புமை)",
+    "Mild Cognitive Risk (MCI Pattern / CDR 0.5 Analog)": "மிதமான அறிவாற்றல் அபாயம் (MCI / CDR 0.5 ஒப்புமை)",
+    "Elevated Functional Risk (CDR 1+ Analog)": "உயர்ந்த செயல்பாட்டு அபாயம் (CDR 1+ ஒப்புமை)",
+    "Elevated Functional Deficit (CDR 1+ Analog)": "உயர்ந்த செயல்பாட்டுக் குறைபாடு (CDR 1+ ஒப்புமை)",
+    "High task accuracy with stable response patterns across memory and attention domains.": "நினைவாற்றல் மற்றும் கவனப் பிரிவுகளில் உயர்ந்த துல்லியமும் நிலையான பதில்களும்.",
+    "Moderate task performance with intermittent latency or selective memory retention drop.": "மிதமான செயல்திறன், இடையிடையே தாமதம் அல்லது நினைவாற்றல் குறைவு.",
+    "Sustained task challenge observed across memory recall and executive processing exercises.": "நினைவுகூரல் மற்றும் செயல்பாட்டுப் பயிற்சிகளில் தொடர் சவால் காணப்பட்டது.",
+    "Consistent task response patterns observed across memory and attention exercises.": "நினைவாற்றல் மற்றும் கவனப் பயிற்சிகளில் நிலையான பதில் முறை காணப்பட்டது.",
+    "Baseline: Play your first game to start longitudinal tracking.": "அடிப்படை: நீண்டகாலக் கண்காணிப்பைத் தொடங்க முதல் விளையாட்டை விளையாடுங்கள்.",
+    [CLINICAL_DISCLAIMER]: "AI மதிப்பிட்ட அறிவாற்றல் அபாயமும் செயல்திறன் கண்காணிப்பும் மருத்துவ டிமென்ஷியா நிலை அளவுகோல்களை (OASIS-2/CDR) அடிப்படையாகக் கொண்டவை. இது மருத்துவ நோயறிதல் அல்ல.",
+    "Level advanced": "நிலை உயர்த்தப்பட்டது",
+    "Level maintained": "நிலை தக்கவைக்கப்பட்டது",
+    "Level lowered": "நிலை குறைக்கப்பட்டது",
+    "Consistent accuracy above 80%": "80%-க்கு மேல் நிலையான துல்லியம்",
+    "Steady performance, practicing current level": "நிலையான செயல்திறன், தற்போதைய நிலைப் பயிற்சி",
+    "Supportive adjustment to build confidence": "நம்பிக்கையை வளர்க்க ஆதரவான நிலை அமைப்பு",
+  },
+  mr: {
+    month: "महिना",
+    week: "आठवडा",
+    "Low Risk": "कमी जोखीम",
+    "Moderate Risk": "मध्यम जोखीम",
+    "High Risk": "उच्च जोखीम",
+    "Improving / Risk Decreasing": "सुधारणा / जोखीम कमी होत आहे",
+    Stable: "स्थिर",
+    "Declining / Risk Increasing": "घसरण / जोखीम वाढत आहे",
+    "significant improvement": "लक्षणीय सुधारणा",
+    improved: "सुधारणा झाली",
+    "slight improvement": "थोडी सुधारणा",
+    "slight decline": "थोडी घसरण",
+    declined: "घसरण झाली",
+    stable: "स्थिर",
+    "Normal / Minimal Task Impairment (CDR 0 Analog)": "सामान्य / किमान कार्य अडचण (CDR 0 समकक्ष)",
+    "Mild Cognitive Risk (MCI Pattern / CDR 0.5 Analog)": "सौम्य संज्ञानात्मक जोखीम (MCI / CDR 0.5 समकक्ष)",
+    "Elevated Functional Risk (CDR 1+ Analog)": "वाढलेली कार्यात्मक जोखीम (CDR 1+ समकक्ष)",
+    "Elevated Functional Deficit (CDR 1+ Analog)": "वाढलेली कार्यात्मक उणीव (CDR 1+ समकक्ष)",
+    "High task accuracy with stable response patterns across memory and attention domains.": "स्मृती आणि लक्ष दोन्ही क्षेत्रांमध्ये उच्च अचूकता आणि स्थिर प्रतिसाद.",
+    "Moderate task performance with intermittent latency or selective memory retention drop.": "मध्यम कार्य कामगिरी, मधूनमधून विलंब किंवा स्मृती धारणा कमी.",
+    "Sustained task challenge observed across memory recall and executive processing exercises.": "स्मृती आणि कार्यकारी सरावांमध्ये सातत्यपूर्ण आव्हान दिसून आले.",
+    "Consistent task response patterns observed across memory and attention exercises.": "स्मृती आणि लक्ष सरावांमध्ये सुसंगत प्रतिसाद नमुने दिसून आले.",
+    "Baseline: Play your first game to start longitudinal tracking.": "पायाभूत: दीर्घकालीन ट्रॅकिंग सुरू करण्यासाठी तुमचा पहिला खेळ खेळा.",
+    [CLINICAL_DISCLAIMER]: "AI-अंदाजित संज्ञानात्मक जोखीम आणि कामगिरी ट्रॅकिंग वैद्यकीय स्मृतिभ्रंश टप्प्यांच्या मानकांवर (OASIS-2/CDR) आधारित आहे. हे वैद्यकीय निदान किंवा उपचार नाही.",
+    "Level advanced": "पातळी वाढवली",
+    "Level maintained": "पातळी कायम ठेवली",
+    "Level lowered": "पातळी कमी केली",
+    "Consistent accuracy above 80%": "८०% पेक्षा जास्त सातत्यपूर्ण अचूकता",
+    "Steady performance, practicing current level": "स्थिर कामगिरी, सध्याच्या पातळीचा सराव सुरू",
+    "Supportive adjustment to build confidence": "आत्मविश्वास वाढवण्यासाठी सहाय्यक समायोजन",
+  },
 };
 
 function translateClinicalRisk(text: string | null | undefined, language: string = "en"): string {
@@ -1931,11 +2279,16 @@ export default function NeuroviaApp({
   const [language, setLanguageState] = useState<Language>(() => (typeof window !== "undefined" ? getClientLanguage() : "en"));
 
   const setLanguage = useCallback((newLang: string) => {
-    setLanguageState(newLang as Language);
+    const normalized = normalizeLanguage(newLang);
+    setLanguageState(normalized);
     if (typeof window !== "undefined") {
-      setLanguageCookie(newLang as Language);
+      setLanguageCookie(normalized);
+      saveDisplayPreferences({ language: normalized });
     }
   }, []);
+  const normLang = normalizeLanguage(language);
+  const dict = dictionaries[normLang];
+  const appLocale = LOCALE_BY_LANGUAGE[normLang] || "en-IN";
 
   useEffect(() => {
     const handleLangChange = (e: Event) => {
@@ -2177,15 +2530,20 @@ export default function NeuroviaApp({
       }
       const data = await r.json();
       setState(data);
-      if (data.profile?.preferred_language) {
-        saveDisplayPreferences({ language: data.profile.preferred_language });
-      }
-      setLanguage(data.profile.preferred_language || "en");
+      const clientLang = getClientLanguage();
+      const dbLang = data.profile?.preferred_language
+        ? normalizeLanguage(data.profile.preferred_language)
+        : null;
+      const effectiveLang =
+        dbLang && (dbLang !== "en" || clientLang === "en" || Boolean(data.profile?.consent_accepted))
+          ? dbLang
+          : clientLang;
+      setLanguage(effectiveLang);
       const doctorPortal = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("portal") === "doctor";
       setRole(!data.profile.consent_accepted && doctorPortal ? "doctor" : data.profile.role);
       setSetup(!data.profile.consent_accepted);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      setError(e instanceof Error ? translateApiError(getClientLanguage(), e.message) : dictionaries[getClientLanguage()].errors.somethingWentWrong);
     } finally {
       loadingRef.current = false;
       setLoading(false);
@@ -2269,7 +2627,7 @@ export default function NeuroviaApp({
         body: requestKey,
       });
       const data = await r.json();
-      if (!r.ok) throw new Error(data.error || "Could not save");
+      if (!r.ok) throw new Error(translateApiError(getClientLanguage(), data.error || "Could not save"));
       return data as Record<string, unknown>;
     })().finally(() => {
       inFlightPostsRef.current.delete(requestKey);
@@ -2288,7 +2646,7 @@ export default function NeuroviaApp({
     const h = new Date().getHours();
     return h < 12 ? t.goodMorning : h < 18 ? t.goodAfternoon : t.goodEvening;
   }, [t]);
-  const date = new Intl.DateTimeFormat(languageLocales[language] || "en-IN", {
+  const date = new Intl.DateTimeFormat(appLocale, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -2302,7 +2660,7 @@ export default function NeuroviaApp({
           ? `${t.adaptiveGames}. ${t.gamesIntro}`
           : `${t.hello}. ${t.subtitle}. ${t.whatDo}. ${t.viewProgress}. ${t.openReminders}. ${t.playGame}.`;
     void getSpeechSynthesizer().speak(`${greeting}. ${pageSpeech}`, {
-      locale: languageLocales[language] || "en-IN",
+      locale: appLocale,
       rate: 0.9,
     });
   };
@@ -2312,25 +2670,25 @@ export default function NeuroviaApp({
   if (!authReady && !state)
     return (
       <LoadingScreen
-        message="Opening Neurovia"
-        submessage="Connecting to your encrypted clinical profile…"
+        message={dict.loading.openingSpace}
+        submessage={dict.loading.loadingWorkspace}
       />
     );
   if (loading && !state)
     return (
       <LoadingScreen
-        message="Opening your private care space"
-        submessage="Preparing your secure memories and daily schedule…"
+        message={dict.loading.openingSpace}
+        submessage={dict.loading.preparingData}
       />
     );
   if (error && !state)
     return (
       <div className="loading">
         <ShieldCheck />
-        <h1>We couldn’t open Neurovia</h1>
+        <h1>{dict.errors.couldNotLoad}</h1>
         <p>{error}</p>
         <button className="primary" onClick={() => load()}>
-          Try again
+          {dict.errors.tryAgain}
         </button>
         <button
           className="text-link"
@@ -2340,7 +2698,7 @@ export default function NeuroviaApp({
             window.location.replace("/auth");
           }}
         >
-          Sign in again
+          {dict.errors.signInAgain}
         </button>
       </div>
     );
@@ -2348,7 +2706,7 @@ export default function NeuroviaApp({
   const isCaregiver = state.profile.role === "caregiver",
     isDoctor = state.profile.role === "doctor",
     patientName =
-      state.patient?.display_name?.split(" ")[0] || "your loved one";
+      state.patient?.display_name?.split(" ")[0] || dict.drawer.rolePatient;
   const completed = state.reminders.filter((r) => r.completed).length,
     adherence = state.reminders.length
       ? Math.round((completed / state.reminders.length) * 100)
@@ -2373,7 +2731,7 @@ export default function NeuroviaApp({
     void post({ action: "reminder:toggle", id })
       .catch(() => {
         setState(previous);
-        setError("The reminder could not be saved. Please try again.");
+        setError(dict.errors.somethingWentWrong);
       })
       .finally(() => {
         setPendingReminderIds((current) => {
@@ -2388,17 +2746,17 @@ export default function NeuroviaApp({
     setSosModalOpen(true);
   };
   const voicePageSummary = dashboardView === "progress"
-    ? `Cognitive progress. Current score ${state.cognitive.score} out of 100. Cognitive level ${state.cognitive.level} of 50. ${state.cognitive.rating || "Performance is being tracked"}. Recent model decisions and progress history are available on this page.`
+    ? `${t.cognitiveProgress}. ${t.averageScore} ${state.cognitive.score}/100. ${t.cognitiveLevel} ${state.cognitive.level}/50. ${state.cognitive.rating ? translateClinicalRisk(state.cognitive.rating, normLang) : t.progressIntro}`
     : dashboardView === "reminders"
-      ? `Reminders. ${state.reminders.filter((item) => !item.completed).length} upcoming and ${completed} completed reminders. You can say add reminder.`
+      ? `${t.reminders}. ${state.reminders.filter((item) => !item.completed).length} ${t.upcoming}, ${completed} ${t.completedTab}. ${t.remindersIntro}`
       : dashboardView === "games"
-        ? `Cognitive games. ${Object.keys(state.gameLevels || {}).length || 10} activities track adaptive difficulty. ${state.ai?.recommendation?.activity ? `The recommended game is ${state.ai.recommendation.activity}.` : "Choose an available game."}`
+        ? `${t.adaptiveGames}. ${t.gamesIntro}`
         : dashboardView === "care-team"
-          ? "Doctor and appointments. Review the connected doctor, upcoming appointments, and available call options."
+          ? `${t.doctorAppointments}. ${t.careTeamIntro}`
           : dashboardView === "safety"
-            ? `Safety zone. ${state.safetyZone?.enabled ? `The ${state.safetyZone.label} boundary is active.` : "No active safety boundary is configured."}`
-            : `Neurovia home. Hello ${state.profile.display_name.split(" ")[0]}. Current cognitive score ${state.cognitive.score} out of 100 and level ${state.cognitive.level} of 50. You can open progress, reminders, games, memories, care team, or safety.`;
-  const voiceResultsSummary = `Your current cognitive score is ${state.cognitive.score} out of 100, at level ${state.cognitive.level} of 50. ${state.cognitive.rating ? `Performance is ${state.cognitive.rating}.` : "A baseline is being built."} ${state.cognitive.trend > 0 ? `The recent trend improved by ${state.cognitive.trend} points.` : state.cognitive.trend < 0 ? `The recent trend decreased by ${Math.abs(state.cognitive.trend)} points. A gentler session may help.` : "The recent trend is steady."} This is supportive tracking and not a medical diagnosis.`;
+            ? `${t.safetyZone}. ${state.safetyZone?.enabled ? t.boundaryActive : t.notConfigured}`
+            : `${greeting} ${state.profile.display_name.split(" ")[0]}. ${t.averageScore} ${state.cognitive.score}/100. ${t.cognitiveLevel} ${state.cognitive.level}/50. ${t.subtitle}`;
+  const voiceResultsSummary = `${t.averageScore} ${state.cognitive.score}/100. ${t.cognitiveLevel} ${state.cognitive.level}/50. ${state.cognitive.rating ? translateClinicalRisk(state.cognitive.rating, normLang) : t.buildingBaseline} ${t.supportiveFooter}`;
   const goToView = (view: DashboardView, message: string) => () => {
     setDashboardView(view);
     window.setTimeout(() => {
@@ -2422,12 +2780,12 @@ export default function NeuroviaApp({
       body: JSON.stringify({ question, language }),
     });
     const data = await response.json() as { answer?: string; error?: string };
-    if (!response.ok || !data.answer) throw new Error(data.error || "Assistant unavailable");
+    if (!response.ok || !data.answer) throw new Error(translateApiError(normLang, data.error || dict.voice.responses.couldNotAnswer));
     return { message: data.answer };
   };
   const voiceActions: VoiceActionMap = {
-    GO_HOME: goToView("overview", "Opening home."),
-    OPEN_DASHBOARD: goToView("overview", "Opening dashboard."),
+    GO_HOME: goToView("overview", t.backHome),
+    OPEN_DASHBOARD: goToView("overview", t.care),
     GO_BACK: () => {
       if (profileOpen) setProfileOpen(false);
       else if (toolkitOpen) setToolkitOpen(false);
@@ -2435,32 +2793,32 @@ export default function NeuroviaApp({
       else if (game) setGame(null);
       else if (dashboardView !== "overview") setDashboardView("overview");
       else window.history.back();
-      return { message: "Going back." };
+      return { message: t.backHome };
     },
-    OPEN_ANALYSIS: goToView("progress", "Opening cognitive analysis."),
-    OPEN_RESULTS: goToView("progress", "Opening your results."),
-    SHOW_RESULTS: goToView("progress", "Showing your current results."),
-    SHOW_PREVIOUS_RESULTS: goToView("progress", "Showing previous analysis and model decisions."),
-    OPEN_PROFILE: () => { setProfileOpen(true); return { message: isDoctor ? "Opening doctor profile." : "Opening patient information." }; },
-    OPEN_REMINDERS: goToView("reminders", "Opening reminders."),
-    OPEN_GAMES: goToView("games", "Opening cognitive games."),
-    OPEN_CARE_TEAM: goToView("care-team", "Opening doctors and appointments."),
-    OPEN_SAFETY: goToView("safety", "Opening the safety zone."),
-    LOGOUT: async () => { clearLocalUserData(); await supabase.auth.signOut(); window.location.replace("/"); return { message: "Signing out." }; },
+    OPEN_ANALYSIS: goToView("progress", t.cognitiveProgress),
+    OPEN_RESULTS: goToView("progress", t.cognitiveProgress),
+    SHOW_RESULTS: goToView("progress", t.cognitiveProgress),
+    SHOW_PREVIOUS_RESULTS: goToView("progress", t.aiDecisionHistory),
+    OPEN_PROFILE: () => { setProfileOpen(true); return { message: isDoctor ? dict.appExtras.doctorProfileTitle : dict.appExtras.patientInfoHeading }; },
+    OPEN_REMINDERS: goToView("reminders", t.remindersPlan),
+    OPEN_GAMES: goToView("games", t.adaptiveGames),
+    OPEN_CARE_TEAM: goToView("care-team", t.doctorAppointments),
+    OPEN_SAFETY: goToView("safety", t.safetyZone),
+    LOGOUT: async () => { clearLocalUserData(); await supabase.auth.signOut(); window.location.replace("/"); return { message: t.signout }; },
     ...(isDoctor ? {} : {
-      ADD_REMINDER: () => { setReminderOpen(true); return { message: "Opening the add reminder form." }; },
+      ADD_REMINDER: () => { setReminderOpen(true); return { message: t.add }; },
     }),
     ...(!isDoctor && !isCaregiver ? {
-      OPEN_MEMORIES: openToolkit("memories", "Opening your photos and memories."),
-      OPEN_VOICE_MEMORIES: openToolkit("voice", "Opening your voice recordings."),
-      OPEN_FAMILY: openToolkit("family", "Opening your family tree."),
-      OPEN_PERSONAL_ASSISTANT: openToolkit("assistant", "Opening your personal assistant."),
-      OPEN_MEMORY_PRIVACY: openToolkit("privacy", "Opening memory privacy controls."),
-      UPLOAD_FILE: openToolkit("memories", "Opening private memories. Choose a photo to upload."),
-      SEND_EMERGENCY: () => { setSosModalOpen(true); return { message: "Opening Emergency SOS screen now." }; },
-      START_ANALYSIS: () => { setDashboardView("games"); return { message: "Neurovia updates cognitive analysis after a game. Opening games so you can begin an assessment." }; },
+      OPEN_MEMORIES: openToolkit("memories", t.photos),
+      OPEN_VOICE_MEMORIES: openToolkit("voice", t.voice),
+      OPEN_FAMILY: openToolkit("family", t.family),
+      OPEN_PERSONAL_ASSISTANT: openToolkit("assistant", t.myAI),
+      OPEN_MEMORY_PRIVACY: openToolkit("privacy", t.privacyTab),
+      UPLOAD_FILE: openToolkit("memories", t.addMoment),
+      SEND_EMERGENCY: () => { setSosModalOpen(true); return { message: t.emergency }; },
+      START_ANALYSIS: () => { setDashboardView("games"); return { message: t.gamesIntro }; },
       ...(state.ai?.recommendation?.activity ? {
-        START_RECOMMENDED_GAME: () => { setGame(state.ai!.recommendation.activity); return { message: `Starting ${state.ai!.recommendation.activity}.` }; },
+        START_RECOMMENDED_GAME: () => { setGame(state.ai!.recommendation.activity); return { message: `${activityText(state.ai!.recommendation.activity, language).name}` }; },
       } : {}),
     } : {}),
   };
@@ -2472,12 +2830,12 @@ export default function NeuroviaApp({
           <button
             className="menu-button"
             onClick={() => setNavDrawerOpen(true)}
-            aria-label="Open navigation menu"
+            aria-label={dict.nav.openMenu}
             aria-expanded={navDrawerOpen}
           >
             <Menu />
           </button>
-          <Brand />
+          <Brand language={normLang} />
         </div>
         <div className="top-actions">
           {activeTier === "none" ? (
@@ -2488,16 +2846,17 @@ export default function NeuroviaApp({
                 setPlanModalOpen(true);
               }}
               className="topbar-plan-pill none cursor-pointer"
-              title="No active subscription. All features are locked. Click to view plans starting from ₹1."
+              title={dict.appExtras.noPlanTitle}
             >
               <Lock style={{ width: 14, height: 14 }} />
-              <span className="hidden sm:inline">No Plan · Locked (From ₹1)</span>
-              <span className="sm:hidden">No Plan (₹1)</span>
+              <span className="hidden sm:inline">{dict.appExtras.noPlanLockedBadge}</span>
+              <span className="sm:hidden">{dict.appExtras.noPlanLockedShort}</span>
             </button>
           ) : (() => {
             const billingInterval = activeInterval || "monthly";
             const planPrice = getPrice(activeTier, billingInterval);
-            const intervalSuffix = billingInterval === "yearly" ? "/yr" : "/mo";
+            const intervalSuffix = billingInterval === "yearly" ? dict.pricing.yearly : dict.pricing.perMonth;
+            const localizedTierName = activeTier === "normal" ? dict.pricing.normalName : activeTier === "lite" ? dict.pricing.liteName : dict.pricing.proName;
             return (
               <button
                 type="button"
@@ -2506,26 +2865,26 @@ export default function NeuroviaApp({
                   setPlanModalOpen(true);
                 }}
                 className={`topbar-plan-pill ${activeTier} cursor-pointer`}
-                title={`Active Plan: ${PRICING_PLANS[activeTier].name} (${billingInterval === "yearly" ? "Yearly" : "Monthly"} · ${formatINR(planPrice)}${intervalSuffix}). Click to manage.`}
+                title={`${localizedTierName} (${formatINR(planPrice)} ${intervalSuffix})`}
               >
                 {activeTier === "normal" && <Sparkles style={{ width: 14, height: 14 }} />}
                 {activeTier === "lite" && <Zap style={{ width: 14, height: 14 }} />}
                 {activeTier === "pro" && <ShieldCheck style={{ width: 14, height: 14 }} />}
-                <span>{PRICING_PLANS[activeTier].name} ({formatINR(planPrice)}{intervalSuffix})</span>
+                <span>{localizedTierName} ({formatINR(planPrice)})</span>
               </button>
             );
           })()}
           <span className="secure hidden md:inline-flex">
             <ShieldCheck /> {t.privacy}
           </span>
-          <button className="icon-text hidden md:inline-flex" onClick={speak} aria-label="Read a summary of the current page">
+          <button className="icon-text hidden md:inline-flex" onClick={speak} aria-label={dict.nav.readPageSummary}>
             <Volume2 /> <span>{t.listen}</span>
           </button>
           <button
             className="avatar cursor-pointer"
             onClick={() => setSettingsOpen(true)}
-            aria-label="Settings"
-            title="Open Settings (Appearance, Language, Plan, Logout)"
+            aria-label={dict.nav.settings}
+            title={dict.appExtras.settingsTitle}
           >
             <Settings style={{ width: 18, height: 18 }} />
           </button>
@@ -2588,8 +2947,8 @@ export default function NeuroviaApp({
           await supabase.auth.signOut();
           window.location.replace("/");
         }}
-        userEmail={state.profile?.patient_code ? `Patient Code: ${state.profile.patient_code}` : "Private Account"}
-        userName={state.profile?.display_name || state.patient?.display_name || "Neurovia User"}
+        userEmail={state.profile?.patient_code ? `${dict.appExtras.linkDialog.codeLabel}: ${state.profile.patient_code}` : dict.common.privacyBadge}
+        userName={state.profile?.display_name || state.patient?.display_name || dict.common.appName}
         userRole={state.profile?.role || "patient"}
       />
       <main className={`main-wrap ${dashboardView === "overview" && !isDoctor ? `overview-composition ${isCaregiver ? "caregiver-overview" : "patient-overview"}` : ""}`}>
@@ -2616,7 +2975,7 @@ export default function NeuroviaApp({
                       : dashboardView === "safety"
                         ? t.safetyZone
                         : dashboardView === "daily-activity"
-                          ? (t.dailyActivityTitle || "Daily Activity Monitoring")
+                          ? dict.dashboard.dailyActivity.eyebrow
                           : t.adaptiveGames}
             </h1>
             <p>
@@ -2631,9 +2990,9 @@ export default function NeuroviaApp({
                     : dashboardView === "safety"
                       ? t.safetyIntro
                       : dashboardView === "daily-activity"
-                        ? (t.dailyActivityIntro || "Log sleep, medications, and daily routines to detect subtle shifts in well-being.")
+                        ? dict.dashboard.dailyActivity.subtitle
                     : isCaregiver
-                ? `Here is a calm view of ${patientName}’s week.`
+                ? `${patientName} — ${t.care}`
                 : t.subtitle}
             </p>
             {dashboardView === "overview" && !isDoctor && (
@@ -2648,9 +3007,9 @@ export default function NeuroviaApp({
                 </button>
                 <WeeklyReportButton
                   reportParams={{
-                    patientName: state.patient?.display_name || state.profile?.display_name || "Patient",
+                    patientName: state.patient?.display_name || state.profile?.display_name || dict.drawer.rolePatient,
                     patientEmail: state.patient?.display_name,
-                    caregiverName: isCaregiver ? state.profile.display_name : "Family Caregiver",
+                    caregiverName: isCaregiver ? state.profile.display_name : dict.drawer.roleCaregiver,
                     doctorName: state.doctorLink?.display_name,
                     sessions: state.sessions,
                     dailyActivities: state.dailyActivities,
@@ -2658,7 +3017,7 @@ export default function NeuroviaApp({
                     baseline: state.baseline,
                     burnout: state.burnoutAssessments?.[0],
                   }}
-                  label="Download Clinical PDF"
+                  label={dict.appExtras.downloadClinicalPdfLabel}
                   variant="outline"
                 />
               </div>
@@ -2735,6 +3094,7 @@ export default function NeuroviaApp({
         setOpen={setProfileOpen}
         profile={state.doctorProfile || null}
         displayName={state.profile.display_name}
+        language={language}
         save={async (details) => { await post({ action: "doctor-profile:update", ...details }); await load(); }}
       /> : <PatientProfileSheet
         open={profileOpen}
@@ -2742,6 +3102,7 @@ export default function NeuroviaApp({
         patientName={state.patient?.display_name || state.profile.display_name}
         role={state.profile.role as "patient" | "caregiver"}
         preferredLanguage={state.patient?.preferred_language || state.profile.preferred_language}
+        language={language}
         consentAccepted={Boolean(state.patient?.consent_accepted ?? state.profile.consent_accepted)}
         details={state.patientDetails}
         token={accessToken}
@@ -2761,7 +3122,8 @@ export default function NeuroviaApp({
         setOpen={setSosModalOpen}
         patientName={state.profile.display_name}
         fallbackPhone={state.patientDetails?.emergency_contact_phone || state.patientDetails?.caregiver_phone || ""}
-        fallbackName={state.patientDetails?.caregiver_name || "Caretaker"}
+        fallbackName={state.patientDetails?.caregiver_name || dict.appExtras.primaryCaretakerLabel}
+        language={language}
         onSosDispatched={() => {
           void load();
         }}
@@ -2770,6 +3132,7 @@ export default function NeuroviaApp({
       <ReminderDialog
         open={reminderOpen}
         setOpen={setReminderOpen}
+        language={language}
         save={async (form) => {
           await post({ action: "reminder:add", ...form });
           setReminderOpen(false);
@@ -2779,6 +3142,7 @@ export default function NeuroviaApp({
       <LinkDialog
         open={linkOpen}
         setOpen={setLinkOpen}
+        language={language}
         save={async (code) => {
           await post({ action: "link", code });
           setLinkOpen(false);
@@ -2886,7 +3250,7 @@ export default function NeuroviaApp({
                 else delete gameLevels[activity];
                 return { ...current, gameLevels };
               });
-              setError("Your score could not be saved. Please try again.");
+              setError(dict.errors.somethingWentWrong);
             });
           }}
         family={state.family || []}
@@ -2909,7 +3273,7 @@ export default function NeuroviaApp({
           view: dashboardView,
           role: state.profile.role,
           language,
-          locale: languageLocales[language] || "en-IN",
+          locale: appLocale,
           pageSummary: voicePageSummary,
           resultsSummary: voiceResultsSummary,
           actions: voiceActions,
@@ -2951,15 +3315,16 @@ export default function NeuroviaApp({
   );
 }
 
-function Brand() {
+function Brand({ language = "en" }: { language?: string }) {
+  const dict = dictionaries[normalizeLanguage(language)];
   return (
     <div className="brand">
       <span className="brand-mark">
         <Brain />
       </span>
       <span>
-        <b>Neurovia</b>
-        <small>Cognitive care, together</small>
+        <b>{dict.common.appName}</b>
+        <small>{dict.common.tagline}</small>
       </span>
     </div>
   );
@@ -2973,16 +3338,20 @@ function Landing({
   language: string;
   setLanguage: (v: string) => void;
 }) {
+  const normLang = normalizeLanguage(language);
+  const dict = dictionaries[normLang];
+  const pr = dict.pricing;
+  const mv = dict.marketing.homeView;
   return (
     <main className="landing">
       <nav>
-        <Brand />
+        <Brand language={normLang} />
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           <a
             href="/overview"
             style={{ fontSize: "14px", fontWeight: 600, color: "#615443", textDecoration: "none" }}
           >
-            Overview
+            {dict.nav.overview}
           </a>
           <a
             href="/pricing"
@@ -3002,12 +3371,12 @@ function Landing({
             }}
           >
             <Sparkles style={{ width: 14, height: 14, color: "#857159" }} />
-            <span>Subscription (From ₹1)</span>
+            <span>{dict.nav.upgradePlan} (₹1)</span>
           </a>
           <label className="language">
             <Languages />
             <select
-              aria-label="Language"
+              aria-label={dict.nav.switchLanguage}
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
             >
@@ -3049,9 +3418,9 @@ function Landing({
               }}
             >
               <Sparkles style={{ width: 16, height: 16, color: "#d8c3a5" }} />
-              View Care Plans (From ₹1)
+              {dict.appExtras.viewCarePlansFrom1}
             </a>
-            <a className="doctor-entry" href="/auth?portal=doctor"><Stethoscope /> Doctor portal</a>
+            <a className="doctor-entry" href="/auth?portal=doctor"><Stethoscope /> {dict.nav.doctorPortal}</a>
           </div>
           <div className="trust">
             <span>
@@ -3108,7 +3477,7 @@ function Landing({
             }}
           >
             <Sparkles style={{ width: 14, height: 14, color: "#857159" }} />
-            <span>Accessible Care Subscription Tiers</span>
+            <span>{pr.homeTiersEyebrow}</span>
           </div>
           <h2
             style={{
@@ -3121,10 +3490,10 @@ function Landing({
               lineHeight: 1.2,
             }}
           >
-            Subscription Plans for Every Care Journey
+            {pr.homeTiersTitle}
           </h2>
           <p style={{ color: "#665846", fontSize: "15px", margin: 0, lineHeight: 1.6 }}>
-            Start with nominal ₹1 verification access or upgrade to full automated safety and clinical AI telemetry.
+            {pr.homeTiersSubtitle}
           </p>
         </div>
 
@@ -3167,37 +3536,27 @@ function Landing({
                   marginBottom: "12px",
                 }}
               >
-                Token Access
+                {pr.homeTiersTokenBadge}
               </span>
               <h3 style={{ fontFamily: "Georgia, serif", fontSize: "24px", fontWeight: 700, color: "#29231d", margin: "0 0 6px" }}>
-                Normal
+                {pr.normalName}
               </h3>
               <p style={{ fontSize: "13px", color: "#665846", margin: "0 0 18px", lineHeight: 1.5 }}>
-                Essential cognitive wellness & verified basic safety.
+                {pr.normalTagline}
               </p>
               <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
                   <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹1</span>
-                  <span style={{ fontSize: "13px", color: "#786b59" }}>/ month</span>
+                  <span style={{ fontSize: "13px", color: "#786b59" }}>{pr.perMonth}</span>
                 </div>
-                <div style={{ fontSize: "11px", color: "#786b59", marginTop: "2px" }}>Token verification fee</div>
+                <div style={{ fontSize: "11px", color: "#786b59", marginTop: "2px" }}>{pr.normalPriceDesc}</div>
               </div>
               <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
-                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 3 Core Cognitive Games
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 5 Photo Memories & Cards
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 1-Tap Emergency SOS
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 1 Caregiver Contact
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> English & Hindi Languages
-                </li>
+                {pr.normalFeatures.slice(0, 5).map((feat) => (
+                  <li key={feat} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> {feat}
+                  </li>
+                ))}
               </ul>
             </div>
             <div style={{ marginTop: "28px" }}>
@@ -3216,7 +3575,7 @@ function Landing({
                   textDecoration: "none",
                 }}
               >
-                Get Started for ₹1
+                {pr.normalCta}
               </a>
             </div>
           </div>
@@ -3251,7 +3610,7 @@ function Landing({
               }}
             >
               <Zap style={{ width: 14, height: 14, color: "#d8c3a5" }} />
-              Most Popular Caregiver Choice
+              {pr.homeTiersMostPopular}
             </div>
             <div style={{ padding: "24px 28px 28px", display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
               <div>
@@ -3270,36 +3629,29 @@ function Landing({
                     marginBottom: "12px",
                   }}
                 >
-                  Family Peace of Mind
+                  {pr.liteSubtitle}
                 </span>
                 <h3 style={{ fontFamily: "Georgia, serif", fontSize: "24px", fontWeight: 700, color: "#29231d", margin: "0 0 6px" }}>
-                  Lite
+                  {pr.liteName}
                 </h3>
                 <p style={{ fontSize: "13px", color: "#665846", margin: "0 0 18px", lineHeight: 1.5 }}>
-                  Full adaptive cognitive exercises and automated safety alerts.
+                  {pr.liteTagline}
                 </p>
                 <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
                   <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
                     <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹2</span>
-                    <span style={{ fontSize: "13px", color: "#786b59" }}>/ month</span>
+                    <span style={{ fontSize: "13px", color: "#786b59" }}>{pr.perMonth}</span>
                   </div>
-                  <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹3/yr (Annual billing)</div>
+                  <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹3 {pr.homeTiersAnnualNote}</div>
                 </div>
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
-                  <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
-                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> All 10+ Adaptive Cognitive Games
-                  </li>
-                  <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
-                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Unlimited Photo & Voice Vault
-                  </li>
-                  <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
-                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Live GPS + Automated SMS Boundary
-                  </li>
+                  {pr.liteFeatures.slice(0, 4).map((feat) => (
+                    <li key={feat} style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+                      <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> {feat}
+                    </li>
+                  ))}
                   <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Instant WhatsApp Location Sharing
-                  </li>
-                  <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> 7 Regional Indian Languages
+                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> {mv.nineLanguages}
                   </li>
                 </ul>
               </div>
@@ -3319,7 +3671,7 @@ function Landing({
                     boxShadow: "0 2px 8px rgba(51, 42, 33, 0.2)",
                   }}
                 >
-                  Upgrade to Lite (₹2) →
+                  {pr.liteCta} →
                 </a>
               </div>
             </div>
@@ -3354,37 +3706,27 @@ function Landing({
                   marginBottom: "12px",
                 }}
               >
-                Clinical & Telehealth
+                {pr.homeTiersClinicalBadge}
               </span>
               <h3 style={{ fontFamily: "Georgia, serif", fontSize: "24px", fontWeight: 700, color: "#29231d", margin: "0 0 6px" }}>
-                Pro
+                {pr.proName}
               </h3>
               <p style={{ fontSize: "13px", color: "#665846", margin: "0 0 18px", lineHeight: 1.5 }}>
-                Complete neurocognitive telemetry, doctor collaboration, and ML insights.
+                {pr.proTagline}
               </p>
               <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
                   <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹3</span>
-                  <span style={{ fontSize: "13px", color: "#786b59" }}>/ month</span>
+                  <span style={{ fontSize: "13px", color: "#786b59" }}>{pr.perMonth}</span>
                 </div>
-                <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹4/yr (Annual billing)</div>
+                <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹4 {pr.homeTiersAnnualNote}</div>
               </div>
               <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
-                <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Everything in Lite plan
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Cognitive Trend Insights
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Explainable Trend Factors
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Doctor-Ready PDF Summary
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> Doctor Portal & Video Rooms
-                </li>
+                {pr.proFeatures.slice(0, 5).map((feat) => (
+                  <li key={feat} style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+                    <Check style={{ width: 14, height: 14, color: "#423527", flexShrink: 0 }} /> {feat}
+                  </li>
+                ))}
               </ul>
             </div>
             <div style={{ marginTop: "28px" }}>
@@ -3403,7 +3745,7 @@ function Landing({
                   boxShadow: "0 2px 8px rgba(28, 22, 17, 0.2)",
                 }}
               >
-                Upgrade to Pro (₹3) →
+                {pr.proCta} →
               </a>
             </div>
           </div>
@@ -3423,19 +3765,19 @@ function Landing({
               gap: "6px",
             }}
           >
-            <span>Compare full feature breakdown table & FAQs on the Dedicated Pricing Page</span>
+            <span>{pr.homeTiersCompareLink}</span>
             <ArrowRight style={{ width: 16, height: 16 }} />
           </a>
         </div>
       </section>
       <footer style={{ borderTop: "1px solid #e5dfd4", padding: "24px 20px", textAlign: "center", fontSize: "13px", color: "#786b59" }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "20px", marginBottom: "12px", fontWeight: 600 }}>
-          <a href="/pricing" style={{ color: "#29231d", textDecoration: "none" }}>Subscription Plans</a>
-          <a href="/overview" style={{ color: "#615443", textDecoration: "none" }}>Project Overview</a>
-          <a href="/auth" style={{ color: "#615443", textDecoration: "none" }}>Sign In</a>
-          <a href="/auth?portal=doctor" style={{ color: "#615443", textDecoration: "none" }}>Doctor Portal</a>
+          <a href="/pricing" style={{ color: "#29231d", textDecoration: "none" }}>{dict.pricing.badge}</a>
+          <a href="/overview" style={{ color: "#615443", textDecoration: "none" }}>{dict.marketing.footer.overviewLink}</a>
+          <a href="/auth" style={{ color: "#615443", textDecoration: "none" }}>{dict.auth.signIn}</a>
+          <a href="/auth?portal=doctor" style={{ color: "#615443", textDecoration: "none" }}>{dict.auth.doctorPortal}</a>
         </div>
-        <span>Neurovia</span>
+        <span>{dict.common.appName}</span>
         <p>{t.footerDisclaimer}</p>
         <span>{t.northeast}</span>
       </footer>
@@ -3479,6 +3821,9 @@ function Patient({
   activeTier?: ActiveTier;
   triggerGate: (title: string, requiredTier: PlanTier) => void;
 }) {
+  const normLang = normalizeLanguage(language);
+  const dict = dictionaries[normLang];
+  const locale = LOCALE_BY_LANGUAGE[normLang] || "en-IN";
   const [reminderView, setReminderView] = useState<"upcoming" | "completed">("upcoming");
   const [showAllCompleted, setShowAllCompleted] = useState(false);
   const upcomingReminders = state.reminders.filter((r) => !r.completed);
@@ -3500,7 +3845,7 @@ function Patient({
           </span>
           <span>
             <time>
-              {new Intl.DateTimeFormat(undefined, {
+              {new Intl.DateTimeFormat(locale, {
                 hour: "numeric",
                 minute: "2-digit",
               }).format(new Date(r.due_at))}
@@ -3524,6 +3869,8 @@ function Patient({
   const safetyAccess = canAccessFeature("geofence_sms", activeTier);
   const sosAccess = canAccessFeature("sos_manual", activeTier);
   const memoriesAccess = canAccessFeature("memories_basic", activeTier);
+  const planDisplayName = (reqTier: PlanTier) =>
+    reqTier === "normal" ? dict.pricing.normalName : reqTier === "lite" ? dict.pricing.liteName : dict.pricing.proName;
 
   return (
     <>
@@ -3537,8 +3884,8 @@ function Patient({
         <div>
           <p className="eyebrow">{t.memoryPerformance}</p>
           <h2>
-            {state.cognitive.rating || t.buildingBaseline} · {t.cognitiveLevel}{" "}
-            {state.cognitive.level} of 50
+            {state.cognitive.rating ? translateClinicalRisk(state.cognitive.rating, normLang) : t.buildingBaseline} · {t.cognitiveLevel}{" "}
+            {state.cognitive.level} / 50
           </h2>
           <p>
             {state.cognitive.score
@@ -3548,30 +3895,30 @@ function Patient({
         </div>
         <button
           className="primary big-action"
-          onClick={() => !memoriesAccess.allowed ? triggerGate("Life Story & Memories Vault", "normal") : openToolkit()}
+          onClick={() => !memoriesAccess.allowed ? triggerGate(t.lifeStory, "normal") : openToolkit()}
         >
           {!memoriesAccess.allowed ? <Lock style={{ width: 14, height: 14 }} /> : <Images />}
-          <span>{t.memoriesFamily}{!memoriesAccess.allowed ? " (🔒 Locked · ₹1)" : ""}</span>
+          <span>{t.memoriesFamily}{!memoriesAccess.allowed ? ` (🔒 ${dict.appExtras.unlockBtn})` : ""}</span>
         </button>
         <button
           className="emergency-button"
           disabled={emergencySending}
           aria-busy={emergencySending}
-          onClick={() => !sosAccess.allowed ? triggerGate("1-Tap Emergency SOS Alert", "normal") : sendEmergency()}
+          onClick={() => !sosAccess.allowed ? triggerGate(dict.appExtras.sosModal.title, "normal") : sendEmergency()}
         >
-          {!sosAccess.allowed ? "🔒 Emergency SOS (Locked · ₹1)" : `🚨 ${emergencySending ? "Sending alert…" : t.emergency}`}
+          {!sosAccess.allowed ? `🔒 ${dict.appExtras.sosModal.title} (${dict.appExtras.unlockBtn})` : `🚨 ${emergencySending ? dict.common.saving : t.emergency}`}
         </button>
       </section>
-      <nav className="care-signal-strip" aria-label="Care space highlights">
-        <button onClick={() => !remindersAccess.allowed ? triggerGate("Care Plan Reminders & Tasks", "normal") : setView("reminders")}>
+      <nav className="care-signal-strip" aria-label={t.careSpace}>
+        <button onClick={() => !remindersAccess.allowed ? triggerGate(t.remindersPlan, "normal") : setView("reminders")}>
           <span>{t.today} {!remindersAccess.allowed ? "🔒" : ""}</span>
           <strong>{upcomingReminders.length} {t.upcoming}</strong>
         </button>
-        <button onClick={() => !gamesAccess.allowed ? triggerGate("Cognitive Games Library", "normal") : setView("games")}>
+        <button onClick={() => !gamesAccess.allowed ? triggerGate(t.adaptiveGames, "normal") : setView("games")}>
           <span>{t.aiPick} {!gamesAccess.allowed ? "🔒" : ""}</span>
           <strong>{state.ai?.recommendation.activity ? activityText(state.ai.recommendation.activity, language).name : t.chooseActivities}</strong>
         </button>
-        <button onClick={() => !careTeamAccess.allowed ? triggerGate("Doctor Telehealth & Care Team", "pro") : setView("care-team")}>
+        <button onClick={() => !careTeamAccess.allowed ? triggerGate(t.doctorAppointments, "pro") : setView("care-team")}>
           <span>{t.careTeam} {!careTeamAccess.allowed ? "🔒" : ""}</span>
           <strong>{state.doctorLink?.display_name || t.connectDoctor}</strong>
         </button>
@@ -3589,10 +3936,10 @@ function Patient({
         {/* Dedicated Standalone Full-Width SOS Alert Band */}
         <div className="mb-6">
           <SosAlertBand
-            onTriggerSos={() => !sosAccess.allowed ? triggerGate("1-Tap Emergency SOS Alert", "normal") : sendEmergency()}
-            title={t.emergency || "Emergency — Notify Caregiver"}
-            description="Send an immediate distress alert with your live GPS location to your registered caregiver."
-            buttonLabel="Send SOS"
+            onTriggerSos={() => !sosAccess.allowed ? triggerGate(dict.appExtras.sosModal.title, "normal") : sendEmergency()}
+            title={t.emergency || dict.appExtras.sosModal.title}
+            description={dict.appExtras.sosModal.notifyingDesc}
+            buttonLabel={dict.appExtras.sosModal.sendNowBtn}
             isLocked={!sosAccess.allowed}
           />
         </div>
@@ -3605,7 +3952,7 @@ function Patient({
             icon={<BarChart3 className="w-5 h-5" />}
             isLocked={!progressAccess.allowed}
             requiredPlan="pro"
-            onClick={() => !progressAccess.allowed ? triggerGate("Clinical Risk Progress & Radar Insights", "pro") : setView("progress")}
+            onClick={() => !progressAccess.allowed ? triggerGate(t.cognitiveProgress, "pro") : setView("progress")}
           />
           <FeatureTile
             title={t.openReminders}
@@ -3613,7 +3960,7 @@ function Patient({
             icon={<ClipboardCheck className="w-5 h-5" />}
             isLocked={!remindersAccess.allowed}
             requiredPlan="normal"
-            onClick={() => !remindersAccess.allowed ? triggerGate("Care Plan Reminders & Tasks", "normal") : setView("reminders")}
+            onClick={() => !remindersAccess.allowed ? triggerGate(t.remindersPlan, "normal") : setView("reminders")}
           />
           <FeatureTile
             title={t.playGame}
@@ -3621,7 +3968,7 @@ function Patient({
             icon={<Gamepad2 className="w-5 h-5" />}
             isLocked={!gamesAccess.allowed}
             requiredPlan="normal"
-            onClick={() => !gamesAccess.allowed ? triggerGate("Cognitive Games Library", "normal") : setView("games")}
+            onClick={() => !gamesAccess.allowed ? triggerGate(t.adaptiveGames, "normal") : setView("games")}
           />
           <FeatureTile
             title={t.doctorAppointments}
@@ -3629,7 +3976,7 @@ function Patient({
             icon={<Stethoscope className="w-5 h-5" />}
             isLocked={!careTeamAccess.allowed}
             requiredPlan="pro"
-            onClick={() => !careTeamAccess.allowed ? triggerGate("Doctor Telehealth & Care Team", "pro") : setView("care-team")}
+            onClick={() => !careTeamAccess.allowed ? triggerGate(t.doctorAppointments, "pro") : setView("care-team")}
           />
           <FeatureTile
             title={t.mySafetyZone}
@@ -3637,7 +3984,7 @@ function Patient({
             icon={<MapPin className="w-5 h-5" />}
             isLocked={!safetyAccess.allowed}
             requiredPlan="lite"
-            onClick={() => !safetyAccess.allowed ? triggerGate("Live GPS Geofencing & SMS Alerts", "lite") : setView("safety")}
+            onClick={() => !safetyAccess.allowed ? triggerGate(t.mySafetyZone, "lite") : setView("safety")}
           />
         </div>
       </section>
@@ -3647,16 +3994,16 @@ function Patient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-surface border border-line shadow-xs my-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-sky-deep bg-sky-50 px-2.5 py-1 rounded-full border border-sky-100">
-            Clinical Documentation
+            {dict.appExtras.clinicalDocsCard.eyebrow}
           </span>
-          <h3 className="text-lg font-bold text-deep-navy mt-1">1-Click Clinical Neurologist PDF</h3>
-          <p className="text-xs text-ink-soft">Download a comprehensive, validated clinical summary of memory scores, trends and daily routines.</p>
+          <h3 className="text-lg font-bold text-deep-navy mt-1">{dict.appExtras.clinicalDocsCard.title}</h3>
+          <p className="text-xs text-ink-soft">{dict.appExtras.clinicalDocsCard.desc}</p>
         </div>
         <WeeklyReportButton
           reportParams={{
-            patientName: state.patient?.display_name || state.profile?.display_name || "Patient",
+            patientName: state.patient?.display_name || state.profile?.display_name || dict.drawer.rolePatient,
             patientEmail: state.patient?.display_name,
-            caregiverName: "Family Caregiver",
+            caregiverName: dict.drawer.roleCaregiver,
             doctorName: state.doctorLink?.display_name,
             sessions: state.sessions,
             dailyActivities: state.dailyActivities,
@@ -3664,7 +4011,7 @@ function Patient({
             baseline: state.baseline,
             burnout: state.burnoutAssessments?.[0],
           }}
-          label="Download Clinical PDF Report"
+          label={dict.appExtras.downloadClinicalPdfLabel}
           variant="primary"
         />
       </div>
@@ -3710,32 +4057,32 @@ function Patient({
       </section>
       <div className="patient-grid">
         <div className="reminder-panel">
-          <div className="reminder-switch" role="tablist" aria-label="Reminder lists">
+          <div className="reminder-switch" role="tablist" aria-label={t.reminders}>
               <button role="tab" aria-selected={reminderView === "upcoming"} className={reminderView === "upcoming" ? "active" : ""} onClick={() => setReminderView("upcoming")}>
-                {t.upcoming || "Upcoming"} <span>{upcomingReminders.length}</span>
+                {t.upcoming} <span>{upcomingReminders.length}</span>
               </button>
               <button role="tab" aria-selected={reminderView === "completed"} className={reminderView === "completed" ? "active" : ""} onClick={() => setReminderView("completed")}>
-                {t.completedTab || "Completed"} <span>{completedReminders.length}</span>
+                {t.completedTab} <span>{completedReminders.length}</span>
               </button>
           </div>
           <div className="reminder-content" role="tabpanel">
             {reminderView === "upcoming" ? (
-              reminderList(upcomingReminders, t.noUpcoming || "No upcoming reminders", true)
+              reminderList(upcomingReminders, t.noUpcoming, true)
             ) : (
               <>
                 <div className="completed-summary"><Check /><div><b>{completedReminders.length} {t.tasksCompleted}</b><span>{t.recentFirst}</span></div></div>
                 <div className="completed-reminder-list">
-                  {reminderList(showAllCompleted ? completedReminders : completedReminders.slice(0, 4), t.noCompleted || "No completed reminders yet")}
+                  {reminderList(showAllCompleted ? completedReminders : completedReminders.slice(0, 4), t.noCompleted)}
                 </div>
                 {completedReminders.length > 4 && <button className="completed-toggle" onClick={() => setShowAllCompleted((value) => !value)}>{showAllCompleted ? t.showFewer : `${t.viewAll} ${completedReminders.length}`}</button>}
               </>
             )}
           </div>
           <div className="goal">
-            <span>{completed} of {state.reminders.length} {t.done}</span>
+            <span>{completed} / {state.reminders.length} {t.done}</span>
             <Progress
               value={state.reminders.length ? (completed / state.reminders.length) * 100 : 0}
-              aria-label="Reminder completion"
+              aria-label={t.adherence}
             />
           </div>
         </div>
@@ -3743,7 +4090,7 @@ function Patient({
           <ShieldCheck />
           <p>{t.share}</p>
           <strong>{state.profile.patient_code}</strong>
-          <small>{t.shareCaregiverOnly || "Share only with a caregiver you trust."}</small>
+          <small>{t.shareCaregiverOnly}</small>
         </aside>
       </div>
       </>}
@@ -3775,14 +4122,14 @@ function Patient({
               {!access.allowed && (
                 <div className={`locked-corner-pill ${access.requiredTier}`}>
                   <Lock style={{ width: 10, height: 10 }} />
-                  <span>{access.planName} ({formatINR(access.price)})</span>
+                  <span>{planDisplayName(access.requiredTier)} ({formatINR(access.price)})</span>
                 </div>
               )}
               <span className="activity-icon">{a.icon}</span>
               <div>
                 {!access.allowed ? (
                   <span className={`plan-lock-badge ${access.requiredTier}`}>
-                    <Lock style={{ width: 11, height: 11 }} /> Requires {access.planName} Plan ({formatINR(access.price)})
+                    <Lock style={{ width: 11, height: 11 }} /> {dict.appExtras.requiresPlanPrefix} {planDisplayName(access.requiredTier)} ({formatINR(access.price)})
                   </span>
                 ) : (
                   recommended && <span className="ai-pick"><Sparkles /> {t.aiPick}</span>
@@ -3794,7 +4141,7 @@ function Patient({
                 </span>
               </div>
               <button
-                aria-label={`${t.play} ${a.name}`}
+                aria-label={`${t.play} ${translated.name}`}
                 className={!access.allowed ? "locked-btn" : ""}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -3808,7 +4155,7 @@ function Patient({
                 {!access.allowed ? (
                   <>
                     <Lock style={{ width: 13, height: 13 }} />
-                    <span>Locked · Unlock</span>
+                    <span>{dict.appExtras.unlockBtn}</span>
                   </>
                 ) : (
                   <>
@@ -3819,7 +4166,7 @@ function Patient({
               </button>
               <Progress
                 value={progress?.bestScore || 0}
-                aria-label={`${a.name} best score`}
+                aria-label={`${translated.name} ${t.best}`}
               />
             </article>
           );
@@ -3827,7 +4174,7 @@ function Patient({
       </div>
       </>}
       {view === "care-team" && <CareTeamPanel state={state} role="patient" t={t} save={save} reload={reload} language={language} />}
-      {view === "safety" && <SafetyZonePanel state={state} role="patient" t={t} save={save} reload={reload} />}
+      {view === "safety" && <SafetyZonePanel state={state} role="patient" t={t} save={save} reload={reload} language={language} />}
     </>
   );
 }
@@ -3871,6 +4218,9 @@ function Caregiver({
   const cgSafetyAccess = canAccessFeature("geofence_sms", activeTier);
   const cgBurnoutAccess = canAccessFeature("burnout_checkin", activeTier);
   const cgPdfAccess = canAccessFeature("clinical_pdf", activeTier);
+  const normLang = normalizeLanguage(language);
+  const dict = dictionaries[normLang];
+  const locale = LOCALE_BY_LANGUAGE[normLang] || "en-IN";
   if (!state.patient)
     return (
       <div className="connect-empty">
@@ -3879,8 +4229,7 @@ function Caregiver({
         </div>
         <h2>{t.connect}</h2>
         <p>
-          Ask the patient for their private Neurovia code. You can disconnect at
-          any time.
+          {dict.appExtras.askPatientCodeHint}
         </p>
         <button className="primary" onClick={() => setLinkOpen(true)}>
           <Link2 />
@@ -3894,7 +4243,7 @@ function Caregiver({
   return (
     <>
       {(view === "overview" || view === "games") && <>
-      {notifications.length > 0 && <section className="alert-feed"><h2>{t.careNotifications || "Care notifications"}</h2>{notifications.map((n) => <div className="alert-item" key={n.id}><b>{n.kind === "emergency" ? (t.emergencyAlert ? `🚨 ${t.emergencyAlert}` : "🚨 Emergency alert") : n.kind}</b><span>{n.message}</span><small>{new Date(n.created_at).toLocaleString()}</small></div>)}</section>}
+      {notifications.length > 0 && <section className="alert-feed"><h2>{t.careNotifications}</h2>{notifications.map((n) => <div className="alert-item" key={n.id}><b>{n.kind === "emergency" ? `🚨 ${t.emergencyAlert}` : n.kind}</b><span>{n.message}</span><small>{new Date(n.created_at).toLocaleString(locale)}</small></div>)}</section>}
       <div className="stat-grid">
         <article>
           <span>
@@ -3911,29 +4260,29 @@ function Caregiver({
             {avg || "—"}
             {avg ? "%" : ""}
           </strong>
-          <Progress value={avg} aria-label="Average comfort" />
+          <Progress value={avg} aria-label={t.comfort} />
         </article>
         <article>
           <span>
             <Check /> {t.adherence}
           </span>
           <strong>{adherence}%</strong>
-          <Progress value={adherence} aria-label="Reminder adherence" />
+          <Progress value={adherence} aria-label={t.adherence} />
         </article>
       </div>
       <section className="home-launches caregiver-launches mb-8" aria-labelledby="caregiver-launches-title">
         <div className="home-launches-head mb-6 flex flex-col sm:flex-row sm:items-start sm:items-center justify-between gap-4">
           <div>
             <h2 id="caregiver-launches-title" className="text-2xl sm:text-3xl font-bold text-ink">
-              {t.caregiverChooseArea || t.chooseArea || "Choose an area to review"}
+              {t.caregiverChooseArea || t.chooseArea}
             </h2>
             <p className="text-base text-ink-soft mt-1">
-              {t.caregiverFocusView || "Open one focused view at a time."}
+              {t.caregiverFocusView}
             </p>
           </div>
           <WeeklyReportButton
             reportParams={{
-              patientName: state.patient?.display_name || "Patient",
+              patientName: state.patient?.display_name || dict.drawer.rolePatient,
               patientEmail: state.patient?.display_name,
               caregiverName: state.profile.display_name,
               doctorName: state.doctorLink?.display_name,
@@ -3943,58 +4292,62 @@ function Caregiver({
               baseline: state.baseline,
               burnout: state.burnoutAssessments?.[0],
             }}
-            label="Download Clinical PDF"
+            label={dict.appExtras.downloadClinicalPdfLabel}
             variant="outline"
           />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           <FeatureTile
-            title={t.reviewProgress || "Review progress"}
+            title={t.reviewProgress}
             detail={`${avg || "—"}/100 ${t.recentAverage}`}
             icon={<BarChart3 className="w-5 h-5" />}
             isLocked={!cgProgressAccess.allowed}
             requiredPlan="pro"
-            onClick={() => !cgProgressAccess.allowed ? triggerGate("Patient Insights & Longitudinal Analytics", "pro") : setView("progress")}
+            onClick={() => !cgProgressAccess.allowed ? triggerGate(t.reviewProgress, "pro") : setView("progress")}
           />
           <FeatureTile
-            title={t.reviewReminders || "Review reminders"}
-            detail={`${state.reminders.filter((item) => !item.completed).length} ${t.upcomingTasks || "upcoming tasks"}`}
+            title={t.reviewReminders}
+            detail={`${state.reminders.filter((item) => !item.completed).length} ${t.upcomingTasks}`}
             icon={<ClipboardCheck className="w-5 h-5" />}
             isLocked={!cgRemindersAccess.allowed}
             requiredPlan="normal"
-            onClick={() => !cgRemindersAccess.allowed ? triggerGate("Care Plan Reminders & Tasks", "normal") : setView("reminders")}
+            onClick={() => !cgRemindersAccess.allowed ? triggerGate(t.reviewReminders, "normal") : setView("reminders")}
           />
           <FeatureTile
-            title={t.logDailyActivity || "Daily Activity Log"}
-            detail={state.dailyActivities?.length ? `${state.dailyActivities.length} logs recorded` : (t.noLogsYet || "Log today's routine")}
+            title={dict.dashboard.dailyActivity.eyebrow}
+            detail={state.dailyActivities?.length ? `${state.dailyActivities.length} ${dict.dashboard.cogAnalysis.dailyLogs}` : dict.dashboard.dailyActivity.subtitle}
             icon={<CalendarDays className="w-5 h-5" />}
             isLocked={!cgDailyAccess.allowed}
             requiredPlan="normal"
-            onClick={() => !cgDailyAccess.allowed ? triggerGate("Daily Activity Log & Routine", "normal") : setView("daily-activity")}
+            onClick={() => !cgDailyAccess.allowed ? triggerGate(dict.dashboard.dailyActivity.eyebrow, "normal") : setView("daily-activity")}
           />
           <FeatureTile
-            title={t.selectDoctor || "Doctor & care team"}
+            title={t.selectDoctor}
             detail={state.doctorLink?.display_name || t.noDoctor}
             icon={<Stethoscope className="w-5 h-5" />}
             isLocked={!cgCareTeamAccess.allowed}
             requiredPlan="pro"
-            onClick={() => !cgCareTeamAccess.allowed ? triggerGate("Doctor Telehealth & Care Team", "pro") : setView("care-team")}
+            onClick={() => !cgCareTeamAccess.allowed ? triggerGate(t.selectDoctor, "pro") : setView("care-team")}
           />
           <FeatureTile
-            title={t.setSafetyZone || "Safety zones & GPS"}
+            title={t.setSafetyZone}
             detail={state.safetyZone?.enabled ? t.boundaryActive : t.notConfigured}
             icon={<MapPin className="w-5 h-5" />}
             isLocked={!cgSafetyAccess.allowed}
             requiredPlan="lite"
-            onClick={() => !cgSafetyAccess.allowed ? triggerGate("Live GPS Safety Zone & Boundary Alerts", "lite") : setView("safety")}
+            onClick={() => !cgSafetyAccess.allowed ? triggerGate(t.setSafetyZone, "lite") : setView("safety")}
           />
           <FeatureTile
-            title="Caregiver check-in"
-            detail={state.burnoutAssessments?.length ? `${state.burnoutAssessments[0].risk_level.toUpperCase()} strain` : "Evaluate burnout (2 mins)"}
+            title={dict.dashboard.burnout.title}
+            detail={
+              state.burnoutAssessments?.length
+                ? (dict.dashboard.burnout.levels[state.burnoutAssessments[0].risk_level as "low" | "mild" | "moderate" | "severe"]?.title || state.burnoutAssessments[0].risk_level)
+                : dict.dashboard.burnout.takeCheckIn
+            }
             icon={<HeartHandshake className="w-5 h-5" />}
             isLocked={!cgBurnoutAccess.allowed}
             requiredPlan="pro"
-            onClick={() => !cgBurnoutAccess.allowed ? triggerGate("Zarit Caregiver Burnout Assessment", "pro") : setView("burnout")}
+            onClick={() => !cgBurnoutAccess.allowed ? triggerGate(dict.dashboard.burnout.title, "pro") : setView("burnout")}
           />
         </div>
         <div className="mt-8">
@@ -4021,12 +4374,12 @@ function Caregiver({
                   telegramEnabled: Boolean(prefs.telegramEnabled),
                   telegramBotToken: prefs.telegramBotToken || "",
                   telegramChatId: prefs.telegramChatId || "",
-                  patientName: state.patient?.display_name?.split(" ")[0] || "Patient",
+                  patientName: state.patient?.display_name?.split(" ")[0] || dict.drawer.rolePatient,
                   test: true,
                 }),
               });
               const data = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-              return r.ok && data.ok ? { ok: true } : { ok: false, error: data.error || "Test failed" };
+              return r.ok && data.ok ? { ok: true } : { ok: false, error: translateApiError(normLang, data.error || dict.errors.somethingWentWrong) };
             }}
             patientName={state.patient?.display_name?.split(" ")[0]}
             language={language}
@@ -4040,17 +4393,17 @@ function Caregiver({
         {!cgPdfAccess.allowed ? (
           <button
             type="button"
-            onClick={() => triggerGate("1-Click Clinical PDF Report for Neurologists", "pro")}
+            onClick={() => triggerGate(dict.appExtras.downloadWeeklyPdfLabel, "pro")}
             className="primary"
             style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
           >
             <Lock style={{ width: 14, height: 14 }} />
-            <span>Download Weekly Clinical PDF (🔒 Requires Pro ₹3)</span>
+            <span>{dict.appExtras.downloadWeeklyPdfLocked}</span>
           </button>
         ) : (
           <WeeklyReportButton
             reportParams={{
-              patientName: state.patient?.display_name || "Patient",
+              patientName: state.patient?.display_name || dict.drawer.rolePatient,
               patientEmail: state.patient?.display_name,
               caregiverName: state.profile.display_name,
               doctorName: state.doctorLink?.display_name,
@@ -4060,7 +4413,7 @@ function Caregiver({
               baseline: state.baseline,
               burnout: state.burnoutAssessments?.[0],
             }}
-            label="Download Weekly Clinical PDF"
+            label={dict.appExtras.downloadWeeklyPdfLabel}
             variant="primary"
           />
         )}
@@ -4134,9 +4487,9 @@ function Caregiver({
                 <span className={r.completed ? "dot done" : "dot"} />
                 <div>
                   <b>{r.title}</b>
-                  <small>{new Date(r.due_at).toLocaleString()}</small>
+                  <small>{new Date(r.due_at).toLocaleString(locale)}</small>
                 </div>
-                <span>{r.completed ? t.done : (t.pending || "Pending")}</span>
+                <span>{r.completed ? t.done : t.pending}</span>
               </div>
             ))
           ) : (
@@ -4150,20 +4503,20 @@ function Caregiver({
               <div className="timeline-row" key={s.id}>
                 <span className="score">{s.score}</span>
                 <div>
-                  <b>{s.activity}</b>
-                  <small>{new Date(s.completed_at).toLocaleDateString()}</small>
+                  <b>{activityText(s.activity, language).name}</b>
+                  <small>{new Date(s.completed_at).toLocaleDateString(locale)}</small>
                 </div>
-                <span>{t.level || "Level"} {s.level}</span>
+                <span>{t.level} {s.level}</span>
               </div>
             ))
           ) : (
-            <p>{t.noCompletedActivities || "No completed activities yet."}</p>
+            <p>{t.noCompletedActivities}</p>
           )}
         </div>
       </div>
       </>}
       {view === "care-team" && <CareTeamPanel state={state} role="caregiver" t={t} save={save} reload={reload} language={language} />}
-      {view === "safety" && <SafetyZonePanel state={state} role="caregiver" t={t} save={save} reload={reload} />}
+      {view === "safety" && <SafetyZonePanel state={state} role="caregiver" t={t} save={save} reload={reload} language={language} />}
       {view === "daily-activity" && (
         <DailyActivitySection
           logs={state.dailyActivities || []}
@@ -4198,14 +4551,15 @@ function Caregiver({
 }
 
 function DoctorDashboard({ state, t, save, reload, language = "en" }: { state: State; t: Record<string, string>; save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>; reload: () => Promise<void>; language?: string }) {
+  const dict = dictionaries[normalizeLanguage(language)];
   const profile = state.doctorProfile;
   return <>
     <section className="doctor-hero">
       <div className="doctor-mark"><Stethoscope /></div>
-      <div><p className="eyebrow">{t.clinicalWorkspace || "Clinical workspace"}</p><h2>{profile?.specialty || t.completeDoctorProfile || "Complete your doctor profile"}</h2><p>{profile?.clinic_name || t.doctorProfileHelp || "Add your registration and practice details before connecting patients."}</p></div>
-      {profile?.doctor_code && <div className="doctor-code"><small>{t.doctorCodeLabel || "Doctor connection code"}</small><strong>{profile.doctor_code}</strong><span>{t.doctorCodeShareHelp || "Share only with a patient’s caregiver"}</span></div>}
+      <div><p className="eyebrow">{t.clinicalWorkspace || dict.auth.doctorPortal}</p><h2>{profile?.specialty || t.completeDoctorProfile || dict.appExtras.doctorProfileTitle}</h2><p>{profile?.clinic_name || t.doctorProfileHelp || dict.appExtras.doctorProfileSub}</p></div>
+      {profile?.doctor_code && <div className="doctor-code"><small>{t.doctorCodeLabel || dict.appExtras.doctorFormFields.privateCode}</small><strong>{profile.doctor_code}</strong><span>{t.doctorCodeShareHelp || dict.appExtras.askPatientCodeHint}</span></div>}
     </section>
-    <section className="verification-note"><ShieldCheck /><div><b>{profile?.verification_status === "verified" ? (t.identityVerified || "Identity verified") : (t.verificationPending || "Verification pending")}</b><p>Registration and HPR details must be verified before this profile should be treated as a verified medical professional.</p></div></section>
+    <section className="verification-note"><ShieldCheck /><div><b>{profile?.verification_status === "verified" ? (t.identityVerified || dict.appExtras.doctorProfileTitle) : (t.verificationPending || dict.common.status)}</b><p>{dict.appExtras.doctorVerifyNotice}</p></div></section>
     <CareTeamPanel state={state} role="doctor" t={t} save={save} reload={reload} language={language} />
   </>;
 }
@@ -4216,6 +4570,9 @@ function appointmentCallUrl(item: Appointment) {
 }
 
 function CareTeamPanel({ state, role, t, save, reload, language = "en" }: { state: State; role: "patient" | "caregiver" | "doctor"; t: Record<string, string>; save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>; reload: () => Promise<void>; language?: string }) {
+  const normLang = normalizeLanguage(language);
+  const dict = dictionaries[normLang];
+  const locale = LOCALE_BY_LANGUAGE[normLang] || "en-IN";
   const [doctorCode, setDoctorCode] = useState("");
   const [doctorSearch, setDoctorSearch] = useState("");
   const [patientEmail, setPatientEmail] = useState(state.doctorPatients?.[0]?.patient_email || "");
@@ -4264,9 +4621,9 @@ function CareTeamPanel({ state, role, t, save, reload, language = "en" }: { stat
       {state.doctorLink ? <DoctorSummary doctor={state.doctorLink} name={state.doctorLink.display_name} t={t} /> : <>
         <p>{t.doctorSearchHelp}</p>
         <input className="doctor-search" value={doctorSearch} onChange={(event) => setDoctorSearch(event.target.value)} placeholder={t.searchDoctors} aria-label={t.searchDoctors} />
-        <div className="doctor-directory">{matchingDoctors.slice(0, 8).map((item) => <article key={item.doctor_email}><DoctorSummary doctor={item} name={item.display_name} t={t} /><button className="secondary" disabled={busy} aria-busy={busy} onClick={async () => { if (busy) return; setBusy(true); setNotice(""); try { await save({ action: "doctor:connect", code: item.doctor_code }); setNotice(`${t.connectedDoctor}: Dr. ${item.display_name}.`); await reload(); } catch (error) { setNotice(error instanceof Error ? error.message : "Could not connect doctor"); } finally { setBusy(false); } }}>{busy ? "Connecting…" : t.selectDoctor}</button></article>)}</div>
+        <div className="doctor-directory">{matchingDoctors.slice(0, 8).map((item) => <article key={item.doctor_email}><DoctorSummary doctor={item} name={item.display_name} t={t} /><button className="secondary" disabled={busy} aria-busy={busy} onClick={async () => { if (busy) return; setBusy(true); setNotice(""); try { await save({ action: "doctor:connect", code: item.doctor_code }); setNotice(`${t.connectedDoctor}: Dr. ${item.display_name}.`); await reload(); } catch (error) { setNotice(error instanceof Error ? translateApiError(normLang, error.message) : dict.errors.somethingWentWrong); } finally { setBusy(false); } }}>{busy ? dict.common.loading : t.selectDoctor}</button></article>)}</div>
         <p className="or-divider"><span>{t.orPrivateCode}</span></p>
-        <div className="inline-form"><input value={doctorCode} disabled={busy} onChange={(event) => setDoctorCode(event.target.value.toUpperCase())} placeholder="DR-XXXXXX" aria-label={t.orPrivateCode} /><button className="primary" disabled={!doctorCode || busy} aria-busy={busy} onClick={async () => { if (busy) return; setBusy(true); setNotice(""); try { const result = await save({ action: "doctor:connect", code: doctorCode }); setNotice(`${t.connectedDoctor}: ${String(result.doctorName || "doctor")}.`); await reload(); } catch (error) { setNotice(error instanceof Error ? error.message : "Could not connect doctor"); } finally { setBusy(false); } }}>{busy ? "Connecting…" : t.connect}</button></div>
+        <div className="inline-form"><input value={doctorCode} disabled={busy} onChange={(event) => setDoctorCode(event.target.value.toUpperCase())} placeholder="DR-XXXXXX" aria-label={t.orPrivateCode} /><button className="primary" disabled={!doctorCode || busy} aria-busy={busy} onClick={async () => { if (busy) return; setBusy(true); setNotice(""); try { const result = await save({ action: "doctor:connect", code: doctorCode }); setNotice(`${t.connectedDoctor}: ${String(result.doctorName || "")}.`); await reload(); } catch (error) { setNotice(error instanceof Error ? translateApiError(normLang, error.message) : dict.errors.somethingWentWrong); } finally { setBusy(false); } }}>{busy ? dict.common.loading : t.connect}</button></div>
       </>}
     </section>}
     {role === "patient" && <section className="care-card">
@@ -4274,8 +4631,8 @@ function CareTeamPanel({ state, role, t, save, reload, language = "en" }: { stat
       {state.doctorLink ? <DoctorSummary doctor={state.doctorLink} name={state.doctorLink.display_name} t={t} /> : <p>{t.caregiverConnectHelp}</p>}
     </section>}
     {role === "doctor" && <section className="care-card">
-      <div className="care-card-title"><Users /><div><p className="eyebrow">Patient group</p><h2>{state.doctorPatients?.length || 0} connected patients</h2></div></div>
-      <div className="patient-roster">{state.doctorPatients?.length ? state.doctorPatients.map((patient) => <button key={patient.patient_email} className={patientEmail === patient.patient_email ? "active" : ""} onClick={() => setPatientEmail(patient.patient_email)}><CircleUserRound /><span><b>{patient.display_name}</b><small>{patient.patient_code}</small></span><ChevronRight /></button>) : <p>No patients are connected yet. Share your doctor code with a caregiver.</p>}</div>
+      <div className="care-card-title"><Users /><div><p className="eyebrow">{dict.appExtras.patientGroupLabel}</p><h2>{state.doctorPatients?.length || 0} {dict.appExtras.connectedPatientsLabel}</h2></div></div>
+      <div className="patient-roster">{state.doctorPatients?.length ? state.doctorPatients.map((patient) => <button key={patient.patient_email} className={patientEmail === patient.patient_email ? "active" : ""} onClick={() => setPatientEmail(patient.patient_email)}><CircleUserRound /><span><b>{patient.display_name}</b><small>{patient.patient_code}</small></span><ChevronRight /></button>) : <p>{dict.appExtras.noConnectedPatients}</p>}</div>
     </section>}
     {(role === "doctor" || role === "caregiver") && <section className="care-card appointment-form-card">
       <div className="care-card-title"><CalendarDays /><div><p className="eyebrow">{t.scheduling}</p><h2>{t.newAppointment}</h2></div></div>
@@ -4290,11 +4647,11 @@ function CareTeamPanel({ state, role, t, save, reload, language = "en" }: { stat
       <div className="care-card-title"><Video /><div><p className="eyebrow">{t.consultations}</p><h2>{t.appointments}</h2></div></div>
       <div className="appointment-list">{state.appointments?.length ? state.appointments.map((item) => <article key={item.id} className="appointment-row">
         <div className={`appointment-mode ${item.mode}`} >{item.mode === "voice" ? <Phone /> : item.mode === "video" ? <Video /> : <MapPin />}</div>
-        <div><b>{item.patient_name || item.doctor_name || state.doctorLink?.display_name || t.careAppointment}</b><time>{new Date(item.starts_at).toLocaleString()}</time><small>{item.reason || `${item.duration_minutes} ${t.appointmentMinute} · ${item.mode === "voice" ? t.voiceCall : item.mode === "video" ? t.videoCall : t.inPerson}`}</small></div>
+        <div><b>{item.patient_name || item.doctor_name || state.doctorLink?.display_name || t.careAppointment}</b><time>{new Date(item.starts_at).toLocaleString(locale)}</time><small>{item.reason || `${item.duration_minutes} ${t.appointmentMinute} · ${item.mode === "voice" ? t.voiceCall : item.mode === "video" ? t.videoCall : t.inPerson}`}</small></div>
         <span className={`status-chip ${item.status}`}>{item.status === "scheduled" ? t.statusScheduled : item.status === "completed" ? t.statusCompleted : item.status === "cancelled" ? t.statusCancelled : item.status}</span>
         {item.status === "scheduled" && item.mode !== "in-person" && <a className="call-button" href={appointmentCallUrl(item)} target="_blank" rel="noreferrer">{t.join} {item.mode === "voice" ? t.voiceCall : t.videoCall}<ChevronRight /></a>}
       </article>) : <div className="empty compact"><CalendarDays /><p>{t.noAppointments}</p></div>}</div>
-      <p className="call-privacy"><ShieldCheck /> Calls open in Jitsi Meet. Do not put patient names or medical details in meeting-room titles. A production clinical service should use a self-hosted or audited telehealth deployment.</p>
+      <p className="call-privacy"><ShieldCheck /> {dict.appExtras.jitsiNotice}</p>
     </section>
     {role === "doctor" && patientEmail && (
       <section className="care-card doctor-clinical-review-card wide-card">
@@ -4322,15 +4679,13 @@ function DoctorSummary({ doctor, name, t }: { doctor: DoctorProfile; name: strin
   return <div className="doctor-summary"><div className="doctor-avatar"><Stethoscope /></div><div><h3>Dr. {name}</h3><p>{doctor.specialty}</p><span>{[doctor.clinic_name, doctor.city, doctor.state].filter(Boolean).join(" · ")}</span><small className={doctor.verification_status === "verified" ? "verified" : "pending"}><ShieldCheck /> {doctor.verification_status === "verified" ? t.verifiedRegistration : t.verificationPending}</small></div></div>;
 }
 
-function SafetyZonePanel({ state, role, t, save, reload }: { state: State; role: "patient" | "caregiver"; t: Record<string, string>; save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>; reload: () => Promise<void> }) {
+function SafetyZonePanel({ state, role, t, save, reload, language = "en" }: { state: State; role: "patient" | "caregiver"; t: Record<string, string>; save: (body: Record<string, unknown>) => Promise<Record<string, unknown>>; reload: () => Promise<void>; language?: string }) {
+  const normLang = normalizeLanguage(language);
+  const dict = dictionaries[normLang];
+  const locale = LOCALE_BY_LANGUAGE[normLang] || "en-IN";
   const zoneButtonCopy = ({
-    "Save safety zone": { saved: "Safety zone saved", changes: "Save changes" },
-    "सुरक्षा क्षेत्र सहेजें": { saved: "सुरक्षा क्षेत्र सहेजा गया", changes: "बदलाव सहेजें" },
-    "সুৰক্ষা অঞ্চল সাঁচক": { saved: "সুৰক্ষা অঞ্চল সাঁচি থোৱা হৈছে", changes: "পৰিবৰ্তন সাঁচক" },
-    "নিরাপত্তা অঞ্চল সেভ করুন": { saved: "নিরাপত্তা অঞ্চল সেভ হয়েছে", changes: "পরিবর্তন সেভ করুন" },
-    "সেফ্তি জোন সেভ তৌবা": { saved: "সেফ্তি জোন সেভ তৌরে", changes: "অহোংবা সেভ তৌবা" },
-    "Safety zone save koribi": { saved: "Safety zone save hoise", changes: "Changes save koribi" },
-  } as Record<string, { saved: string; changes: string }>)[t.saveSafetyZone] || { saved: "Safety zone saved", changes: "Save changes" };
+    [t.saveSafetyZone]: { saved: t.safetyZoneSaved || dict.common.ok, changes: t.saveChanges || dict.common.save },
+  } as Record<string, { saved: string; changes: string }>)[t.saveSafetyZone] || { saved: dict.common.ok, changes: dict.common.save };
   const defaultLat = Number(state.safetyZone?.center_lat ?? state.lastLocation?.latitude ?? 22.9734);
   const defaultLng = Number(state.safetyZone?.center_lng ?? state.lastLocation?.longitude ?? 78.6569);
   const [latitude, setLatitude] = useState(defaultLat), [longitude, setLongitude] = useState(defaultLng);
@@ -4500,40 +4855,43 @@ function SafetyZonePanel({ state, role, t, save, reload }: { state: State; role:
         <h2>{t.setSafeBoundary}</h2><p className="setup-intro">{t.setupIntro}</p>
         <div className="boundary-step"><span className="step-number">1</span><div><b>{t.findCentre}</b><small>{t.findCentreHelp}</small></div></div>
         <div className="place-search"><div><input value={addressQuery} onChange={(event) => setAddressQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void searchAddress(); }} placeholder={t.searchHome} aria-label={t.searchHome} /><button className="secondary" onClick={() => void searchAddress()} disabled={searchingAddress}>{searchingAddress ? t.searching : t.search}</button></div>{addressResults.length > 0 && <div className="place-results">{addressResults.map((place) => <button key={`${place.lat}-${place.lon}`} onClick={() => { setLatitude(Number(place.lat)); setLongitude(Number(place.lon)); setZoneSaved(false); setAddressQuery(place.display_name); setAddressResults([]); setConfirmDistantCentre(false); }}><MapPin /><span>{place.display_name}</span></button>)}</div>}</div>
-        <div className="centre-actions">{state.lastLocation && <button className="secondary" disabled={Boolean(pendingAction)} onClick={() => { setLatitude(state.lastLocation!.latitude); setLongitude(state.lastLocation!.longitude); setZoneSaved(false); setConfirmDistantCentre(false); setStatus(t.usePatientLocation); }}><MapPin /> {t.usePatientLocation}</button>}<button className="secondary" disabled={Boolean(pendingAction)} aria-busy={pendingAction === "locate"} onClick={locate}><Navigation /> {pendingAction === "locate" ? "Finding location…" : t.useMyLocation}</button></div>
+        <div className="centre-actions">{state.lastLocation && <button className="secondary" disabled={Boolean(pendingAction)} onClick={() => { setLatitude(state.lastLocation!.latitude); setLongitude(state.lastLocation!.longitude); setZoneSaved(false); setConfirmDistantCentre(false); setStatus(t.usePatientLocation); }}><MapPin /> {t.usePatientLocation}</button>}<button className="secondary" disabled={Boolean(pendingAction)} aria-busy={pendingAction === "locate"} onClick={locate}><Navigation /> {pendingAction === "locate" ? dict.common.searching : t.useMyLocation}</button></div>
         <div className="map-help">{t.mapHelp}</div>
         <div className="boundary-step"><span className="step-number">2</span><div><b>{t.chooseAreaSize}</b><small>{t.circleUpdates}</small></div></div>
         <label><span>{t.zoneName}</span><input value={label} onChange={(event) => { setLabel(event.target.value); setZoneSaved(false); }} /></label>
         <div className="radius-presets">{[100, 250, 500, 1000].map((metres) => <button key={metres} className={radius === metres ? "active" : ""} onClick={() => { setRadius(metres); setZoneSaved(false); }}>{metres >= 1000 ? `${metres / 1000} km` : `${metres} m`}</button>)}</div>
         <label><span>{t.customRadius}: {radius} {t.metres}</span><input type="range" min="100" max="3000" step="50" value={radius} onChange={(event) => { setRadius(Number(event.target.value)); setZoneSaved(false); }} /></label>
         <div className="boundary-step"><span className="step-number">3</span><div><b>{t.checkSave}</b><small>{t.consentRemains}</small></div></div>
-        {distantCentre && <label className="centre-warning"><input type="checkbox" checked={confirmDistantCentre} onChange={(event) => setConfirmDistantCentre(event.target.checked)} /><span><b>Check the centre</b>The chosen centre is about {Math.round(patientDistance || 0)} m from the patient&apos;s latest location. Tick only if this is intentional.</span></label>}
-        <button className={`primary zone-save-button ${zoneSaved ? "saved" : ""}`} disabled={zoneSaved || Boolean(pendingAction) || (distantCentre && !confirmDistantCentre)} aria-busy={pendingAction === "save-zone"} onClick={async () => { if (!beginAction("save-zone")) return; setStatus(""); try { await save({ action: "safety-zone:update", latitude, longitude, radiusMeters: radius, label, enabled: true }); setZoneSaved(true); setConfirmDistantCentre(false); await reload(); } catch (error) { setZoneSaved(false); setStatus(error instanceof Error ? error.message : "Could not save zone"); } finally { finishAction(); } }}>{pendingAction === "save-zone" ? "Saving zone…" : zoneSaved ? `✓ ${zoneButtonCopy.saved}` : state.safetyZone ? zoneButtonCopy.changes : t.saveSafetyZone}</button>
+        {distantCentre && <label className="centre-warning"><input type="checkbox" checked={confirmDistantCentre} onChange={(event) => setConfirmDistantCentre(event.target.checked)} /><span><b>{dict.appExtras.checkCentreTitle}</b>{dict.appExtras.centreDistancePrefix} {Math.round(patientDistance || 0)} {dict.appExtras.centreDistanceSuffix}</span></label>}
+        <button className={`primary zone-save-button ${zoneSaved ? "saved" : ""}`} disabled={zoneSaved || Boolean(pendingAction) || (distantCentre && !confirmDistantCentre)} aria-busy={pendingAction === "save-zone"} onClick={async () => { if (!beginAction("save-zone")) return; setStatus(""); try { await save({ action: "safety-zone:update", latitude, longitude, radiusMeters: radius, label, enabled: true }); setZoneSaved(true); setConfirmDistantCentre(false); await reload(); } catch (error) { setZoneSaved(false); setStatus(error instanceof Error ? translateApiError(normLang, error.message) : dict.errors.somethingWentWrong); } finally { finishAction(); } }}>{pendingAction === "save-zone" ? dict.common.saving : zoneSaved ? `✓ ${zoneButtonCopy.saved}` : state.safetyZone ? zoneButtonCopy.changes : t.saveSafetyZone}</button>
       </> : <>
         <h2>{t.locationSharing}</h2><p>{t.caregiverSetBoundary}</p>
-        {!state.safetyZone ? <p className="privacy-warning">{t.noZone}</p> : !state.safetyZone.patient_consent_at ? <><div className="one-time-consent"><ShieldCheck /><div><b>{t.allowOnce}</b><p>{t.futureTracking}</p></div></div><button className="primary" disabled={Boolean(pendingAction)} aria-busy={pendingAction === "grant-consent"} onClick={grantConsent}>{pendingAction === "grant-consent" ? "Enabling location…" : t.allowLocation}</button></> : <>
+        {!state.safetyZone ? <p className="privacy-warning">{t.noZone}</p> : !state.safetyZone.patient_consent_at ? <><div className="one-time-consent"><ShieldCheck /><div><b>{t.allowOnce}</b><p>{t.futureTracking}</p></div></div><button className="primary" disabled={Boolean(pendingAction)} aria-busy={pendingAction === "grant-consent"} onClick={grantConsent}>{pendingAction === "grant-consent" ? dict.common.loading : t.allowLocation}</button></> : <>
           <div className={`zone-status ${inside === false ? "outside" : inside === true ? "inside" : ""}`}><MapPin /><div><b>{inside === false ? t.outsideBoundary : inside === true ? t.insideBoundary : t.waitingLocation}</b><span>{status || t.startTracking}</span></div></div>
           {permissionState === "denied" && <div className="permission-help"><b>{t.locationBlocked}</b><span>{t.locationHelp}</span></div>}
           <button className={tracking ? "danger-button" : "primary"} onClick={tracking ? stopTracking : () => startTracking(false)}>{tracking ? t.pauseDevice : permissionState === "prompt" || permissionState === "unknown" ? t.enableTracking : t.resumeTracking}</button>
-          <button className="text-link" disabled={Boolean(pendingAction)} aria-busy={pendingAction === "withdraw-consent"} onClick={async () => { if (!beginAction("withdraw-consent")) return; stopTracking(); try { await save({ action: "safety-zone:consent", consent: false }); await reload(); } catch (error) { setStatus(error instanceof Error ? error.message : "Could not withdraw consent"); } finally { finishAction(); } }}>{pendingAction === "withdraw-consent" ? "Updating…" : t.withdrawConsent}</button>
+          <button className="text-link" disabled={Boolean(pendingAction)} aria-busy={pendingAction === "withdraw-consent"} onClick={async () => { if (!beginAction("withdraw-consent")) return; stopTracking(); try { await save({ action: "safety-zone:consent", consent: false }); await reload(); } catch (error) { setStatus(error instanceof Error ? translateApiError(normLang, error.message) : dict.errors.somethingWentWrong); } finally { finishAction(); } }}>{pendingAction === "withdraw-consent" ? dict.common.saving : t.withdrawConsent}</button>
         </>}
       </>}
-      {role === "caregiver" && state.safetyAlerts?.length ? <div className="safety-alert-list"><h3>{t.boundaryAlerts}</h3>{state.safetyAlerts.map((alert) => <article key={alert.id} className={alert.acknowledged_at ? "acknowledged" : ""}><Bell /><div><b>{alert.acknowledged_at ? t.reviewed : t.needsAttention}</b><p>{alert.message}</p><small>{new Date(alert.created_at).toLocaleString()}</small><a href={`https://www.google.com/maps?q=${alert.latitude},${alert.longitude}`} target="_blank" rel="noreferrer">{t.openMaps}</a></div>{!alert.acknowledged_at && <button disabled={Boolean(pendingAction)} aria-busy={pendingAction === `alert-${alert.id}`} onClick={async () => { if (!beginAction(`alert-${alert.id}`)) return; try { await save({ action: "safety-alert:ack", id: alert.id }); await reload(); } catch (error) { setStatus(error instanceof Error ? error.message : "Could not update alert"); } finally { finishAction(); } }}>{pendingAction === `alert-${alert.id}` ? "Updating…" : t.markReviewed}</button>}</article>)}</div> : null}
+      {role === "caregiver" && state.safetyAlerts?.length ? <div className="safety-alert-list"><h3>{t.boundaryAlerts}</h3>{state.safetyAlerts.map((alert) => <article key={alert.id} className={alert.acknowledged_at ? "acknowledged" : ""}><Bell /><div><b>{alert.acknowledged_at ? t.reviewed : t.needsAttention}</b><p>{alert.message}</p><small>{new Date(alert.created_at).toLocaleString(locale)}</small><a href={`https://www.google.com/maps?q=${alert.latitude},${alert.longitude}`} target="_blank" rel="noreferrer">{t.openMaps}</a></div>{!alert.acknowledged_at && <button disabled={Boolean(pendingAction)} aria-busy={pendingAction === `alert-${alert.id}`} onClick={async () => { if (!beginAction(`alert-${alert.id}`)) return; try { await save({ action: "safety-alert:ack", id: alert.id }); await reload(); } catch (error) { setStatus(error instanceof Error ? translateApiError(normLang, error.message) : dict.errors.somethingWentWrong); } finally { finishAction(); } }}>{pendingAction === `alert-${alert.id}` ? dict.common.saving : t.markReviewed}</button>}</article>)}</div> : null}
       {status && <p className="care-notice" role="status">{status}</p>}
       <div className="privacy-warning"><ShieldCheck /><p><b>{t.trackingHow}</b><br />{t.trackingExplanation}</p></div>
     </section>
   </div>;
 }
 
-function DoctorProfileSheet({ open, setOpen, profile, displayName, save }: { open: boolean; setOpen: (value: boolean) => void; profile: DoctorProfile | null; displayName: string; save: (details: Record<string, unknown>) => Promise<void> }) {
+function DoctorProfileSheet({ open, setOpen, profile, displayName, save, language = "en" }: { open: boolean; setOpen: (value: boolean) => void; profile: DoctorProfile | null; displayName: string; save: (details: Record<string, unknown>) => Promise<void>; language?: string }) {
+  const dict = dictionaries[normalizeLanguage(language)];
+  const t = copy[language] || copy.en;
+  const fields = dict.appExtras.doctorFormFields;
   const [draft, setDraft] = useState({ registrationNumber: "", hprId: "", specialty: "General medicine", clinicName: "", city: "", state: "", phone: "", bio: "" });
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   useEffect(() => { if (open && profile) setDraft({ registrationNumber: profile.registration_number, hprId: profile.hpr_id, specialty: profile.specialty, clinicName: profile.clinic_name, city: profile.city, state: profile.state, phone: profile.phone, bio: profile.bio }); }, [open, profile]);
   const update = (key: keyof typeof draft, value: string) => setDraft((current) => ({ ...current, [key]: value }));
-  return <Sheet open={open} onOpenChange={setOpen}><SheetContent side="right" className="profile-sheet doctor-profile-sheet"><SheetHeader><span className="profile-kicker"><Stethoscope /> Doctor profile</span><SheetTitle>Dr. {displayName}</SheetTitle><SheetDescription>Professional details shown to connected caregivers and patients.</SheetDescription></SheetHeader><div className="profile-sheet-scroll"><form className="doctor-profile-form" onSubmit={async (event) => { event.preventDefault(); setBusy(true); setError(""); try { await save(draft); setOpen(false); } catch (err) { setError(err instanceof Error ? err.message : "Could not save profile"); } finally { setBusy(false); } }}>
-    <div className="verification-note"><ShieldCheck /><div><b>{profile?.verification_status === "verified" ? "Verified doctor" : "Verification pending"}</b><p>Enter the same details used in India’s Healthcare Professionals Registry. Neurovia does not automatically verify credentials yet.</p></div></div>
-    <div className="profile-field-grid"><InfoField label="Medical registration number"><input required value={draft.registrationNumber} onChange={(e) => update("registrationNumber", e.target.value)} /></InfoField><InfoField label="ABDM HPR ID (recommended)"><input value={draft.hprId} onChange={(e) => update("hprId", e.target.value)} /></InfoField><InfoField label="Specialty"><input value={draft.specialty} onChange={(e) => update("specialty", e.target.value)} /></InfoField><InfoField label="Clinic / hospital"><input value={draft.clinicName} onChange={(e) => update("clinicName", e.target.value)} /></InfoField><InfoField label="City"><input value={draft.city} onChange={(e) => update("city", e.target.value)} /></InfoField><InfoField label="State"><input value={draft.state} onChange={(e) => update("state", e.target.value)} /></InfoField><InfoField label="Professional phone"><input value={draft.phone} onChange={(e) => update("phone", e.target.value)} /></InfoField><InfoTextarea label="About your practice" value={draft.bio} onChange={(value) => update("bio", value)} /></div>
-    {profile?.doctor_code && <div className="doctor-code"><small>Your private connection code</small><strong>{profile.doctor_code}</strong></div>}{error && <p className="auth-error">{error}</p>}<button className="primary" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : "Save doctor profile"}</button>
+  return <Sheet open={open} onOpenChange={setOpen}><SheetContent side="right" className="profile-sheet doctor-profile-sheet"><SheetHeader><span className="profile-kicker"><Stethoscope /> {dict.appExtras.doctorProfileTitle}</span><SheetTitle>Dr. {displayName}</SheetTitle><SheetDescription>{dict.appExtras.doctorProfileSub}</SheetDescription></SheetHeader><div className="profile-sheet-scroll"><form className="doctor-profile-form" onSubmit={async (event) => { event.preventDefault(); setBusy(true); setError(""); try { await save(draft); setOpen(false); } catch (err) { setError(err instanceof Error ? translateApiError(normalizeLanguage(language), err.message) : dict.errors.somethingWentWrong); } finally { setBusy(false); } }}>
+    <div className="verification-note"><ShieldCheck /><div><b>{profile?.verification_status === "verified" ? (t.verifiedRegistration || dict.auth.doctorPortal) : (t.verificationPending || dict.common.status)}</b><p>{dict.appExtras.hprNotice}</p></div></div>
+    <div className="profile-field-grid"><InfoField label={fields.regNumber}><input required value={draft.registrationNumber} onChange={(e) => update("registrationNumber", e.target.value)} /></InfoField><InfoField label={fields.hprId}><input value={draft.hprId} onChange={(e) => update("hprId", e.target.value)} /></InfoField><InfoField label={fields.specialty}><input value={draft.specialty} onChange={(e) => update("specialty", e.target.value)} /></InfoField><InfoField label={fields.clinic}><input value={draft.clinicName} onChange={(e) => update("clinicName", e.target.value)} /></InfoField><InfoField label={fields.city}><input value={draft.city} onChange={(e) => update("city", e.target.value)} /></InfoField><InfoField label={fields.state}><input value={draft.state} onChange={(e) => update("state", e.target.value)} /></InfoField><InfoField label={fields.phone}><input value={draft.phone} onChange={(e) => update("phone", e.target.value)} /></InfoField><InfoTextarea label={fields.bio} value={draft.bio} onChange={(value) => update("bio", value)} /></div>
+    {profile?.doctor_code && <div className="doctor-code"><small>{fields.privateCode}</small><strong>{profile.doctor_code}</strong></div>}{error && <p className="auth-error">{error}</p>}<button className="primary" disabled={busy} aria-busy={busy}>{busy ? dict.common.saving : dict.common.save}</button>
   </form></div></SheetContent></Sheet>;
 }
 function ClinicalRiskDashboard({
@@ -4652,7 +5010,7 @@ function ClinicalRiskDashboard({
             {t.clinicalRiskIntro || "AI-driven interval risk classification grounded in OASIS-2 longitudinal dementia benchmarks and CDR staging analogs."}
           </p>
         </div>
-        <div className="interval-toggle-group" role="group" aria-label="Risk tracking interval">
+        <div className="interval-toggle-group" role="group" aria-label={dictionaries[normalizeLanguage(language)].appExtras.clinicalRiskLabels.trackingIntervalAria}>
           <button
             type="button"
             className={interval === "monthly" ? "active" : ""}
@@ -4783,7 +5141,7 @@ function ClinicalRiskDashboard({
           )}
         </div>
 
-        <div className="timeline-cards-strip" role="list" aria-label="Cognitive-risk milestones">
+        <div className="timeline-cards-strip" role="list" aria-label={dictionaries[normalizeLanguage(language)].appExtras.clinicalRiskLabels.milestonesAria}>
           {timeline.map((period, idx) => {
             const isSelected = selectedPeriod?.period === period.period;
             const periodLevelClass =
@@ -5033,7 +5391,7 @@ function CognitiveDashboard({
           <span className={`trend-chip ${change < 0 ? "down" : ""}`}>
             {visibleData.length < 2 ? (t.buildingBaselineShort || "Building baseline") : `${change >= 0 ? "+" : ""}${change} ${t.pointTrend || "point trend"}`}
           </span>
-          <div className="range-switch" aria-label="Chart time range">
+          <div className="range-switch" aria-label={dictionaries[normalizeLanguage(language)].appExtras.clinicalRiskLabels.chartRangeAria}>
             {(["7", "30", "all"] as const).map((value) => (
               <button key={value} type="button" className={range === value ? "active" : ""} onClick={() => setRange(value)} aria-pressed={range === value}>
                 {value === "all" ? (t.allTime || "All") : `${value} ${t.days || "days"}`}
@@ -5043,12 +5401,12 @@ function CognitiveDashboard({
         </div>
       </div>
       {visibleData.length > 0 && (
-        <div className="chart-milestones" aria-label="Progress period">
+        <div className="chart-milestones" aria-label={dictionaries[normalizeLanguage(language)].appExtras.clinicalRiskLabels.progressPeriodAria}>
           <span><b>{t.baselineLabel || "Baseline"}</b><small>{visibleData[0].label}</small></span>
           <span><b>{t.latestCheckIn || "Latest check-in"}</b><small>{visibleData.at(-1)!.label}</small></span>
         </div>
       )}
-      <div className="trend-chart" role="img" aria-label="Longitudinal game performance chart">
+      <div className="trend-chart" role="img" aria-label={dictionaries[normalizeLanguage(language)].appExtras.clinicalRiskLabels.chartAria}>
           {visibleData.length ? (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={visibleData} margin={{ top: 16, right: 12, left: -18, bottom: 0 }}>
@@ -5066,7 +5424,7 @@ function CognitiveDashboard({
             <div className="chart-empty"><Brain /><b>{t.chartStartsFirst || "Your chart starts after the first completed game."}</b></div>
           )}
       </div>
-      <div className="chart-legend" aria-label="Chart legend">
+      <div className="chart-legend" aria-label={dictionaries[normalizeLanguage(language)].appExtras.clinicalRiskLabels.legendAria}>
         <span className="memory">{t.memoryGames || "Memory games"}</span><span className="attention">{t.attentionGames || "Attention games"}</span><span className="overall">{t.overallScore || "Overall score"}</span><span className="average">{t.sevenDayTrend || "7-day trend"}</span>
       </div>
       <div className="progress-summary">
@@ -5112,7 +5470,7 @@ function ModelDecisionTimeline({
           </h2>
           <p>{t.whatChangedSubtitle || "See the score, level adjustment and reason used by the adaptive model."}</p>
         </div>
-        <span className="model-badge">Random Forest</span>
+        <span className="model-badge">{dictionaries[normalizeLanguage(language)].appExtras.randomForestLabel}</span>
       </div>
       {decisions.length ? (
         <div className="decision-list">
@@ -5249,6 +5607,7 @@ function PatientProfileSheet({
   patientName,
   role,
   preferredLanguage,
+  language = "en",
   consentAccepted,
   details,
   token,
@@ -5265,6 +5624,7 @@ function PatientProfileSheet({
   patientName: string;
   role: "patient" | "caregiver";
   preferredLanguage: string;
+  language?: string;
   consentAccepted: boolean;
   details: PatientDetails;
   token: string;
@@ -5276,6 +5636,10 @@ function PatientProfileSheet({
   subscriptionExpiresAt?: string | null;
   onOpenPlanModal?: () => void;
 }) {
+  const normLang = normalizeLanguage(language || preferredLanguage);
+  const dict = dictionaries[normLang];
+  const extras = dict.appExtras;
+  const locale = LOCALE_BY_LANGUAGE[normLang] || "en-IN";
   const [draft, setDraft] = useState<PatientDetailsForm>({
     ...details,
     preferred_language: preferredLanguage,
@@ -5312,11 +5676,11 @@ function PatientProfileSheet({
         body: form,
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not upload photo");
-      setMessage("Profile photo updated with custom crop.");
+      if (!response.ok) throw new Error(result.error || dict.errors.somethingWentWrong);
+      setMessage(dict.common.ok);
       await reload();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not upload photo");
+      setMessage(error instanceof Error ? translateApiError(normLang, error.message) : dict.errors.somethingWentWrong);
     } finally {
       photoPending.current = false;
       setBusy(false);
@@ -5359,34 +5723,8 @@ function PatientProfileSheet({
   const update = (key: keyof PatientDetailsForm, value: string | number | null) =>
     setDraft((current) => ({ ...current, [key]: value }));
   const photoPending = useRef(false);
-  const uploadPhoto = async (file: File) => {
-    if (photoPending.current) return;
-    photoPending.current = true;
-    setBusy(true);
-    setMessage("");
-    try {
-      const optimized = await processImageFile(file);
-      const form = new FormData();
-      form.append("kind", "profile");
-      form.append("file", optimized);
-      const response = await fetch("/api/media", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": crypto.randomUUID() },
-        body: form,
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not upload photo");
-      setMessage("Profile photo updated.");
-      await reload();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not upload photo");
-    } finally {
-      photoPending.current = false;
-      setBusy(false);
-    }
-  };
   const removePhoto = async () => {
-    if (!window.confirm("Remove this profile photo?")) return;
+    if (!window.confirm(`${dict.common.remove}?`)) return;
     if (photoPending.current) return;
     photoPending.current = true;
     setBusy(true);
@@ -5396,12 +5734,12 @@ function PatientProfileSheet({
         headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": crypto.randomUUID() },
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not remove photo");
+      if (!response.ok) throw new Error(result.error || dict.errors.somethingWentWrong);
       setPhotoUrl("");
-      setMessage("Profile photo removed.");
+      setMessage(dict.common.ok);
       await reload();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not remove photo");
+      setMessage(error instanceof Error ? translateApiError(normLang, error.message) : dict.errors.somethingWentWrong);
     } finally {
       photoPending.current = false;
       setBusy(false);
@@ -5412,19 +5750,17 @@ function PatientProfileSheet({
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent side="right" className="profile-sheet">
         <SheetHeader className="profile-sheet-header">
-          <span className="profile-kicker"><ShieldCheck /> Private patient profile</span>
-          <SheetTitle>Patient information</SheetTitle>
+          <span className="profile-kicker"><ShieldCheck /> {extras.privatePatientProfile}</span>
+          <SheetTitle>{extras.patientInfoHeading}</SheetTitle>
           <SheetDescription>
-            {role === "caregiver"
-              ? "Update the linked patient’s care details. Their name stays locked."
-              : "Keep important care details together. Your name stays locked."}
+            {extras.personalDetailsSub}
           </SheetDescription>
         </SheetHeader>
         {!connected ? (
           <div className="profile-not-connected">
             <Link2 />
-            <h3>Connect a patient first</h3>
-            <p>Use the patient’s private Neurovia code, then return here to manage their information.</p>
+            <h3>{extras.connectPatientFirstTitle}</h3>
+            <p>{extras.connectPatientFirstDesc}</p>
           </div>
         ) : (
           <form
@@ -5435,9 +5771,9 @@ function PatientProfileSheet({
               setMessage("");
               try {
                 await save(draft);
-                setMessage("Patient information saved securely.");
+                setMessage(dict.common.ok);
               } catch (error) {
-                setMessage(error instanceof Error ? error.message : "Could not save patient information");
+                setMessage(error instanceof Error ? translateApiError(normLang, error.message) : dict.errors.somethingWentWrong);
               } finally {
                 setBusy(false);
               }
@@ -5446,14 +5782,14 @@ function PatientProfileSheet({
             <div className="profile-sheet-scroll">
               <div className="profile-identity">
                 <div className="profile-photo">
-                  {photoUrl ? <img src={photoUrl} alt={`${patientName} profile`} /> : <CircleUserRound />}
+                  {photoUrl ? <img src={photoUrl} alt={`${patientName}`} /> : <CircleUserRound />}
                 </div>
                 <div>
                   <b>{patientName}</b>
-                  <span>{role === "caregiver" ? "Linked patient" : "Patient account"}</span>
+                  <span>{role === "caregiver" ? dict.drawer.roleCaregiver : dict.drawer.rolePatient}</span>
                   <div className="photo-actions">
                     <label className="photo-button cursor-pointer">
-                      <Camera /> {photoUrl ? "Change photo" : "Add photo"}
+                      <Camera /> {photoUrl ? extras.toolkit.changeBtn : dict.common.add}
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
@@ -5472,7 +5808,7 @@ function PatientProfileSheet({
                         disabled={busy}
                         onClick={() => startCustomizer(photoUrl, details.profile_photo_crop_settings)}
                       >
-                        <Crop /> Crop & adjust
+                        <Crop /> {extras.cropAdjust}
                       </button>
                     )}
                     {photoUrl && (
@@ -5482,105 +5818,102 @@ function PatientProfileSheet({
                         disabled={busy}
                         onClick={removePhoto}
                       >
-                        Remove
+                        {dict.common.remove}
                       </button>
                     )}
                   </div>
                 </div>
               </div>
               <Tabs defaultValue="profile" className="profile-tabs">
-                <TabsList aria-label="Patient information sections">
-                  <TabsTrigger value="profile">My profile</TabsTrigger>
-                  <TabsTrigger value="health">Health & visits</TabsTrigger>
-                  <TabsTrigger value="care">Care & emergency</TabsTrigger>
-                  <TabsTrigger value="preferences">Preferences & privacy</TabsTrigger>
+                <TabsList aria-label={extras.patientInfoHeading}>
+                  <TabsTrigger value="profile">{extras.tabs.profile}</TabsTrigger>
+                  <TabsTrigger value="health">{extras.tabs.health}</TabsTrigger>
+                  <TabsTrigger value="care">{extras.tabs.care}</TabsTrigger>
+                  <TabsTrigger value="preferences">{extras.tabs.privacy}</TabsTrigger>
                 </TabsList>
                 <TabsContent value="profile" className="profile-tab-content">
-                  <div className="profile-section-intro"><CircleUserRound /><div><h3>Personal details</h3><p>Basic information used throughout the care space.</p></div></div>
+                  <div className="profile-section-intro"><CircleUserRound /><div><h3>{extras.personalDetailsTitle}</h3><p>{extras.personalDetailsSub}</p></div></div>
                   <div className="profile-field-grid">
-                    <InfoField label="Patient name" hint="Set when the account was created and cannot be changed">
+                    <InfoField label={extras.patientNameLabel}>
                       <input value={patientName} readOnly aria-readonly="true" />
                     </InfoField>
                     <div className="info-field">
-                      <span>Date of birth</span>
+                      <span>{extras.dobLabel}</span>
                       <DateOfBirthPicker
                         value={draft.date_of_birth}
                         disabled={Boolean(details.date_of_birth)}
+                        language={normLang}
                         onChange={(value) => update("date_of_birth", value)}
                       />
-                      <small>
-                        {details.date_of_birth
-                          ? `${age === null ? "Age unavailable" : `${age} years old`} · saved permanently`
-                          : "Choose the day, month and year · can be entered once"}
-                      </small>
+                      {age !== null && <small>{age}</small>}
                     </div>
-                    <InfoField label="Gender" hint={details.gender ? "Saved permanently" : "Can be selected once"}><select value={draft.gender} disabled={Boolean(details.gender)} onChange={(e) => update("gender", e.target.value)}><option value="">Select</option><option>Male</option><option>Female</option><option>Non-binary</option><option>Prefer not to say</option></select></InfoField>
-                    <InfoField label="Blood group" hint={details.blood_group ? "Saved permanently" : "Can be selected once"}><select value={draft.blood_group} disabled={Boolean(details.blood_group)} onChange={(e) => update("blood_group", e.target.value)}><option value="">Select</option>{["A+","A-","B+","B-","AB+","AB-","O+","O-","Unknown"].map((group) => <option key={group}>{group}</option>)}</select></InfoField>
-                    <InfoField label="Height (cm)" hint={details.height_cm !== null ? "Saved permanently" : "Can be entered once"}><input type="number" inputMode="numeric" min="50" max="250" value={draft.height_cm ?? ""} disabled={details.height_cm !== null} onChange={(e) => update("height_cm", e.target.value ? Number(e.target.value) : null)} /></InfoField>
-                    <InfoField label="Weight (kg)"><input type="number" inputMode="numeric" min="10" max="350" value={draft.weight_kg ?? ""} onChange={(e) => update("weight_kg", e.target.value ? Number(e.target.value) : null)} /></InfoField>
-                    <InfoField label="Preferred language"><select value={draft.preferred_language} onChange={(e) => update("preferred_language", e.target.value)}>{languages.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></InfoField>
+                    <InfoField label={extras.genderLabel}><select value={draft.gender} disabled={Boolean(details.gender)} onChange={(e) => update("gender", e.target.value)}><option value="">{extras.genderOptions.select}</option><option value="Male">{extras.genderOptions.male}</option><option value="Female">{extras.genderOptions.female}</option><option value="Non-binary">{extras.genderOptions.nonBinary}</option><option value="Prefer not to say">{extras.genderOptions.preferNotToSay}</option></select></InfoField>
+                    <InfoField label={extras.bloodGroupLabel}><select value={draft.blood_group} disabled={Boolean(details.blood_group)} onChange={(e) => update("blood_group", e.target.value)}><option value="">{extras.genderOptions.select}</option>{["A+","A-","B+","B-","AB+","AB-","O+","O-","Unknown"].map((group) => <option key={group} value={group}>{group}</option>)}</select></InfoField>
+                    <InfoField label={extras.heightLabel}><input type="number" inputMode="numeric" min="50" max="250" value={draft.height_cm ?? ""} disabled={details.height_cm !== null} onChange={(e) => update("height_cm", e.target.value ? Number(e.target.value) : null)} /></InfoField>
+                    <InfoField label={extras.weightLabel}><input type="number" inputMode="numeric" min="10" max="350" value={draft.weight_kg ?? ""} onChange={(e) => update("weight_kg", e.target.value ? Number(e.target.value) : null)} /></InfoField>
+                    <InfoField label={extras.preferredLanguageLabel}><select value={draft.preferred_language} onChange={(e) => update("preferred_language", e.target.value)}>{languages.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></InfoField>
                   </div>
-                  <InfoTextarea label="Home address" value={draft.home_address} onChange={(value) => update("home_address", value)} />
+                  <InfoTextarea label={extras.homeAddressLabel} value={draft.home_address} onChange={(value) => update("home_address", value)} />
                 </TabsContent>
                 <TabsContent value="health" className="profile-tab-content">
-                  <div className="profile-section-intro"><Activity /><div><h3>Health and appointments</h3><p>Care information—not a diagnosis or replacement for medical records.</p></div></div>
+                  <div className="profile-section-intro"><Activity /><div><h3>{extras.healthTitle}</h3><p>{extras.healthSub}</p></div></div>
                   <div className="profile-field-grid">
-                    <InfoField label="Doctor’s name"><input value={draft.doctor_name} onChange={(e) => update("doctor_name", e.target.value)} placeholder="Dr. name" /></InfoField>
-                    <InfoField label="Doctor’s phone"><input type="tel" inputMode="tel" value={draft.doctor_phone} onChange={(e) => update("doctor_phone", e.target.value)} placeholder="Phone number" /></InfoField>
-                    <InfoField label="Hospital or clinic"><input value={draft.clinic_name} onChange={(e) => update("clinic_name", e.target.value)} /></InfoField>
-                    <InfoField label="Last appointment"><input type="datetime-local" value={draft.last_appointment} onChange={(e) => update("last_appointment", e.target.value)} /></InfoField>
-                    <InfoField label="Upcoming appointment"><input type="datetime-local" value={draft.next_appointment} onChange={(e) => update("next_appointment", e.target.value)} /></InfoField>
+                    <InfoField label={extras.doctorsNameLabel}><input value={draft.doctor_name} onChange={(e) => update("doctor_name", e.target.value)} placeholder={extras.doctorsNameLabel} /></InfoField>
+                    <InfoField label={extras.doctorPhoneLabel}><input type="tel" inputMode="tel" value={draft.doctor_phone} onChange={(e) => update("doctor_phone", e.target.value)} placeholder={extras.doctorPhoneLabel} /></InfoField>
+                    <InfoField label={extras.hospitalClinicLabel}><input value={draft.clinic_name} onChange={(e) => update("clinic_name", e.target.value)} /></InfoField>
+                    <InfoField label={extras.lastApptLabel}><input type="datetime-local" value={draft.last_appointment} onChange={(e) => update("last_appointment", e.target.value)} /></InfoField>
+                    <InfoField label={extras.upcomingApptLabel}><input type="datetime-local" value={draft.next_appointment} onChange={(e) => update("next_appointment", e.target.value)} /></InfoField>
                   </div>
-                  <InfoTextarea label="Medicines and timings" value={draft.medications} onChange={(value) => update("medications", value)} placeholder="Medicine, dose and time" />
-                  <InfoTextarea label="Allergies" value={draft.allergies} onChange={(value) => update("allergies", value)} placeholder="Food or medicine allergies" />
-                  <InfoTextarea label="Important medical conditions" value={draft.medical_conditions} onChange={(value) => update("medical_conditions", value)} />
-                  <InfoTextarea label="Hearing, eyesight or mobility support" value={draft.accessibility_needs} onChange={(value) => update("accessibility_needs", value)} />
+                  <InfoTextarea label={extras.medicationsLabel} value={draft.medications} onChange={(value) => update("medications", value)} placeholder={extras.medicationsPlaceholder} />
+                  <InfoTextarea label={extras.allergiesLabel} value={draft.allergies} onChange={(value) => update("allergies", value)} placeholder={extras.allergiesPlaceholder} />
+                  <InfoTextarea label={extras.conditionsLabel} value={draft.medical_conditions} onChange={(value) => update("medical_conditions", value)} />
+                  <InfoTextarea label={extras.accessibilityLabel} value={draft.accessibility_needs} onChange={(value) => update("accessibility_needs", value)} />
                 </TabsContent>
                 <TabsContent value="care" className="profile-tab-content">
-                  <div className="profile-section-intro"><HeartHandshake /><div><h3>Caregiver and emergency</h3><p>People and instructions to use when help is needed.</p></div></div>
+                  <div className="profile-section-intro"><HeartHandshake /><div><h3>{extras.careEmergencyTitle}</h3><p>{extras.careEmergencySub}</p></div></div>
                   <div className="profile-field-grid">
-                    <InfoField label="Primary caretaker"><input value={draft.caregiver_name} onChange={(e) => update("caregiver_name", e.target.value)} /></InfoField>
-                    <InfoField label="Caretaker WhatsApp phone" hint="Include country code without + (e.g. 919876543210)"><input type="tel" inputMode="tel" value={draft.caregiver_phone} onChange={(e) => update("caregiver_phone", e.target.value)} placeholder="e.g. 919876543210" /></InfoField>
-                    <InfoField label="CallMeBot WhatsApp API Key" hint="For 1-click silent background WhatsApp SOS"><input value={draft.callmebot_api_key || ""} onChange={(e) => update("callmebot_api_key", e.target.value)} placeholder="e.g. 123456" /></InfoField>
-                    <InfoField label="Secondary emergency phone"><input type="tel" inputMode="tel" value={draft.emergency_contact_phone} onChange={(e) => update("emergency_contact_phone", e.target.value)} /></InfoField>
+                    <InfoField label={extras.primaryCaretakerLabel}><input value={draft.caregiver_name} onChange={(e) => update("caregiver_name", e.target.value)} /></InfoField>
+                    <InfoField label={extras.caretakerWhatsAppLabel}><input type="tel" inputMode="tel" value={draft.caregiver_phone} onChange={(e) => update("caregiver_phone", e.target.value)} placeholder="919876543210" /></InfoField>
+                    <InfoField label={extras.callMeBotKeyLabel}><input value={draft.callmebot_api_key || ""} onChange={(e) => update("callmebot_api_key", e.target.value)} placeholder="123456" /></InfoField>
+                    <InfoField label={extras.secondaryEmergencyLabel}><input type="tel" inputMode="tel" value={draft.emergency_contact_phone} onChange={(e) => update("emergency_contact_phone", e.target.value)} /></InfoField>
                   </div>
                   <div className="callmebot-setup-callout">
                     <Sparkles />
                     <div>
-                      <b>Emergency WhatsApp Alerts:</b>
+                      <b>{extras.whatsappAlertsHeading}</b>
                       <p>
-                        Enter your caretaker WhatsApp phone number above. When the patient taps <b>🚨 SOS</b>, Neurovia automatically provides an instant 1-tap WhatsApp alert with live Google Maps GPS coordinates directly to your phone.
+                        {extras.whatsappAlertsDesc}
                         <br />
-                        <i>(Optional) If you use an automated gateway key from <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noreferrer">CallMeBot.com ↗</a>, enter it above for silent background dispatch.</i>
+                        <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noreferrer">CallMeBot.com ↗</a>
                       </p>
                     </div>
                   </div>
-                  <InfoTextarea label="Emergency instructions" value={draft.emergency_instructions} onChange={(value) => update("emergency_instructions", value)} placeholder="Who to call first and what the caregiver should know" />
+                  <InfoTextarea label={extras.emergencyInstructionsLabel} value={draft.emergency_instructions} onChange={(value) => update("emergency_instructions", value)} placeholder={extras.emergencyInstructionsPlaceholder} />
                   {(draft.caregiver_phone || draft.emergency_contact_phone) && (
                     <div className="quick-call-row">
-                      {draft.caregiver_phone && <a href={`tel:${draft.caregiver_phone}`}><Phone /> Call caretaker</a>}
-                      {draft.emergency_contact_phone && <a href={`tel:${draft.emergency_contact_phone}`}><Phone /> Call emergency contact</a>}
+                      {draft.caregiver_phone && <a href={`tel:${draft.caregiver_phone}`}><Phone /> {extras.callCaretakerBtn}</a>}
+                      {draft.emergency_contact_phone && <a href={`tel:${draft.emergency_contact_phone}`}><Phone /> {extras.callEmergencyContactBtn}</a>}
                     </div>
                   )}
                 </TabsContent>
                 <TabsContent value="preferences" className="profile-tab-content">
-                  <div className="profile-section-intro"><Sparkles /><div><h3>Personal-care preferences</h3><p>These details help caregivers and the personal assistant respond more personally.</p></div></div>
+                  <div className="profile-section-intro"><Sparkles /><div><h3>{extras.personalPreferencesTitle}</h3><p>{extras.personalPreferencesSub}</p></div></div>
                   <div className="profile-field-grid">
-                    <InfoField label="Favourite activities"><input value={draft.favorite_activities} onChange={(e) => update("favorite_activities", e.target.value)} /></InfoField>
-                    <InfoField label="Favourite food"><input value={draft.favorite_food} onChange={(e) => update("favorite_food", e.target.value)} /></InfoField>
-                    <InfoField label="Favourite music"><input value={draft.favorite_music} onChange={(e) => update("favorite_music", e.target.value)} /></InfoField>
+                    <InfoField label={extras.favActivitiesLabel}><input value={draft.favorite_activities} onChange={(e) => update("favorite_activities", e.target.value)} /></InfoField>
+                    <InfoField label={extras.favFoodLabel}><input value={draft.favorite_food} onChange={(e) => update("favorite_food", e.target.value)} /></InfoField>
+                    <InfoField label={extras.favMusicLabel}><input value={draft.favorite_music} onChange={(e) => update("favorite_music", e.target.value)} /></InfoField>
                   </div>
-                  <InfoTextarea label="Normal daily routine" value={draft.daily_routine} onChange={(value) => update("daily_routine", value)} />
-                  <InfoTextarea label="What makes the patient comfortable" value={draft.comfort_notes} onChange={(value) => update("comfort_notes", value)} />
-                  <InfoTextarea label="Things that may cause confusion or distress" value={draft.distress_triggers} onChange={(value) => update("distress_triggers", value)} />
-                  <InfoTextarea label="How to help me" value={draft.help_instructions} onChange={(value) => update("help_instructions", value)} />
-                  <InfoTextarea label="Caregiver notes" value={draft.caregiver_notes} onChange={(value) => update("caregiver_notes", value)} />
+                  <InfoTextarea label={extras.dailyRoutineLabel} value={draft.daily_routine} onChange={(value) => update("daily_routine", value)} />
+                  <InfoTextarea label={extras.comfortNotesLabel} value={draft.comfort_notes} onChange={(value) => update("comfort_notes", value)} />
+                  <InfoTextarea label={extras.distressTriggersLabel} value={draft.distress_triggers} onChange={(value) => update("distress_triggers", value)} />
+                  <InfoTextarea label={extras.howToHelpLabel} value={draft.help_instructions} onChange={(value) => update("help_instructions", value)} />
+                  <InfoTextarea label={extras.caregiverNotesLabel} value={draft.caregiver_notes} onChange={(value) => update("caregiver_notes", value)} />
                   <div className="profile-privacy-card">
                     <ShieldCheck />
                     <div>
-                      <h3>Privacy and account</h3>
-                      <p>Only this patient and their connected caregiver can open these details.</p>
-                      <span className={consentAccepted ? "consent-ok" : "consent-needed"}>{consentAccepted ? "Supportive-care consent recorded" : "Consent needs attention"}</span>
+                      <h3>{extras.privacyAccountTitle}</h3>
+                      <p>{extras.privacyAccountSub}</p>
+                      <span className={consentAccepted ? "consent-ok" : "consent-needed"}>{consentAccepted ? dict.common.ok : dict.careLinks.title}</span>
                     </div>
                     <button
                       type="button"
@@ -5596,27 +5929,27 @@ function PatientProfileSheet({
                         anchor.click();
                         setTimeout(() => URL.revokeObjectURL(url), 1000);
                       }}
-                    >Download my data</button>
+                    >{extras.downloadMyDataBtn}</button>
                   </div>
                   <div className="profile-plan-card">
                     <div className="plan-header-row">
                       <div className="plan-info-group">
                         {activeTier === "none" ? <Lock style={{ color: "#b91c1c" }} /> : <Sparkles style={{ color: "#857159" }} />}
                         <div>
-                          <h3>Care plan & subscription</h3>
+                          <h3>{extras.carePlanSubTitle}</h3>
                           <p>
-                            Active tier:{" "}
+                            {extras.activeTierLabel}{" "}
                             {activeTier === "none" ? (
-                              <strong style={{ color: "#b91c1c" }}>None (Features Locked · Subscribe from ₹1)</strong>
+                              <strong style={{ color: "#b91c1c" }}>{extras.noTierSummary}</strong>
                             ) : (
                               <strong>
-                                {PRICING_PLANS[activeTier]?.name} (
+                                {activeTier === "normal" ? dict.pricing.normalName : activeTier === "lite" ? dict.pricing.liteName : dict.pricing.proName} (
                                 {activeInterval === "yearly"
-                                  ? `${formatINR(PRICING_PLANS[activeTier]?.yearlyPrice)}/yr · Yearly`
-                                  : `${formatINR(PRICING_PLANS[activeTier]?.monthlyPrice)}/mo`}
+                                  ? `${formatINR(PRICING_PLANS[activeTier]?.yearlyPrice)} · ${dict.pricing.yearly}`
+                                  : `${formatINR(PRICING_PLANS[activeTier]?.monthlyPrice)} ${dict.pricing.perMonth}`}
                                 )
                                 {subscriptionExpiresAt
-                                  ? ` · Valid until ${new Date(subscriptionExpiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+                                  ? ` · ${new Date(subscriptionExpiresAt).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })}`
                                   : ""}
                               </strong>
                             )}
@@ -5628,17 +5961,17 @@ function PatientProfileSheet({
                         onClick={() => onOpenPlanModal?.()}
                         className="plan-cta"
                       >
-                        Manage & Upgrade
+                        {extras.manageUpgradeBtn}
                       </button>
                     </div>
                   </div>
                 </TabsContent>
               </Tabs>
-              {details.updated_at && <p className="profile-updated">Last updated {new Date(details.updated_at).toLocaleString()}</p>}
+              {details.updated_at && <p className="profile-updated">{extras.lastUpdatedLabel} {new Date(details.updated_at).toLocaleString(locale)}</p>}
             </div>
             <div className="profile-savebar">
               <span aria-live="polite">{message}</span>
-              <button className="primary" type="submit" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : "Save patient information"}</button>
+              <button className="primary" type="submit" disabled={busy} aria-busy={busy}>{busy ? dict.common.saving : dict.common.save}</button>
             </div>
           </form>
         )}
@@ -5646,7 +5979,7 @@ function PatientProfileSheet({
           open={photoCustomizerOpen}
           onOpenChange={setPhotoCustomizerOpen}
           imageSource={customizerSource}
-          title="Customize Patient Profile Photo"
+          title={extras.customizePhotoTitle}
           initialCropSettings={customizerSettings}
           onApply={handleCustomizerApply}
         />
@@ -5663,6 +5996,7 @@ function SosEmergencyModal({
   post,
   fallbackPhone,
   fallbackName,
+  language = "en",
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
@@ -5671,7 +6005,10 @@ function SosEmergencyModal({
   post: (data: Record<string, unknown>) => Promise<any>;
   fallbackPhone?: string;
   fallbackName?: string;
+  language?: string;
 }) {
+  const dict = dictionaries[normalizeLanguage(language)];
+  const sos = dict.appExtras.sosModal;
   const [countdown, setCountdown] = useState<number>(3);
   const [status, setStatus] = useState<"countdown" | "sending" | "sent" | "error">("countdown");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
@@ -5750,7 +6087,7 @@ function SosEmergencyModal({
       if (onSosDispatched) onSosDispatched();
     } catch (err: unknown) {
       setStatus("error");
-      setErrorMsg(err instanceof Error ? err.message : "Failed to trigger emergency alert");
+      setErrorMsg(err instanceof Error ? translateApiError(normalizeLanguage(language), err.message) : dict.errors.somethingWentWrong);
     }
   };
 
@@ -5771,9 +6108,9 @@ function SosEmergencyModal({
           <div className="sos-header-badge">
             <span className="sos-badge-icon">🚨</span>
             <div>
-              <DialogTitle className="sos-title">Emergency SOS Alert</DialogTitle>
+              <DialogTitle className="sos-title">{sos.title}</DialogTitle>
               <DialogDescription id="sos-modal-desc" className="sos-description">
-                Notifying your connected caretaker immediately
+                {sos.notifyingDesc}
               </DialogDescription>
             </div>
           </div>
@@ -5783,14 +6120,14 @@ function SosEmergencyModal({
           <div className="sos-countdown-view">
             <div className="sos-countdown-circle">
               <span className="sos-countdown-number">{countdown}</span>
-              <span className="sos-countdown-label">seconds</span>
+              <span className="sos-countdown-label">{dict.common.seconds}</span>
             </div>
             <p className="sos-status-text">
-              Emergency alert sending automatically in <b>{countdown}s</b>.
+              {sos.sendingInPrefix} <b>{countdown} {dict.common.seconds}</b>
             </p>
             {coords && (
               <p className="sos-coords-pill">
-                <MapPin className="sos-mini-icon" /> Live GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+                <MapPin className="sos-mini-icon" /> {sos.liveGpsLabel} {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
               </p>
             )}
             <div className="sos-button-group">
@@ -5799,14 +6136,14 @@ function SosEmergencyModal({
                 className="sos-send-now-btn"
                 onClick={() => void triggerDispatch()}
               >
-                🚨 Send Alert Now
+                🚨 {sos.sendNowBtn}
               </button>
               <button
                 type="button"
                 className="sos-cancel-btn"
                 onClick={handleCancel}
               >
-                Cancel Alert
+                {sos.cancelBtn}
               </button>
             </div>
           </div>
@@ -5816,9 +6153,9 @@ function SosEmergencyModal({
           <div className="sos-sending-view">
             <div className="sos-pulse-ring" />
             <p className="sos-status-text">
-              Contacting caretaker & logging emergency safety alert…
+              {sos.contactingDesc}
             </p>
-            <p className="sos-sub-text">Please keep this window open.</p>
+            <p className="sos-sub-text">{sos.keepWindowOpen}</p>
           </div>
         )}
 
@@ -5827,16 +6164,16 @@ function SosEmergencyModal({
           const waUrl = result.whatsappUrl || result.whatsappDirectUrl;
           const phoneUrl = result.phoneUrl || result.phoneDialerUrl;
           const phoneNum = result.recipientPhone || result.targetPhone;
-          const caretakerName = result.recipientName || "Caretaker";
+          const caretakerName = result.recipientName || fallbackName || dict.appExtras.primaryCaretakerLabel;
 
           return (
             <div className="sos-sent-view">
               {isSilent ? (
                 <div className="sos-success-card">
                   <div className="sos-success-icon">✅</div>
-                  <h3>Emergency Alert Sent Silently!</h3>
+                  <h3>{sos.sentSilentlyTitle}</h3>
                   <p>
-                    A direct emergency alert was dispatched to{" "}
+                    {sos.sentSilentlyDescPrefix}{" "}
                     <b>{caretakerName}</b>{" "}
                     {phoneNum ? `(${phoneNum})` : ""}.
                   </p>
@@ -5844,14 +6181,14 @@ function SosEmergencyModal({
               ) : (
                 <div className="sos-warning-card">
                   <div className="sos-warning-icon">⚠️</div>
-                  <h3>Emergency Alert Status</h3>
+                  <h3>{sos.statusTitle}</h3>
                   <p>
                     {result.error
-                      ? result.error
-                      : `Alert recorded for ${caretakerName}. Use quick action below if urgent:`}
+                      ? translateApiError(normalizeLanguage(language), result.error)
+                      : `${sos.sentSilentlyDescPrefix} ${caretakerName}`}
                   </p>
                   <p className="sos-sub-text">
-                    Tap below to contact your caretaker immediately:
+                    {sos.tapContactCaretaker}
                   </p>
                 </div>
               )}
@@ -5863,7 +6200,7 @@ function SosEmergencyModal({
                   rel="noopener noreferrer"
                   className="sos-map-pill"
                 >
-                  <MapPin className="sos-mini-icon" /> View Live Location on Google Maps ↗
+                  <MapPin className="sos-mini-icon" /> {sos.viewLocationMaps} ↗
                 </a>
               )}
 
@@ -5876,7 +6213,7 @@ function SosEmergencyModal({
                     className={`sos-action-btn ${isSilent ? "wa-btn" : "wa-primary-btn"}`}
                   >
                     <MessageCircle className="sos-mini-icon" />{" "}
-                    {isSilent ? "Open WhatsApp Chat" : "🟢 Send WhatsApp Message (1-Click)"}
+                    {sos.whatsappOneClickBtn}
                   </a>
                 )}
                 {phoneUrl && (
@@ -5884,14 +6221,14 @@ function SosEmergencyModal({
                     href={phoneUrl}
                     className="sos-action-btn phone-btn"
                   >
-                    <Phone className="sos-mini-icon" /> Call Caretaker ({phoneNum || ""})
+                    <Phone className="sos-mini-icon" /> {sos.callCaretakerPrefix} ({phoneNum || ""})
                   </a>
                 )}
               </div>
 
               {!isSilent && (
                 <div className="sos-tip-box">
-                  💡 <b>Emergency Contact:</b> Tap the green WhatsApp button above to send the pre-filled emergency alert with live GPS coordinates, or tap Call Caretaker to speak immediately.
+                  💡 <b>{sos.emergencyContactPrefix}</b> {sos.whatsappHelperText}
                 </div>
               )}
 
@@ -5900,7 +6237,7 @@ function SosEmergencyModal({
                 className="sos-close-btn"
                 onClick={() => setOpen(false)}
               >
-                Close
+                {dict.common.close}
               </button>
             </div>
           );
@@ -5912,22 +6249,22 @@ function SosEmergencyModal({
             errorMsg.toLowerCase().includes("failed to fetch") ||
             errorMsg.toLowerCase().includes("network");
           const phone = (fallbackPhone || "").replace(/[^0-9]/g, "");
-          const waUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`EMERGENCY: ${patientName} needs immediate assistance!`)}` : "";
+          const waUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`EMERGENCY: ${patientName}`)}` : "";
           const telUrl = phone ? `tel:+${phone}` : "";
 
           return (
             <div className="sos-error-view">
               <div className="sos-warning-card">
                 <div className="sos-warning-icon">⚠️</div>
-                <h3>Emergency Alert Note</h3>
+                <h3>{sos.noteHeading}</h3>
                 <p>
                   {isNetworkError
-                    ? "Network connection was interrupted during dispatch. Your automated SMS alert may have already been dispatched. You can tap Call or WhatsApp below to reach your caretaker immediately."
+                    ? dict.errors.genericMessage
                     : errorMsg}
                 </p>
                 {isNetworkError && (
                   <small style={{ display: "block", marginTop: "6px", color: "var(--color-fg-muted, #64748b)" }}>
-                    Diagnostic: {errorMsg}
+                    {sos.diagnosticPrefix} {errorMsg}
                   </small>
                 )}
               </div>
@@ -5941,12 +6278,12 @@ function SosEmergencyModal({
                       rel="noopener noreferrer"
                       className="sos-action-btn wa-primary-btn"
                     >
-                      <MessageCircle className="sos-mini-icon" /> 🟢 Send WhatsApp Message (1-Click)
+                      <MessageCircle className="sos-mini-icon" /> 🟢 {sos.whatsappOneClickBtn}
                     </a>
                   )}
                   {telUrl && (
                     <a href={telUrl} className="sos-action-btn phone-btn">
-                      <Phone className="sos-mini-icon" /> Call Caretaker ({fallbackName ? `${fallbackName}: ` : ""}{phone})
+                      <Phone className="sos-mini-icon" /> {sos.callCaretakerPrefix} ({fallbackName ? `${fallbackName}: ` : ""}{phone})
                     </a>
                   )}
                 </div>
@@ -5958,14 +6295,14 @@ function SosEmergencyModal({
                   className="sos-send-now-btn"
                   onClick={() => void triggerDispatch()}
                 >
-                  Try Again
+                  {dict.errors.tryAgain}
                 </button>
                 <button
                   type="button"
                   className="sos-close-btn"
                   onClick={() => setOpen(false)}
                 >
-                  Close
+                  {dict.common.close}
                 </button>
               </div>
             </div>
@@ -5980,7 +6317,10 @@ function InfoField({ label, hint, children }: { label: string; hint?: string; ch
   return <label className="info-field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
 
-function DateOfBirthPicker({ value, disabled, onChange }: { value: string; disabled: boolean; onChange: (value: string) => void }) {
+function DateOfBirthPicker({ value, disabled, onChange, language = "en" }: { value: string; disabled: boolean; onChange: (value: string) => void; language?: string }) {
+  const normLang = normalizeLanguage(language);
+  const dict = dictionaries[normLang];
+  const locale = LOCALE_BY_LANGUAGE[normLang] || "en-IN";
   const parsed = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const [year, setYear] = useState(parsed?.[1] ?? "");
   const [month, setMonth] = useState(parsed ? String(Number(parsed[2])) : "");
@@ -5991,8 +6331,8 @@ function DateOfBirthPicker({ value, disabled, onChange }: { value: string; disab
     [today],
   );
   const months = useMemo(
-    () => Array.from({ length: 12 }, (_, index) => new Intl.DateTimeFormat("en-IN", { month: "long" }).format(new Date(2000, index, 1))),
-    [],
+    () => Array.from({ length: 12 }, (_, index) => new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(2000, index, 1))),
+    [locale],
   );
 
   useEffect(() => {
@@ -6044,37 +6384,37 @@ function DateOfBirthPicker({ value, disabled, onChange }: { value: string; disab
 
   const dayCount = lastSelectableDay(year, month);
   const formattedDate = year && month && day
-    ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(Number(year), Number(month) - 1, Number(day)))
+    ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }).format(new Date(Number(year), Number(month) - 1, Number(day)))
     : "";
 
   return (
     <div className="dob-control">
-      <div className="dob-picker" role="group" aria-label="Date of birth">
+      <div className="dob-picker" role="group" aria-label={dict.appExtras.dobLabel}>
         <div className="dob-part">
-          <span aria-hidden="true">Day</span>
-          <select aria-label="Birth day" value={day} disabled={disabled || !month || !year} onChange={(event) => { setDay(event.target.value); commit(year, month, event.target.value); }}>
-            <option value="">Day</option>
+          <span aria-hidden="true">{dict.appExtras.dayLabel}</span>
+          <select aria-label={dict.appExtras.dayLabel} value={day} disabled={disabled || !month || !year} onChange={(event) => { setDay(event.target.value); commit(year, month, event.target.value); }}>
+            <option value="">{dict.appExtras.dayLabel}</option>
             {Array.from({ length: dayCount }, (_, index) => index + 1).map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </div>
         <div className="dob-part">
-          <span aria-hidden="true">Month</span>
-          <select aria-label="Birth month" value={month} disabled={disabled || !year} onChange={(event) => changeMonth(event.target.value)}>
-            <option value="">Month</option>
+          <span aria-hidden="true">{dict.appExtras.monthLabel}</span>
+          <select aria-label={dict.appExtras.monthLabel} value={month} disabled={disabled || !year} onChange={(event) => changeMonth(event.target.value)}>
+            <option value="">{dict.appExtras.monthLabel}</option>
             {months.map((name, index) => (
               <option key={name} value={index + 1} disabled={Number(year) === today.getFullYear() && index > today.getMonth()}>{name}</option>
             ))}
           </select>
         </div>
         <div className="dob-part">
-          <span aria-hidden="true">Year</span>
-          <select aria-label="Birth year" value={year} disabled={disabled} onChange={(event) => changeYear(event.target.value)}>
-            <option value="">Year</option>
+          <span aria-hidden="true">{dict.appExtras.yearLabel}</span>
+          <select aria-label={dict.appExtras.yearLabel} value={year} disabled={disabled} onChange={(event) => changeYear(event.target.value)}>
+            <option value="">{dict.appExtras.yearLabel}</option>
             {years.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </div>
       </div>
-      {formattedDate && <output className="dob-preview" aria-live="polite">Selected: {formattedDate}</output>}
+      {formattedDate && <output className="dob-preview" aria-live="polite">{dict.appExtras.selectedPrefix} {formattedDate}</output>}
     </div>
   );
 }
@@ -6114,6 +6454,7 @@ function Setup({
   setConsent: (v: boolean) => void;
   save: () => Promise<void>;
 }) {
+  const dict = dictionaries[normalizeLanguage(language)];
   const [saving, setSaving] = useState(false);
   const continueSetup = async () => {
     if (saving || !consent) return;
@@ -6129,7 +6470,7 @@ function Setup({
           </span>
           <DialogTitle>{t.role}</DialogTitle>
           <DialogDescription>
-            Choose your role. This controls what you can see and change.
+            {dict.appExtras.setup.chooseRoleIntro}
           </DialogDescription>
         </DialogHeader>
         <div className="role-grid">
@@ -6139,7 +6480,7 @@ function Setup({
           >
             <CircleUserRound />
             <b>{t.patient}</b>
-            <small>Activities, reminders and your private code</small>
+            <small>{dict.appExtras.setup.patientDesc}</small>
           </button>
           <button
             className={role === "caregiver" ? "selected" : ""}
@@ -6147,19 +6488,19 @@ function Setup({
           >
             <HeartHandshake />
             <b>{t.caregiver}</b>
-            <small>Connect and support a patient</small>
+            <small>{dict.appExtras.setup.caregiverDesc}</small>
           </button>
           <button
             className={role === "doctor" ? "selected" : ""}
             onClick={() => setRole("doctor")}
           >
             <Stethoscope />
-            <b>I am a doctor</b>
-            <small>Manage patients, appointments and consultations</small>
+            <b>{dict.appExtras.setup.doctorTitle}</b>
+            <small>{dict.appExtras.setup.doctorDesc}</small>
           </button>
         </div>
         <label className="field">
-          <span>Preferred language</span>
+          <span>{dict.appExtras.setup.preferredLangLabel}</span>
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
@@ -6180,7 +6521,7 @@ function Setup({
           <span>{t.consent}</span>
         </label>
         <button className="primary" disabled={!consent || saving} aria-busy={saving} onClick={() => void continueSetup()}>
-          {saving ? "Saving…" : t.continue}
+          {saving ? dict.common.saving : t.continue}
           <ChevronRight />
         </button>
       </DialogContent>
@@ -6191,11 +6532,14 @@ function ReminderDialog({
   open,
   setOpen,
   save,
+  language,
 }: {
   open: boolean;
   setOpen: (v: boolean) => void;
   save: (f: Record<string, string>) => Promise<void>;
+  language: string;
 }) {
+  const dict = dictionaries[normalizeLanguage(language)];
   const [title, setTitle] = useState(""),
     [dueAt, setDueAt] = useState(""),
     [note, setNote] = useState(""),
@@ -6205,22 +6549,22 @@ function ReminderDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add a gentle reminder</DialogTitle>
+          <DialogTitle>{dict.appExtras.reminderDialog.title}</DialogTitle>
           <DialogDescription>
-            The patient and connected caregiver will both see it.
+            {dict.appExtras.reminderDialog.subtitle}
           </DialogDescription>
         </DialogHeader>
         <label className="field">
-          <span>Reminder</span>
+          <span>{dict.appExtras.reminderDialog.label}</span>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Morning medicine"
+            placeholder={dict.appExtras.reminderDialog.placeholder}
             maxLength={100}
           />
         </label>
         <label className="field">
-          <span>Date and time</span>
+          <span>{dict.appExtras.reminderDialog.dateTimeLabel}</span>
           <input
             type="datetime-local"
             value={dueAt}
@@ -6228,11 +6572,11 @@ function ReminderDialog({
           />
         </label>
         <label className="field">
-          <span>Helpful note</span>
+          <span>{dict.appExtras.reminderDialog.noteLabel}</span>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="After breakfast"
+            placeholder={dict.appExtras.reminderDialog.notePlaceholder}
             maxLength={240}
           />
         </label>
@@ -6256,13 +6600,13 @@ function ReminderDialog({
               setDueAt("");
               setNote("");
             } catch (e) {
-              setError(e instanceof Error ? e.message : "Could not save");
+              setError(e instanceof Error ? translateApiError(normalizeLanguage(language), e.message) : dict.errors.somethingWentWrong);
             } finally {
               setSaving(false);
             }
           }}
         >
-          {saving ? "Creating reminder…" : "Save reminder"}
+          {saving ? dict.common.saving : dict.common.save}
         </button>
       </DialogContent>
     </Dialog>
@@ -6272,11 +6616,14 @@ function LinkDialog({
   open,
   setOpen,
   save,
+  language,
 }: {
   open: boolean;
   setOpen: (v: boolean) => void;
   save: (c: string) => Promise<void>;
+  language: string;
 }) {
+  const dict = dictionaries[normalizeLanguage(language)];
   const [code, setCode] = useState(""),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false);
@@ -6284,13 +6631,13 @@ function LinkDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Connect a patient</DialogTitle>
+          <DialogTitle>{dict.appExtras.linkDialog.title}</DialogTitle>
           <DialogDescription>
-            Enter the private code shown in the patient’s Neurovia account. The patient must approve your request before you can access their records.
+            {dict.appExtras.linkDialog.subtitle}
           </DialogDescription>
         </DialogHeader>
         <label className="field">
-          <span>Patient code</span>
+          <span>{dict.appExtras.linkDialog.codeLabel}</span>
           <input
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -6309,13 +6656,13 @@ function LinkDialog({
             try {
               await save(code);
             } catch (e) {
-              setError(e instanceof Error ? e.message : "Code not found");
+              setError(e instanceof Error ? translateApiError(normalizeLanguage(language), e.message) : dict.errors.somethingWentWrong);
             } finally {
               setSaving(false);
             }
           }}
         >
-          {saving ? "Sending request…" : "Request access"}
+          {saving ? dict.common.saving : dict.common.submit}
         </button>
       </DialogContent>
     </Dialog>
@@ -6387,6 +6734,8 @@ function CareToolkit({
   triggerGate?: (title: string, requiredTier: PlanTier) => void;
 }) {
   const t = copy[language] || copy.en;
+  const normLang = normalizeLanguage(language);
+  const dict = dictionaries[normLang];
   const tab = requestedTab;
   const [memories, setMemories] = useState<MemoryItem[]>([]),
     [family, setFamily] = useState<FamilyMember[]>([]),
@@ -6636,21 +6985,18 @@ function CareToolkit({
     setRecording(false);
   };
   const localAnswer = (rawQuestion: string) => {
-    const isHindi = language === "hi";
     const q = rawQuestion.toLowerCase();
     const urgent = [
       "suicide", "kill myself", "hurt myself", "self harm", "end my life",
       "आत्महत्या", "खुद को मार", "मर जाना", "जीना नहीं",
     ].some((phrase) => q.includes(phrase));
     if (urgent) {
-      return isHindi
-        ? "मुझे बहुत दुख है कि आप ऐसा महसूस कर रहे हैं। कृपया अभी अकेले न रहें। किसी भरोसेमंद परिवारजन या देखभालकर्ता को तुरंत बुलाएँ और यदि तत्काल खतरा हो तो स्थानीय आपातकालीन सेवा से संपर्क करें।"
-        : "I’m really sorry you’re feeling this way. Please do not stay alone. Call a trusted family member or caregiver now, and contact local emergency services if you may be in immediate danger.";
+      return `${dict.voice.responses.confirmEmergency} ${t.emergency}`;
     }
     const people = family
         .map(
           (f) =>
-            `${f.name} is your ${f.relationship}${f.notes ? `, ${f.notes}` : ""}`,
+            `${f.name} (${f.relationship})${f.notes ? ` — ${f.notes}` : ""}`,
         )
         .join(". "),
       matching = memories
@@ -6662,20 +7008,16 @@ function CareToolkit({
         )
         .slice(0, 3);
     return matching.length
-        ? `${isHindi ? "मुझे ये निजी यादें मिलीं" : "I found these personal memories"}: ${matching.map((m) => m.title).join(", ")}. ${matching
+        ? `${t.lifeStory}: ${matching.map((m) => m.title).join(", ")}. ${matching
             .map((m) => m.description)
             .filter(Boolean)
             .join(" ")}`
         : people
-          ? isHindi
-            ? `आपकी निजी पारिवारिक जानकारी के अनुसार: ${people}। आप किसी नाम, उत्सव, स्थान या वर्ष के बारे में पूछ सकते हैं।`
-            : `From your private family information: ${people}. You can ask me about a name, celebration, place, or year.`
-          : isHindi
-            ? "मैं आपकी बात सुन रहा हूँ। मेरे पास अभी पर्याप्त निजी जानकारी नहीं है। परिवार का सदस्य, फोटो का विवरण या आवाज़ की याद जोड़ें, ताकि मैं अधिक व्यक्तिगत उत्तर दे सकूँ।"
-            : "I’m listening. I don’t have enough personal information yet. Add a family member, photo caption, or voice memory so I can answer more personally.";
+          ? `${t.family}: ${people}. ${t.assistantHelp}`
+          : `${t.noMemories} ${t.assistantHelp}`;
   };
   const speakAnswer = (text: string) => {
-    const locale = ({ hi: "hi-IN", as: "as-IN", bn: "bn-IN", mni: "mni-IN" } as Record<string, string>)[language] || "en-IN";
+    const locale = LOCALE_BY_LANGUAGE[normLang] || "en-IN";
     void getSpeechSynthesizer().speak(text, { locale, rate: 0.92 });
   };
   const ask = async (spokenQuestion = question) => {
@@ -6712,7 +7054,7 @@ function CareToolkit({
       setListening(false);
       return;
     }
-    const locale = ({ hi: "hi-IN", as: "as-IN", bn: "bn-IN", mni: "mni-IN" } as Record<string, string>)[language] || "en-IN";
+    const locale = LOCALE_BY_LANGUAGE[normLang] || "en-IN";
     try {
       await recognition.current?.destroy();
       const instance = await createSpeechRecognizer("browser", locale);
@@ -6722,7 +7064,7 @@ function CareToolkit({
       setListening(false);
       if (transcript) void ask(transcript);
       });
-      instance.onError((error) => { setListening(false); setMessage(error.message); });
+      instance.onError((error) => { setListening(false); setMessage(translateApiError(normalizeLanguage(language), error.message)); });
       instance.onStatus((nextStatus) => { if (nextStatus.startsWith("Stopped")) setListening(false); });
       recognition.current = instance;
       setMessage("");
@@ -6760,19 +7102,19 @@ function CareToolkit({
                 type="button"
                 role="tab"
                 aria-selected={tab === id}
-                aria-label={`${label} tab`}
+                aria-label={label}
                 className={`${tab === id ? "active" : ""} ${isLocked ? "tab-locked" : ""}`}
                 onClick={() => {
                   if (isVoiceLocked) {
-                    triggerGate?.("Voice Stories & Audio Vault", "lite");
+                    triggerGate?.(t.voice, "lite");
                     return;
                   }
                   if (isAiLocked) {
-                    triggerGate?.("My AI Companion & Voice Assistant", "lite");
+                    triggerGate?.(t.myAI, "lite");
                     return;
                   }
                   if (isMemoryLocked) {
-                    triggerGate?.("Life Story Memories & Family Vault", "normal");
+                    triggerGate?.(t.lifeStory, "normal");
                     return;
                   }
                   setRequestedTab(id);
@@ -6813,7 +7155,7 @@ function CareToolkit({
                         if (!title) setTitle(selected.name.replace(/\.[^/.]+$/, ""));
                       } catch (err) {
                         setFile(null);
-                        setPhotoError(err instanceof Error ? err.message : "Apple HEIC photos (.heic) are not supported by this browser. Please upload as JPEG, PNG, or WebP.");
+                        setPhotoError(err instanceof Error ? translateApiError(normalizeLanguage(language), err.message) : dict.errors.somethingWentWrong);
                       } finally {
                         setOptimizing(false);
                       }
@@ -6825,7 +7167,7 @@ function CareToolkit({
                 />
               </label>
               <p className="photo-format-hint">
-                Supported formats: <strong>JPEG, PNG, WebP, GIF</strong> (max 4 MB). iPhone photos are auto-optimized when possible.
+                {dict.appExtras.toolkit.supportedFormatsLabel} <strong>{dict.appExtras.toolkit.supportedFormatsList}</strong> {dict.appExtras.toolkit.supportedFormatsNote}
               </p>
               <label className="field">
                 <span>{t.memoryTitle}</span>
@@ -6879,13 +7221,14 @@ function CareToolkit({
                 aria-busy={busy || optimizing}
                 onClick={() => upload()}
               >
-                {optimizing ? "Optimizing photo…" : busy ? t.saving : t.savePhoto}
+                {optimizing ? dict.common.loading : busy ? t.saving : t.savePhoto}
               </button>
             </div>
             <MemoryList
               items={memories.filter((m) => m.kind === "photo")}
               token={token}
               t={t}
+              language={language}
             />
           </div>
         )}
@@ -6935,6 +7278,7 @@ function CareToolkit({
               items={memories.filter((m) => m.kind === "voice")}
               token={token}
               t={t}
+              language={language}
             />
           </div>
         )}
@@ -6948,7 +7292,7 @@ function CareToolkit({
                 <input
                   value={personName}
                   onChange={(e) => setPersonName(e.target.value)}
-                  placeholder="Maya"
+                  placeholder={dict.appExtras.toolkit.namePlaceholder}
                 />
               </label>
               <label className="field">
@@ -6956,7 +7300,7 @@ function CareToolkit({
                 <input
                   value={relationship}
                   onChange={(e) => setRelationship(e.target.value)}
-                  placeholder="Daughter"
+                  placeholder={dict.appExtras.toolkit.relationPlaceholder}
                 />
               </label>
               <label className="field">
@@ -6970,13 +7314,13 @@ function CareToolkit({
 
               {/* Photo Upload & Preview for New Member */}
               <div className="field">
-                <span className="text-xs font-semibold text-[var(--ink)]">Photograph (Optional)</span>
+                <span className="text-xs font-semibold text-[var(--ink)]">{dict.appExtras.toolkit.photographOptional}</span>
                 <div className="flex items-center gap-3 mt-1.5">
                   {stagedNewMemberPhoto ? (
                     <div className="flex items-center gap-3 p-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--line)] w-full">
                       <img
                         src={stagedNewMemberPhoto.previewUrl}
-                        alt="Staged family member preview"
+                        alt={dict.appExtras.toolkit.previewAlt}
                         className="w-12 h-12 rounded-lg object-cover border border-[var(--line)]"
                       />
                       <div className="flex-1 min-w-0">
@@ -6984,13 +7328,13 @@ function CareToolkit({
                           {stagedNewMemberPhoto.file.name}
                         </span>
                         <span className="text-[10px] text-emerald-600 font-semibold block">
-                          ✓ Cropped & ready
+                          {dict.appExtras.toolkit.croppedReady}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <label className="family-photo-btn cursor-pointer">
                           <Camera className="w-3.5 h-3.5" />
-                          <span>Change</span>
+                          <span>{dict.appExtras.toolkit.changeBtn}</span>
                           <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
@@ -7011,14 +7355,14 @@ function CareToolkit({
                             setStagedNewMemberPhoto(null);
                           }}
                         >
-                          Remove
+                          {dict.common.remove}
                         </button>
                       </div>
                     </div>
                   ) : (
                     <label className="family-photo-btn cursor-pointer py-2 px-3">
                       <Camera className="w-4 h-4" />
-                      <span>Choose and crop photograph</span>
+                      <span>{dict.appExtras.toolkit.chooseCropBtn}</span>
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
@@ -7075,7 +7419,7 @@ function CareToolkit({
                     setMessage(t.savedPrivately);
                     await load();
                   } catch (error) {
-                    setMessage(error instanceof Error ? error.message : t.couldNotSave);
+                    setMessage(error instanceof Error ? translateApiError(normalizeLanguage(language), error.message) : t.couldNotSave);
                   } finally {
                     busyRef.current = false;
                     setBusy(false);
@@ -7104,7 +7448,7 @@ function CareToolkit({
                       <div className="family-member-controls">
                         <label className="family-photo-btn cursor-pointer">
                           <Camera className="w-3.5 h-3.5" />
-                          <span>{f.photo_key ? "Change photo" : "Add photo"}</span>
+                          <span>{f.photo_key ? dict.appExtras.toolkit.changeBtn : dict.common.add}</span>
                           <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
@@ -7125,7 +7469,7 @@ function CareToolkit({
                             onClick={() => startExistingMemberPhoto(f, `/api/media?familyId=${f.id}`, f.photo_settings)}
                           >
                             <Crop className="w-3.5 h-3.5" />
-                            <span>Adjust crop</span>
+                            <span>{dict.appExtras.toolkit.adjustCropBtn}</span>
                           </button>
                         )}
                         {f.photo_key && (
@@ -7135,7 +7479,7 @@ function CareToolkit({
                             disabled={busy}
                             onClick={() => removeFamilyMemberPhoto(f.id)}
                           >
-                            <span>Remove photo</span>
+                            <span>{dict.appExtras.toolkit.removePhotoBtn}</span>
                           </button>
                         )}
                         <button
@@ -7144,7 +7488,7 @@ function CareToolkit({
                           disabled={busy}
                           onClick={() => deleteFamilyMember(f.id, f.name)}
                         >
-                          <span>Delete</span>
+                          <span>{dict.common.delete}</span>
                         </button>
                       </div>
                     </div>
@@ -7262,7 +7606,7 @@ function CareToolkit({
           open={familyCustomizerOpen}
           onOpenChange={setFamilyCustomizerOpen}
           imageSource={familyCropSource}
-          title={activeFamilyMemberForCrop ? `Customize Photo for ${activeFamilyMemberForCrop.name}` : "Customize Family Member Photo"}
+          title={activeFamilyMemberForCrop ? `${dict.appExtras.customizePhotoTitle}: ${activeFamilyMemberForCrop.name}` : dict.appExtras.customizePhotoTitle}
           initialCropSettings={familyInitialCropSettings}
           onApply={handleFamilyCropApply}
         />
@@ -7270,7 +7614,8 @@ function CareToolkit({
     </Dialog>
   );
 }
-function MemoryList({ items, token, t }: { items: MemoryItem[]; token: string; t: Record<string, string> }) {
+function MemoryList({ items, token, t, language = "en" }: { items: MemoryItem[]; token: string; t: Record<string, string>; language?: string }) {
+  const dict = dictionaries[normalizeLanguage(language)];
   const [pendingId, setPendingId] = useState<number | null>(null);
   const pendingRef = useRef<number | null>(null);
   const [mediaError,setMediaError]=useState("");
@@ -7281,9 +7626,9 @@ function MemoryList({ items, token, t }: { items: MemoryItem[]; token: string; t
       const fileToUpload = kind === "photo" ? await processImageFile(file) : file;
       const form=new FormData();form.set("id",String(id));form.set("kind",kind);form.set("file",fileToUpload);
       const response=await fetch("/api/media",{method:"POST",headers:{Authorization:`Bearer ${token}`,"Idempotency-Key":crypto.randomUUID()},body:form});
-      const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not replace file");
+      const result=await response.json();if(!response.ok)throw new Error(result.error||t.couldNotSave);
       window.location.reload();
-    } catch(error){setMediaError(error instanceof Error?error.message:"Could not replace file");}
+    } catch(error){setMediaError(error instanceof Error?translateApiError(normalizeLanguage(language), error.message):t.couldNotSave);}
     finally{pendingRef.current=null;setPendingId(null);}
   };
   const openItem = async (id: number) => {
@@ -7299,7 +7644,7 @@ function MemoryList({ items, token, t }: { items: MemoryItem[]; token: string; t
         window.open(url, "_blank", "noopener,noreferrer");
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       }
-    } catch(error) { setMediaError(error instanceof Error?error.message:"Could not open or delete file"); } finally {
+    } catch(error) { setMediaError(error instanceof Error?translateApiError(normalizeLanguage(language), error.message):dict.errors.somethingWentWrong); } finally {
       pendingRef.current = null;
       setPendingId(null);
     }
@@ -7313,7 +7658,7 @@ function MemoryList({ items, token, t }: { items: MemoryItem[]; token: string; t
       const response = await fetch(`/api/media?id=${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": crypto.randomUUID() } });
       if (!response.ok) throw new Error(t.couldNotSave);
       window.location.reload();
-    } catch(error) { setMediaError(error instanceof Error?error.message:"Could not open or delete file"); } finally {
+    } catch(error) { setMediaError(error instanceof Error?translateApiError(normalizeLanguage(language), error.message):dict.errors.somethingWentWrong); } finally {
       pendingRef.current = null;
       setPendingId(null);
     }
@@ -7328,12 +7673,12 @@ function MemoryList({ items, token, t }: { items: MemoryItem[]; token: string; t
             <div>
               <b>{m.title}</b>
               <small>
-                {m.happened_on || new Date(m.created_at).toLocaleDateString()}
+                {m.happened_on || new Date(m.created_at).toLocaleDateString(LOCALE_BY_LANGUAGE[normalizeLanguage(language)])}
                 {m.family_member ? ` · ${m.family_member}` : ""}
               </small>
               <p>{m.description || t.tapOpen}</p>
             </div>
-          </button><label className="replace-memory">Replace file (up to 4 MB)<input type="file" disabled={pendingId!==null} accept={m.kind==="photo"?"image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif":"audio/*,.mp3,.wav,.ogg,.webm,.m4a"} aria-label={`Replace ${m.title}`} onChange={e=>{const file=e.target.files?.[0];if(file)void replaceItem(m.id,file,m.kind);e.target.value="";}} /></label><button className="delete-memory" disabled={pendingId !== null} aria-busy={pendingId === m.id} onClick={() => void deleteItem(m.id)} aria-label={`${t.deleteMemory} ${m.title}`}>{pendingId === m.id ? "Working…" : t.deleteMemory}</button></div>
+          </button><label className="replace-memory">{dict.appExtras.toolkit.replaceFileBtn}<input type="file" disabled={pendingId!==null} accept={m.kind==="photo"?"image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif":"audio/*,.mp3,.wav,.ogg,.webm,.m4a"} aria-label={`${dict.appExtras.toolkit.replaceFileBtn} ${m.title}`} onChange={e=>{const file=e.target.files?.[0];if(file)void replaceItem(m.id,file,m.kind);e.target.value="";}} /></label><button className="delete-memory" disabled={pendingId !== null} aria-busy={pendingId === m.id} onClick={() => void deleteItem(m.id)} aria-label={`${t.deleteMemory} ${m.title}`}>{pendingId === m.id ? dict.common.loading : t.deleteMemory}</button></div>
         ))
       ) : (
         <div className="empty">
@@ -7383,6 +7728,8 @@ const scrambleBanks = [
 ];
 const localizedScrambleRoots: Record<string, string[]> = {
   hi: "घर पेड़ किताब दूध हाथ दरवाज़ा पक्षी दीपक जूता सड़क चावल नाव फूल पानी परिवार मित्र स्कूल बगीचा मंदिर सुबह रसोई यात्रा याद संगीत बाज़ार".split(" "),
+  ta: "வீடு மரம் புத்தகம் பால் கை கதவு பறவை விளக்கு காலணி சாலை அரிசி படகு பூ தண்ணீர் குடும்பம் நண்பர் பள்ளி தோட்டம் கோவில் காலை சமையல் பயணம் நினைவு இசை சந்தை".split(" "),
+  mr: "घर झाड पुस्तक दूध हात दार पक्षी दिवा बूट रस्ता भात होडी फूल पाणी कुटुंब मित्र शाळा बाग देऊळ सकाळ स्वयंपाक प्रवास आठवण संगीत बाजार".split(" "),
   as: "ঘৰ গছ কিতাপ গাখীৰ হাত দুৱাৰ চৰাই চাকি জোতা পথ ভাত নাও ফুল পানী পৰিয়াল বন্ধু বিদ্যালয় বাগিচা মন্দিৰ পুৱা ৰান্ধনীঘৰ যাত্ৰা স্মৃতি সংগীত বজাৰ".split(" "),
   bn: "ঘর গাছ বই দুধ হাত দরজা পাখি বাতি জুতো রাস্তা ভাত নৌকা ফুল জল পরিবার বন্ধু স্কুল বাগান মন্দির সকাল রান্নাঘর যাত্রা স্মৃতি সঙ্গীত বাজার".split(" "),
   kha: "ïing dieng kot dud kti jingkhang sim sharak juti lynti khaw lieng syntiew um kur lok skul kper templ mynstep iingbam jingleit jingkynmaw sur ïew".split(" "),
@@ -7492,6 +7839,8 @@ const gamePools: Record<string, string[]> = {
 };
 const localizedGameTerms: Record<string, Record<string, string>> = {
   hi: {"Wake up":"जागना","Brush teeth":"दाँत साफ करना","Breakfast":"नाश्ता","Morning walk":"सुबह की सैर","Medicine":"दवा","Lunch":"दोपहर का भोजन","Rest":"आराम","Tea time":"चाय का समय","Dinner":"रात का भोजन","Bedtime":"सोने का समय",HOME:"घर",FAMILY:"परिवार",GARDEN:"बगीचा",SCHOOL:"विद्यालय",RIVER:"नदी",MUSIC:"संगीत",MARKET:"बाज़ार",FRIEND:"मित्र",TEMPLE:"मंदिर",JOURNEY:"यात्रा"},
+  ta: {"Wake up":"எழுந்திரு","Brush teeth":"பல் துலக்கு","Breakfast":"காலை உணவு","Morning walk":"காலை நடை","Medicine":"மருந்து","Lunch":"மதிய உணவு","Rest":"ஓய்வு","Tea time":"தேநீர் நேரம்","Dinner":"இரவு உணவு","Bedtime":"உறங்கும் நேரம்",HOME:"வீடு",FAMILY:"குடும்பம்",GARDEN:"தோட்டம்",SCHOOL:"பள்ளி",RIVER:"ஆறு",MUSIC:"இசை",MARKET:"சந்தை",FRIEND:"நண்பர்",TEMPLE:"கோவில்",JOURNEY:"பயணம்"},
+  mr: {"Wake up":"जागे होणे","Brush teeth":"दात घासणे","Breakfast":"नाश्ता","Morning walk":"सकाळची फेरी","Medicine":"औषध","Lunch":"दुपारचे जेवण","Rest":"विश्रांती","Tea time":"चहाची वेळ","Dinner":"रात्रीचे जेवण","Bedtime":"झोपण्याची वेळ",HOME:"घर",FAMILY:"कुटुंब",GARDEN:"बाग",SCHOOL:"शाळा",RIVER:"नदी",MUSIC:"संगीत",MARKET:"बाजार",FRIEND:"मित्र",TEMPLE:"मंदिर",JOURNEY:"प्रवास"},
   as: {"Wake up":"সাৰ পোৱা","Brush teeth":"দাঁত মাজা","Breakfast":"পুৱাৰ আহাৰ","Morning walk":"পুৱাৰ খোজ","Medicine":"ঔষধ","Lunch":"দুপৰীয়াৰ আহাৰ","Rest":"বিশ্ৰাম","Tea time":"চাহৰ সময়","Dinner":"ৰাতিৰ আহাৰ","Bedtime":"শোৱাৰ সময়",HOME:"ঘৰ",FAMILY:"পৰিয়াল",GARDEN:"বাগিচা",SCHOOL:"বিদ্যালয়",RIVER:"নদী",MUSIC:"সংগীত",MARKET:"বজাৰ",FRIEND:"বন্ধু",TEMPLE:"মন্দিৰ",JOURNEY:"যাত্ৰা"},
   bn: {"Wake up":"ঘুম থেকে ওঠা","Brush teeth":"দাঁত মাজা","Breakfast":"সকালের খাবার","Morning walk":"সকালের হাঁটা","Medicine":"ওষুধ","Lunch":"দুপুরের খাবার","Rest":"বিশ্রাম","Tea time":"চায়ের সময়","Dinner":"রাতের খাবার","Bedtime":"ঘুমের সময়",HOME:"ঘর",FAMILY:"পরিবার",GARDEN:"বাগান",SCHOOL:"বিদ্যালয়",RIVER:"নদী",MUSIC:"সঙ্গীত",MARKET:"বাজার",FRIEND:"বন্ধু",TEMPLE:"মন্দির",JOURNEY:"যাত্রা"},
   kha: {"Wake up":"Mynsaw","Brush teeth":"Pynkhuid bniat","Breakfast":"Ja step","Morning walk":"Kaid mynstep","Medicine":"Dawai","Lunch":"Ja sngi","Rest":"Pynngad","Tea time":"Por sha","Dinner":"Ja miet","Bedtime":"Por thiah",HOME:"ÏING",FAMILY:"KUR",GARDEN:"KPER",SCHOOL:"SKUL",RIVER:"WAH",MUSIC:"SUR",MARKET:"ÏEW",FRIEND:"LOK",TEMPLE:"TEMPL",JOURNEY:"JINGLEIT"},
@@ -7722,6 +8071,8 @@ function FamilyRecognitionGame({family,level,close,save,language,t}:{family:Fami
 const pictureGameUi: Record<string, { look: string; changed: string; personal: string; fallback: string; loading: string }> = {
   en: { look: "Look carefully at these pictures", changed: "Tap the picture that changed", personal: "Your own saved photos are used in this game.", fallback: "Add two life-story photos to make this game personal.", loading: "Preparing your private photos…" },
   hi: { look: "इन तस्वीरों को ध्यान से देखें", changed: "जो तस्वीर बदली है उस पर टैप करें", personal: "इस खेल में आपकी सहेजी हुई तस्वीरें उपयोग हो रही हैं।", fallback: "खेल को निजी बनाने के लिए जीवन-कहानी में दो फोटो जोड़ें।", loading: "आपकी निजी तस्वीरें तैयार हो रही हैं…" },
+  ta: { look: "இந்தப் படங்களை கவனமாகப் பாருங்கள்", changed: "மாறிய படத்தைத் தட்டவும்", personal: "இந்த விளையாட்டில் நீங்கள் சேமித்த படங்கள் பயன்படுத்தப்படுகின்றன.", fallback: "விளையாட்டை தனிப்பட்டதாக்க வாழ்க்கைக்கதையில் இரண்டு படங்களைச் சேர்க்கவும்.", loading: "உங்கள் தனிப்பட்ட படங்கள் தயாராகின்றன…" },
+  mr: { look: "ही चित्रे काळजीपूर्वक पहा", changed: "बदललेल्या चित्रावर टॅप करा", personal: "या खेळात तुमचे जतन केलेले फोटो वापरले जात आहेत.", fallback: "खेळ वैयक्तिक करण्यासाठी जीवनकथेत दोन फोटो जोडा.", loading: "तुमचे खाजगी फोटो तयार होत आहेत…" },
   as: { look: "ছবিবোৰ মন দি চাওক", changed: "সলনি হোৱা ছবিখনত টেপ কৰক", personal: "এই খেলত আপোনাৰ সাঁচি থোৱা ফটো ব্যৱহাৰ হৈছে।", fallback: "খেলটো ব্যক্তিগত কৰিবলৈ দুটা জীৱন-কাহিনীৰ ফটো যোগ কৰক।", loading: "আপোনাৰ ব্যক্তিগত ফটো সাজু হৈছে…" },
   bn: { look: "ছবিগুলো মন দিয়ে দেখুন", changed: "যে ছবিটি বদলেছে সেটিতে ট্যাপ করুন", personal: "এই খেলটিতে আপনার সেভ করা ছবি ব্যবহার হচ্ছে।", fallback: "খেলটি ব্যক্তিগত করতে জীবনকথায় দুটি ছবি যোগ করুন।", loading: "আপনার ব্যক্তিগত ছবি প্রস্তুত হচ্ছে…" },
   kha: { look: "Peit bha ïa kine ki dur", changed: "Tap ïa ka dur ba kylla", personal: "Ki dur ba phi save la pyndonkam ha kane ka game.", fallback: "Pynrung ar tylli ki life-story photo ban pynlong shimet.", loading: "Dang pynkhreh ïa ki dur shimet…" },
@@ -7741,6 +8092,41 @@ const photoMemoriesUi: Record<string, { emptyTitle: string; emptyDesc: string; b
     emptyTitle: "पारिवारिक तस्वीरों की आवश्यकता है",
     emptyDesc: "फोटो मेमोरी व्यक्तिगत यादों को मजबूत करने के लिए आपकी वास्तविक पारिवारिक तस्वीरों का उपयोग करता है। देखभालकर्ता द्वारा यादें (Memories) में 2 तस्वीरें जोड़ने के बाद यह गतिविधि सक्रिय हो जाएगी।",
     backCta: "गतिविधियों पर वापस जाएं",
+  },
+  ta: {
+    emptyTitle: "தனிப்பட்ட குடும்பப் படங்கள் தேவை",
+    emptyDesc: "பட நினைவுகள் உங்கள் உண்மையான குடும்பம் மற்றும் வாழ்க்கைக்கதைப் படங்களைப் பயன்படுத்தி நினைவாற்றலை வலுப்படுத்துகின்றன. நினைவுகள் பகுதியில் குறைந்தது 2 படங்கள் சேர்க்கப்பட்டதும் இந்தச் செயல்பாடு தொடங்கும்.",
+    backCta: "செயல்பாடுகளுக்குத் திரும்பு",
+  },
+  mr: {
+    emptyTitle: "कौटुंबिक फोटो आवश्यक आहेत",
+    emptyDesc: "फोटो आठवणी हा खेळ ओळख आणि आत्मचरित्रात्मक स्मृती बळकट करण्यासाठी खरे कौटुंबिक फोटो वापरतो. आठवणी विभागात किमान २ फोटो जोडल्यानंतर हा उपक्रम सुरू होईल.",
+    backCta: "उपक्रमांकडे परत जा",
+  },
+  as: {
+    emptyTitle: "ব্যক্তিগত পৰিয়ালৰ ফটোৰ প্ৰয়োজন",
+    emptyDesc: "ফটো স্মৃতিয়ে আপোনাৰ আচল পৰিয়াল আৰু জীৱন কাহিনীৰ ফটো ব্যৱহাৰ কৰি স্মৃতিশক্তি শক্তিশালী কৰে। স্মৃতিত কমেও ২ খন ফটো যোগ কৰাৰ পাছত এই কাৰ্যকলাপ সক্ৰিয় হ'ব।",
+    backCta: "কাৰ্যকলাপলৈ ঘূৰি যাওক",
+  },
+  bn: {
+    emptyTitle: "পারিবারিক ছবি প্রয়োজন",
+    emptyDesc: "ছবির স্মৃতি আপনার আসল পরিবার ও জীবনকথার ছবি ব্যবহার করে ব্যক্তিগত স্মৃতিশক্তি জোরদার করে। স্মৃতি বিভাগে অন্তত ২টি ছবি যোগ করা হলে এই কার্যক্রম চালু হবে।",
+    backCta: "কার্যকলাপে ফিরে যান",
+  },
+  kha: {
+    emptyTitle: "Donkam ki dur ïing shimet",
+    emptyDesc: "Ki Dur Jingkynmaw ki pyndonkam ïa ki dur ba shisha jong ka ïing ban pynshlur ïa ka jingkynmaw. Ynda la upload ar tylli ki dur ha Ki Jingkynmaw, kane ka jingïalehkai kan sdang.",
+    backCta: "Phai sha ki jingïalehkai",
+  },
+  mni: {
+    emptyTitle: "ইমুংগী ফোতো দরকার ওই",
+    emptyDesc: "ফোতো নীংশিংবনা অদোমগী অশেংবা ইমুংগী ফোতো শিজিন্নদুনা নীংশিংবা কনখৎহল্লি। নীংশিংবা শরুক্তা ফোতো অনী হাপ্লবা মতুংদা মসিগী এক্তিভিতি হৌগনি।",
+    backCta: "এক্তিভিতিদা হল্লকউ",
+  },
+  nag: {
+    emptyTitle: "Personal family photo lage",
+    emptyDesc: "Photo Memory te apuni laga asol family photo use kori yaad bhal kore. Caregiver nohoile family 2 ta photo upload korile eitu game start hobo.",
+    backCta: "Activity te wapas jabi",
   },
 };
 
@@ -7995,7 +8381,7 @@ function GameDialog({
               <span>{correct} {t.correct}</span>
               <Progress
                 value={((round + (phase === "ask" ? 0.5 : 0)) / 5) * 100}
-                aria-label="Game progress"
+                aria-label={t.cognitiveProgress}
               />
               <span>{t.round} {round + 1}/5</span>
             </div>

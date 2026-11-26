@@ -3,12 +3,13 @@
 import React from "react";
 import Link from "next/link";
 import { getMarketingContent } from "@/content/marketing";
-import { useCurrentLanguage } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n";
 
 export function MarketingFooter() {
-  const lang = useCurrentLanguage();
+  const { lang, dict } = useTranslation();
   const content = getMarketingContent(lang);
   const t = content.footer;
+  const fm = dict.marketing.footer;
   const closing = content.closingBand;
 
   return (
@@ -48,7 +49,7 @@ export function MarketingFooter() {
                 href="/"
                 className="text-xl font-bold text-ink inline-flex items-center gap-1 hover:opacity-90 transition"
               >
-                <span>Neurovia</span>
+                <span>{dict.common.appName}</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block mb-0.5" />
               </Link>
               <p className="text-sm text-ink-soft max-w-md mt-1 leading-relaxed">
@@ -59,7 +60,7 @@ export function MarketingFooter() {
             {/* Navigation Links */}
             <nav
               className="flex flex-wrap gap-x-6 gap-y-3 font-semibold text-ink"
-              aria-label="Footer Navigation"
+              aria-label={fm.navAria}
             >
               {t.links.map((link) => (
                 <Link
@@ -75,7 +76,7 @@ export function MarketingFooter() {
 
           <div className="pt-6 border-t border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-xs text-ink-soft">
             <p className="max-w-3xl leading-relaxed">
-              <strong className="text-ink">Non-diagnostic care notice:</strong>{" "}
+              <strong className="text-ink">{fm.nonDiagnosticLabel}</strong>{" "}
               {t.disclaimer}
             </p>
             <p className="shrink-0 font-medium">

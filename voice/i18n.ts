@@ -33,6 +33,8 @@ export function voiceUiText(
     ta: { listening: "கேட்கிறேன்…", processing: "செயலாக்குகிறது…", speakAgain: "மீண்டும் பேசுங்கள்", repeat: "பதிலை மீண்டும் கூறு", language: "குரல் மொழி" },
     mr: { listening: "ऐकत आहे…", processing: "प्रक्रिया सुरू आहे…", speakAgain: "पुन्हा बोला", repeat: "उत्तर पुन्हा ऐका", language: "आवाजाची भाषा" },
     mni: { listening: "ঐ তারি…", processing: "থৌরম থোক্লি…", speakAgain: "অমুক হায়বিয়ু", repeat: "খোঞ্জেল অমুক তারো", language: "খোঞ্জেলগী লোন" },
+    kha: { listening: "Nga dang sngap…", processing: "Dang pynkhreh…", speakAgain: "Kren biang", repeat: "Ong biang ka jubab", language: "Ktien kren" },
+    nag: { listening: "Huni ase…", processing: "Kori ase…", speakAgain: "Aru ekbar kobi", repeat: "Jawab aru hunabi", language: "Kotha bhasha" },
   };
   return copy[language]?.[key] || copy.en[key];
 }

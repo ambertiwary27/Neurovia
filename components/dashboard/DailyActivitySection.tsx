@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar } from "recharts";
-import { Plus, Check, Calendar, Moon, Pill, Activity, CheckSquare, Smile, Clock } from "lucide-react";
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { Plus, Calendar, Moon, Pill, Activity, CheckSquare, Smile, Clock } from "lucide-react";
 import type { DailyActivityLog, SleepQuality, MedicationStatus, PhysicalActivityLevel, RoutineCompletion } from "../../lib/services/activityService";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   logs: DailyActivityLog[];
@@ -17,9 +18,9 @@ export function DailyActivitySection({
   logs = [],
   patientName = "Patient",
   saveActivity,
-  language = "en",
-  t = {},
 }: Props) {
+  const { dict } = useTranslation();
+  const da = dict.dashboard.dailyActivity;
   const todayStr = new Date().toISOString().split("T")[0];
   const [isOpenForm, setIsOpenForm] = useState(false);
   const [activityDate, setActivityDate] = useState(todayStr);
@@ -28,7 +29,7 @@ export function DailyActivitySection({
   const [medicationStatus, setMedicationStatus] = useState<MedicationStatus>("Taken");
   const [physicalActivity, setPhysicalActivity] = useState<PhysicalActivityLevel>("Moderate");
   const [routineCompletion, setRoutineCompletion] = useState<RoutineCompletion>("Mostly Completed");
-  const [mood, setMood] = useState("Calm");
+  const [mood] = useState("Calm");
   const [behaviourNotes, setBehaviourNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
@@ -47,7 +48,7 @@ export function DailyActivitySection({
         mood,
         behaviour_notes: behaviourNotes,
       });
-      setSuccessMsg("Activity log saved successfully");
+      setSuccessMsg(da.savedSuccess);
       setTimeout(() => {
         setSuccessMsg("");
         setIsOpenForm(false);
@@ -76,13 +77,13 @@ export function DailyActivitySection({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 bg-white border border-slate-200 rounded-3xl shadow-xs">
         <div>
           <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
-            <Activity className="w-4 h-4" /> Caregiver Daily Monitoring
+            <Activity className="w-4 h-4" /> {da.eyebrow}
           </span>
           <h2 id="daily-activity-title" className="text-xl font-bold text-slate-800 mt-1">
-            {patientName}’s Daily Activity & Routine
+            {patientName} — {da.titleSuffix}
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Log sleep, medication, physical activity, and daily routine completion.
+            {da.subtitle}
           </p>
         </div>
 
@@ -92,7 +93,7 @@ export function DailyActivitySection({
           className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition shrink-0"
         >
           <Plus className="w-4 h-4" />
-          {isOpenForm ? "Close Form" : "Record Today's Log"}
+          {isOpenForm ? da.closeForm : da.recordLog}
         </button>
       </div>
 
@@ -101,14 +102,14 @@ export function DailyActivitySection({
         <form onSubmit={handleSubmit} className="p-6 bg-slate-50 border border-slate-200 rounded-3xl space-y-4 shadow-xs">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-indigo-600" /> Daily Patient Log
+              <Calendar className="w-4 h-4 text-indigo-600" /> {da.formTitle}
             </h3>
-            <span className="text-xs text-slate-500">Duplicate dates will update existing entry</span>
+            <span className="text-xs text-slate-500">{da.formNote}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">Date</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5">{da.dateLabel}</label>
               <input
                 type="date"
                 value={activityDate}
@@ -120,24 +121,22 @@ export function DailyActivitySection({
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
-                <Moon className="w-3.5 h-3.5 text-indigo-500" /> Sleep Quality
+                <Moon className="w-3.5 h-3.5 text-indigo-500" /> {da.sleepQualityLabel}
               </label>
               <select
                 value={sleepQuality}
                 onChange={(e) => setSleepQuality(e.target.value as SleepQuality)}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
               >
-                <option value="Very Good">Very Good (Deep, undisturbed)</option>
-                <option value="Good">Good (Rested)</option>
-                <option value="Average">Average (Occasional waking)</option>
-                <option value="Poor">Poor (Restless)</option>
-                <option value="Very Poor">Very Poor (Frequent waking / agitation)</option>
+                {da.sleepOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-indigo-500" /> Sleep Duration (Hours)
+                <Clock className="w-3.5 h-3.5 text-indigo-500" /> {da.sleepDurationLabel}
               </label>
               <input
                 type="number"
@@ -153,62 +152,59 @@ export function DailyActivitySection({
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
-                <Pill className="w-3.5 h-3.5 text-rose-500" /> Medication Adherence
+                <Pill className="w-3.5 h-3.5 text-rose-500" /> {da.medicationLabel}
               </label>
               <select
                 value={medicationStatus}
                 onChange={(e) => setMedicationStatus(e.target.value as MedicationStatus)}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
               >
-                <option value="Taken">Taken (All doses on schedule)</option>
-                <option value="Partially Taken">Partially Taken (Missed 1 dose)</option>
-                <option value="Missed">Missed (Refused or forgotten)</option>
-                <option value="Not Applicable">Not Applicable</option>
+                {da.medicationOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5 text-emerald-500" /> Physical Activity
+                <Activity className="w-3.5 h-3.5 text-emerald-500" /> {da.physicalActivityLabel}
               </label>
               <select
                 value={physicalActivity}
                 onChange={(e) => setPhysicalActivity(e.target.value as PhysicalActivityLevel)}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
               >
-                <option value="High">High (Walked &gt; 30 mins, active)</option>
-                <option value="Moderate">Moderate (Light walking, garden)</option>
-                <option value="Low">Low (Sitting mostly, gentle indoor movement)</option>
-                <option value="None">None (Bed-bound or inactive)</option>
+                {da.physicalOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
-                <CheckSquare className="w-3.5 h-3.5 text-amber-500" /> Daily Routine Completion
+                <CheckSquare className="w-3.5 h-3.5 text-amber-500" /> {da.routineLabel}
               </label>
               <select
                 value={routineCompletion}
                 onChange={(e) => setRoutineCompletion(e.target.value as RoutineCompletion)}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
               >
-                <option value="Completed">Completed (Bathing, meals, grooming)</option>
-                <option value="Mostly Completed">Mostly Completed (Needed gentle prompts)</option>
-                <option value="Partially Completed">Partially Completed (Some resistance/confusion)</option>
-                <option value="Not Completed">Not Completed (Disrupted routine)</option>
+                {da.routineOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
               </select>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
-              <Smile className="w-3.5 h-3.5 text-sky-500" /> Observed Mood & Behaviour Notes
+              <Smile className="w-3.5 h-3.5 text-sky-500" /> {da.moodLabel}
             </label>
             <input
               type="text"
               value={behaviourNotes}
               onChange={(e) => setBehaviourNotes(e.target.value)}
-              placeholder="e.g., Cheerful morning, spent time looking at family album, evening restlessness."
+              placeholder={da.moodPlaceholder}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
             />
           </div>
@@ -220,14 +216,14 @@ export function DailyActivitySection({
               onClick={() => setIsOpenForm(false)}
               className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm hover:bg-slate-100"
             >
-              Cancel
+              {dict.common.cancel}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
               className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50"
             >
-              {isSubmitting ? "Saving..." : "Save Daily Record"}
+              {isSubmitting ? da.savingRecord : da.saveRecord}
             </button>
           </div>
         </form>
@@ -239,7 +235,7 @@ export function DailyActivitySection({
           {/* Sleep Hours Chart */}
           <div className="p-4 bg-white border border-slate-200 rounded-3xl shadow-xs space-y-3">
             <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-              <Moon className="w-4 h-4 text-indigo-500" /> Sleep Duration Trend (Hours)
+              <Moon className="w-4 h-4 text-indigo-500" /> {da.sleepTrendTitle}
             </h4>
             <div className="h-44 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -248,7 +244,7 @@ export function DailyActivitySection({
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                   <YAxis domain={[0, 12]} tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Line type="monotone" dataKey="sleepHours" stroke="#6366F1" strokeWidth={2.5} dot={{ r: 3 }} />
+                  <Line type="monotone" name={da.hoursLabel} dataKey="sleepHours" stroke="#6366F1" strokeWidth={2.5} dot={{ r: 3 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -257,7 +253,7 @@ export function DailyActivitySection({
           {/* Routine & Activity Adherence */}
           <div className="p-4 bg-white border border-slate-200 rounded-3xl shadow-xs space-y-3">
             <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-              <Activity className="w-4 h-4 text-emerald-500" /> Routine & Physical Activity Index
+              <Activity className="w-4 h-4 text-emerald-500" /> {da.routineIndexTitle}
             </h4>
             <div className="h-44 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -266,8 +262,8 @@ export function DailyActivitySection({
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Line type="monotone" name="Routine" dataKey="routineScore" stroke="#F59E0B" strokeWidth={2} dot={{ r: 2.5 }} />
-                  <Line type="monotone" name="Activity" dataKey="activityScore" stroke="#10B981" strokeWidth={2} dot={{ r: 2.5 }} />
+                  <Line type="monotone" name={da.scoreLabel} dataKey="routineScore" stroke="#F59E0B" strokeWidth={2} dot={{ r: 2.5 }} />
+                  <Line type="monotone" name={da.physicalActivityLabel} dataKey="activityScore" stroke="#10B981" strokeWidth={2} dot={{ r: 2.5 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -275,7 +271,7 @@ export function DailyActivitySection({
         </div>
       ) : (
         <div className="p-8 text-center bg-slate-50 border border-slate-200 rounded-3xl text-slate-500 text-sm">
-          No daily activity logs recorded yet. Start by tapping <b>Record Today&apos;s Log</b> to establish trends.
+          {da.emptyPrefix} <b>{da.recordLog}</b> {da.emptySuffix}
         </div>
       )}
     </section>

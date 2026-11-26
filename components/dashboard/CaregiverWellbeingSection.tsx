@@ -3,22 +3,15 @@
 import React, { useState, useEffect } from "react";
 import {
   Heart,
-  Smile,
-  Meh,
-  Frown,
-  BatteryCharging,
   Wind,
   Sparkles,
   CheckCircle2,
-  Calendar,
-  MessageSquare,
-  ChevronRight,
   X,
   Play,
   Pause,
   RotateCcw,
-  ShieldCheck,
 } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export interface CaregiverCheckin {
   id: string;
@@ -29,27 +22,21 @@ export interface CaregiverCheckin {
   need?: string;
 }
 
-const EMOTION_OPTIONS = [
-  { label: "Calm & Centered", icon: "🌿", color: "border-sky-300 bg-sky-50 text-sky-deep" },
-  { label: "Doing Okay", icon: "✨", color: "border-emerald-300 bg-emerald-50 text-emerald-800" },
-  { label: "Tired / Fatigued", icon: "☕", color: "border-amber-300 bg-amber-50 text-amber-800" },
-  { label: "Overwhelmed", icon: "🌊", color: "border-rose-300 bg-rose-50 text-rose-800" },
-  { label: "Stressed & Anxious", icon: "⚡", color: "border-orange-300 bg-orange-50 text-orange-800" },
-  { label: "Emotionally Drained", icon: "🌧️", color: "border-purple-300 bg-purple-50 text-purple-800" },
-  { label: "Happy & Fulfilled", icon: "💛", color: "border-amber-300 bg-amber-50 text-amber-800" },
-];
-
-const SUPPORT_NEEDS = [
-  "A quiet moment to unwind",
-  "A 2-minute calming breathing exercise",
-  "Gentle emotional support",
-  "Practical caregiving advice",
-  "Someone to speak with",
-];
-
 const STORAGE_KEY = "neurovia_caregiver_wellbeing_records";
 
 export function CaregiverWellbeingSection() {
+  const { dict, formatDate, interpolate } = useTranslation();
+  const w = dict.dashboard.wellbeing;
+  const EMOTION_OPTIONS = [
+    { label: w.moods.calm, icon: "🌿", color: "border-sky-300 bg-sky-50 text-sky-deep" },
+    { label: w.moods.okay, icon: "✨", color: "border-emerald-300 bg-emerald-50 text-emerald-800" },
+    { label: w.moods.tired, icon: "☕", color: "border-amber-300 bg-amber-50 text-amber-800" },
+    { label: w.moods.stressed, icon: "⚡", color: "border-orange-300 bg-orange-50 text-orange-800" },
+    { label: w.moods.drained, icon: "🌧️", color: "border-purple-300 bg-purple-50 text-purple-800" },
+    { label: w.moods.happy, icon: "💛", color: "border-amber-300 bg-amber-50 text-amber-800" },
+  ];
+  const SUPPORT_NEEDS = w.needs;
+
   const [records, setRecords] = useState<CaregiverCheckin[]>([]);
   const [showCheckinModal, setShowCheckinModal] = useState(false);
   const [showBreathingModal, setShowBreathingModal] = useState(false);
@@ -58,7 +45,7 @@ export function CaregiverWellbeingSection() {
   const [selectedEmotion, setSelectedEmotion] = useState(EMOTION_OPTIONS[0].label);
   const [energyLevel, setEnergyLevel] = useState(3);
   const [challengeText, setChallengeText] = useState("");
-  const [selectedNeed, setSelectedNeed] = useState(SUPPORT_NEEDS[0]);
+  const [selectedNeedIdx, setSelectedNeedIdx] = useState(0);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
 
   // Breathing exercise states
@@ -73,29 +60,26 @@ export function CaregiverWellbeingSection() {
       if (stored) {
         setRecords(JSON.parse(stored));
       } else {
-        // Initial sample baseline record
         const sample: CaregiverCheckin[] = [
           {
             id: "1",
-            date: new Date(Date.now() - 86400000 * 2).toLocaleDateString("en-IN", {
+            date: formatDate(Date.now() - 86400000 * 2, {
               day: "numeric",
               month: "short",
             }),
-            emotion: "Doing Okay",
+            emotion: w.moods.okay,
             energy: 4,
-            challenge: "Night-time wandering agitation resolved gently",
-            need: "A quiet moment to unwind",
+            need: SUPPORT_NEEDS[0],
           },
           {
             id: "2",
-            date: new Date(Date.now() - 86400000).toLocaleDateString("en-IN", {
+            date: formatDate(Date.now() - 86400000, {
               day: "numeric",
               month: "short",
             }),
-            emotion: "Tired / Fatigued",
+            emotion: w.moods.tired,
             energy: 2,
-            challenge: "Managing medication timing and lunch routine",
-            need: "A 2-minute calming breathing exercise",
+            need: SUPPORT_NEEDS[1],
           },
         ];
         setRecords(sample);
@@ -104,6 +88,7 @@ export function CaregiverWellbeingSection() {
     } catch {
       // safe fallback
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Breathing exercise timer
@@ -133,16 +118,17 @@ export function CaregiverWellbeingSection() {
 
   const handleSaveCheckin = (e: React.FormEvent) => {
     e.preventDefault();
+    const chosenNeed = SUPPORT_NEEDS[selectedNeedIdx] || SUPPORT_NEEDS[0];
     const newRecord: CaregiverCheckin = {
       id: Date.now().toString(),
-      date: new Date().toLocaleDateString("en-IN", {
+      date: formatDate(new Date(), {
         day: "numeric",
         month: "short",
       }),
       emotion: selectedEmotion,
       energy: energyLevel,
       challenge: challengeText.trim() || undefined,
-      need: selectedNeed,
+      need: chosenNeed,
     };
 
     const updated = [newRecord, ...records];
@@ -158,7 +144,7 @@ export function CaregiverWellbeingSection() {
       setSubmittedSuccess(false);
       setShowCheckinModal(false);
       setChallengeText("");
-      if (selectedNeed.includes("breathing")) {
+      if (selectedNeedIdx === 1) {
         setShowBreathingModal(true);
         setIsBreathingActive(true);
       }
@@ -173,13 +159,13 @@ export function CaregiverWellbeingSection() {
           <div className="space-y-2 max-w-xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 border border-sky-100 text-xs font-bold text-sky-deep uppercase tracking-wider">
               <Heart className="w-3.5 h-3.5 text-accent fill-accent" />
-              <span>Caregiver Wellbeing & Respite</span>
+              <span>{w.eyebrow}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-serif font-bold text-deep-navy">
-              Caring for the Caregiver
+              {w.title}
             </h2>
             <p className="text-sm sm:text-base text-ink-soft leading-relaxed">
-              Caregiving takes love, patience and immense energy. Take a moment to check in with yourself, reflect on today, and recharge.
+              {w.subtitle}
             </p>
           </div>
 
@@ -190,7 +176,7 @@ export function CaregiverWellbeingSection() {
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-accent text-on-accent font-bold text-sm shadow-button hover:bg-accent-hover transition-all"
             >
               <Heart className="w-4 h-4 fill-white" />
-              <span>How are YOU feeling?</span>
+              <span>{w.ctaFeelings}</span>
             </button>
             <button
               type="button"
@@ -201,7 +187,7 @@ export function CaregiverWellbeingSection() {
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-sky-50 text-sky-deep border border-sky-200 font-bold text-sm hover:bg-sky-100 transition-all"
             >
               <Wind className="w-4 h-4 text-sky" />
-              <span>2-Min Breathing</span>
+              <span>{w.ctaBreathing}</span>
             </button>
           </div>
         </div>
@@ -210,17 +196,17 @@ export function CaregiverWellbeingSection() {
         <div className="mt-8 pt-6 border-t border-line grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-4 rounded-2xl bg-soft-cream/60 border border-line flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky flex items-center justify-center font-bold text-xl border border-sky-100">
-              {records[0] ? (records[0].emotion.includes("Tired") ? "☕" : "✨") : "💛"}
+              {records[0] ? (records[0].energy <= 2 ? "☕" : "✨") : "💛"}
             </div>
             <div>
               <p className="text-xs font-bold text-ink-soft uppercase tracking-wider">
-                Latest Feeling
+                {w.latestFeelingLabel}
               </p>
               <p className="text-sm font-bold text-deep-navy">
-                {records[0]?.emotion || "Check in today"}
+                {records[0]?.emotion || w.checkInToday}
               </p>
               <span className="text-xs text-ink-soft">
-                {records[0]?.date ? `Recorded ${records[0].date}` : "No check-in yet"}
+                {records[0]?.date ? records[0].date : w.noCheckInYet}
               </span>
             </div>
           </div>
@@ -231,18 +217,18 @@ export function CaregiverWellbeingSection() {
             </div>
             <div>
               <p className="text-xs font-bold text-ink-soft uppercase tracking-wider">
-                Energy Level
+                {w.energyLevelLabel}
               </p>
               <p className="text-sm font-bold text-deep-navy">
                 {records[0]?.energy
                   ? records[0].energy >= 4
-                    ? "Good energy"
+                    ? w.energyGood
                     : records[0].energy >= 3
-                    ? "Moderate energy"
-                    : "Low reserve — please rest"
-                  : "Tap to record"}
+                    ? w.energyModerate
+                    : w.energyLow
+                  : w.tapToRecord}
               </p>
-              <span className="text-xs text-ink-soft">Self-care scale</span>
+              <span className="text-xs text-ink-soft">{w.selfCareScale}</span>
             </div>
           </div>
 
@@ -252,12 +238,12 @@ export function CaregiverWellbeingSection() {
             </div>
             <div>
               <p className="text-xs font-bold text-ink-soft uppercase tracking-wider">
-                Immediate Need
+                {w.immediateNeedLabel}
               </p>
               <p className="text-sm font-bold text-deep-navy truncate max-w-[180px]">
-                {records[0]?.need || "Rest & balance"}
+                {records[0]?.need || w.restBalance}
               </p>
-              <span className="text-xs text-ink-soft">Gentle reminder</span>
+              <span className="text-xs text-ink-soft">{w.gentleReminder}</span>
             </div>
           </div>
         </div>
@@ -266,7 +252,7 @@ export function CaregiverWellbeingSection() {
         {records.length > 0 && (
           <div className="mt-6 pt-4 border-t border-line/60">
             <h4 className="text-xs font-bold uppercase tracking-wider text-ink-soft mb-3">
-              Caregiver Check-in Log
+              {w.logTitle}
             </h4>
             <div className="space-y-2">
               {records.slice(0, 3).map((rec) => (
@@ -280,7 +266,7 @@ export function CaregiverWellbeingSection() {
                     </span>
                     <span className="font-bold text-ink">{rec.emotion}</span>
                     <span className="text-xs text-ink-soft">
-                      • Energy {rec.energy}/5
+                      • {w.energyWord} {rec.energy}/5
                     </span>
                   </div>
                   {rec.challenge && (
@@ -308,23 +294,23 @@ export function CaregiverWellbeingSection() {
               <div>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-100 text-xs font-bold text-sky-deep uppercase tracking-wider mb-2">
                   <Heart className="w-3.5 h-3.5 text-accent fill-accent" />
-                  <span>Post-Session Reflection</span>
+                  <span>{w.eyebrow}</span>
                 </span>
                 <h3
                   id="caregiver-modal-title"
                   className="text-2xl font-serif font-bold text-deep-navy"
                 >
-                  How are YOU feeling?
+                  {w.modalTitle}
                 </h3>
                 <p className="text-xs sm:text-sm text-ink-soft">
-                  Take 30 seconds for yourself. Your wellbeing directly impacts your loved one.
+                  {w.modalSubtitle}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCheckinModal(false)}
                 className="p-2 rounded-xl text-ink-soft hover:bg-slate-100 transition-colors"
-                aria-label="Close modal"
+                aria-label={w.closeModalAria}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -334,10 +320,10 @@ export function CaregiverWellbeingSection() {
               <div className="p-8 text-center space-y-3 bg-emerald-50 rounded-2xl border border-emerald-200">
                 <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
                 <h4 className="text-lg font-bold text-emerald-900">
-                  Thank you for taking care of yourself
+                  {w.thankYouTitle}
                 </h4>
                 <p className="text-sm text-emerald-800">
-                  Your reflection has been recorded. Remember to breathe and hydrate.
+                  {w.thankYouDesc}
                 </p>
               </div>
             ) : (
@@ -345,7 +331,7 @@ export function CaregiverWellbeingSection() {
                 {/* 1. Emotion Options */}
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-deep-navy uppercase tracking-wider">
-                    1. Emotional state right now
+                    {w.q1EmotionalState}
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {EMOTION_OPTIONS.map((item) => (
@@ -370,10 +356,10 @@ export function CaregiverWellbeingSection() {
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-xs font-bold">
                     <label className="text-ink uppercase tracking-wider">
-                      2. Your Energy Level
+                      {w.q2EnergyLevel}
                     </label>
                     <span className="text-sky-deep font-mono">
-                      {energyLevel} of 5 ({energyLevel <= 2 ? "Exhausted" : energyLevel === 3 ? "Moderate" : "Good"})
+                      {energyLevel} / 5 ({w.energyScaleNames[energyLevel - 1] || ""})
                     </span>
                   </div>
                   <div className="flex gap-2">
@@ -400,14 +386,14 @@ export function CaregiverWellbeingSection() {
                     htmlFor="caregiver-challenge"
                     className="text-xs font-bold text-ink uppercase tracking-wider"
                   >
-                    3. What felt most challenging today? (Optional)
+                    {w.q3Challenges}
                   </label>
                   <textarea
                     id="caregiver-challenge"
                     rows={2}
                     value={challengeText}
                     onChange={(e) => setChallengeText(e.target.value)}
-                    placeholder="e.g. Repetitive questions, resisting bath time, fatigue…"
+                    placeholder={w.challengePlaceholder}
                     className="w-full p-3 rounded-xl border border-line bg-surface text-sm text-ink focus:border-accent focus:outline-hidden"
                   />
                 </div>
@@ -415,22 +401,22 @@ export function CaregiverWellbeingSection() {
                 {/* 4. Support Needs */}
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-ink uppercase tracking-wider">
-                    4. What do you need right now?
+                    {w.q4NeedRightNow}
                   </label>
                   <div className="space-y-1.5">
-                    {SUPPORT_NEEDS.map((need) => (
+                    {SUPPORT_NEEDS.map((need, idx) => (
                       <button
                         key={need}
                         type="button"
-                        onClick={() => setSelectedNeed(need)}
+                        onClick={() => setSelectedNeedIdx(idx)}
                         className={`w-full p-2.5 rounded-xl border text-left text-xs font-bold transition-all flex items-center justify-between ${
-                          selectedNeed === need
+                          selectedNeedIdx === idx
                             ? "border-accent ring-2 ring-accent/20 bg-accent/5 text-ink"
                             : "border-line bg-surface hover:border-slate-300 text-ink-soft"
                         }`}
                       >
                         <span>{need}</span>
-                        {selectedNeed === need && (
+                        {selectedNeedIdx === idx && (
                           <CheckCircle2 className="w-4 h-4 text-accent" />
                         )}
                       </button>
@@ -442,7 +428,7 @@ export function CaregiverWellbeingSection() {
                   type="submit"
                   className="w-full py-3.5 rounded-xl bg-accent text-on-accent font-bold text-base shadow-button hover:bg-accent-hover transition-all"
                 >
-                  Save Reflection
+                  {w.saveReflection}
                 </button>
               </form>
             )}
@@ -462,7 +448,7 @@ export function CaregiverWellbeingSection() {
             <div className="flex justify-between items-center">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-100 text-xs font-bold text-sky-deep uppercase tracking-wider">
                 <Wind className="w-3.5 h-3.5" />
-                <span>4-7-8 Relaxing Breath</span>
+                <span>{w.ctaBreathing}</span>
               </span>
               <button
                 type="button"
@@ -471,7 +457,7 @@ export function CaregiverWellbeingSection() {
                   setIsBreathingActive(false);
                 }}
                 className="p-2 rounded-xl text-ink-soft hover:bg-slate-100 transition-colors"
-                aria-label="Close breathing modal"
+                aria-label={w.closeBreathingAria}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -482,10 +468,10 @@ export function CaregiverWellbeingSection() {
                 id="breathing-modal-title"
                 className="text-2xl font-serif font-bold text-deep-navy"
               >
-                Pause & Decompress
+                {w.breathingTitle}
               </h3>
               <p className="text-xs text-ink-soft">
-                Follow the rhythm to reduce cortisol and reset your nervous system.
+                {w.breathingSubtitle}
               </p>
             </div>
 
@@ -501,7 +487,11 @@ export function CaregiverWellbeingSection() {
                 }`}
               >
                 <span className="text-3xl font-serif font-bold text-deep-navy">
-                  {breathPhase}
+                  {breathPhase === "Inhale"
+                    ? w.inhaleText
+                    : breathPhase === "Hold"
+                    ? w.holdText
+                    : w.exhaleText}
                 </span>
                 <span className="text-2xl font-mono font-bold text-sky-deep mt-1">
                   {breathSeconds}s
@@ -510,11 +500,7 @@ export function CaregiverWellbeingSection() {
             </div>
 
             <p className="text-xs text-ink-soft">
-              {breathPhase === "Inhale"
-                ? "Inhale quietly through your nose (4s)"
-                : breathPhase === "Hold"
-                ? "Hold your breath gently (7s)"
-                : "Exhale completely through your mouth (8s)"}
+              {interpolate(w.cycleCountLabel, { count: breathSeconds })}
             </p>
 
             {/* Controls */}
@@ -526,11 +512,11 @@ export function CaregiverWellbeingSection() {
               >
                 {isBreathingActive ? (
                   <>
-                    <Pause className="w-4 h-4" /> Pause
+                    <Pause className="w-4 h-4" /> {w.pauseBtn}
                   </>
                 ) : (
                   <>
-                    <Play className="w-4 h-4" /> Resume
+                    <Play className="w-4 h-4" /> {w.resumeBtn}
                   </>
                 )}
               </button>
@@ -543,7 +529,7 @@ export function CaregiverWellbeingSection() {
                 }}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 text-ink font-bold text-sm hover:bg-slate-200 transition-all"
               >
-                <RotateCcw className="w-4 h-4" /> Reset
+                <RotateCcw className="w-4 h-4" /> {w.resetBtn}
               </button>
             </div>
           </div>

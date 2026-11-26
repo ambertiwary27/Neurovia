@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Download, FileText, CheckCircle2, Loader2 } from "lucide-react";
 import { generateWeeklyPdfReport, type WeeklyReportParams } from "@/lib/services/reportService";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   reportParams: WeeklyReportParams;
@@ -13,10 +14,13 @@ type Props = {
 
 export function WeeklyReportButton({
   reportParams,
-  label = "Download Weekly PDF Report",
+  label,
   variant = "outline",
   className = "",
 }: Props) {
+  const { dict } = useTranslation();
+  const wr = dict.dashboard.weeklyReport;
+  const resolvedLabel = label || wr.buttonLabel;
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -54,7 +58,7 @@ export function WeeklyReportButton({
       ) : (
         <FileText className={`w-4 h-4 ${variant === "primary" ? "text-white" : "text-sky"}`} />
       )}
-      <span>{loading ? "Generating Clinical PDF…" : success ? "PDF Downloaded!" : label}</span>
+      <span>{loading ? wr.generating : success ? wr.downloaded : resolvedLabel}</span>
       {!loading && !success && <Download className="w-3.5 h-3.5 opacity-80" />}
     </button>
   );
