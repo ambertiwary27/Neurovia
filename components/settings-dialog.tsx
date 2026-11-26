@@ -50,8 +50,6 @@ export interface SettingsDialogProps {
   activeInterval: BillingInterval | null;
   subscriptionExpiresAt?: string | null;
   onOpenPricingModal: () => void;
-  onTestActivateTier?: (tier: PlanTier) => void;
-  onResetUnsubscribed?: () => void;
   // Logout
   onLogout: () => Promise<void> | void;
   // User info
@@ -72,8 +70,6 @@ export function SettingsDialog({
   activeInterval,
   subscriptionExpiresAt,
   onOpenPricingModal,
-  onTestActivateTier,
-  onResetUnsubscribed,
   onLogout,
   userEmail,
   userName,
@@ -393,67 +389,6 @@ export function SettingsDialog({
                         <span>{typeof feat === "string" ? feat : feat.text}</span>
                       </div>
                     ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Developer Test Switcher */}
-              {(onTestActivateTier || onResetUnsubscribed) && (
-                <div className="pt-3 border-t border-[var(--line)]">
-                  <span className="text-[11px] font-bold text-[var(--ink-soft)] uppercase tracking-wider">
-                    Quick Verification Switcher (Instant Test)
-                  </span>
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {onResetUnsubscribed && (
-                      <button
-                        type="button"
-                        onClick={() => onResetUnsubscribed()}
-                        className={`text-xs px-2.5 py-1.5 rounded-lg border font-medium cursor-pointer ${
-                          activeTier === "none"
-                            ? "bg-amber-100 text-amber-900 border-amber-300 font-bold"
-                            : "bg-[var(--surface)] text-[var(--ink-soft)] border-[var(--line)] hover:border-amber-400"
-                        }`}
-                      >
-                        🔒 No Plan
-                      </button>
-                    )}
-                    {onTestActivateTier && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onTestActivateTier("normal")}
-                          className={`text-xs px-2.5 py-1.5 rounded-lg border font-medium cursor-pointer ${
-                            activeTier === "normal"
-                              ? "bg-amber-100 text-amber-900 border-amber-400 font-bold"
-                              : "bg-[var(--surface)] text-[var(--ink-soft)] border-[var(--line)] hover:border-amber-400"
-                          }`}
-                        >
-                          ⭐ Normal (₹1)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onTestActivateTier("lite")}
-                          className={`text-xs px-2.5 py-1.5 rounded-lg border font-medium cursor-pointer ${
-                            activeTier === "lite"
-                              ? "bg-sky-100 text-sky-900 border-sky-400 font-bold"
-                              : "bg-[var(--surface)] text-[var(--ink-soft)] border-[var(--line)] hover:border-sky-400"
-                          }`}
-                        >
-                          ⚡ Lite (₹2)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onTestActivateTier("pro")}
-                          className={`text-xs px-2.5 py-1.5 rounded-lg border font-medium cursor-pointer ${
-                            activeTier === "pro"
-                              ? "bg-slate-900 text-amber-400 border-slate-700 font-bold"
-                              : "bg-[var(--surface)] text-[var(--ink-soft)] border-[var(--line)] hover:border-slate-800"
-                          }`}
-                        >
-                          👑 Pro (₹3)
-                        </button>
-                      </>
-                    )}
                   </div>
                 </div>
               )}

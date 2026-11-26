@@ -17,7 +17,6 @@ interface SubscriptionGateDialogProps {
   featureTitle: string;
   requiredTier: PlanTier;
   currentTier: ActiveTier;
-  onInstantTestActivate?: (tier: PlanTier) => void;
   onOpenPlansModal?: (tier?: PlanTier) => void;
 }
 
@@ -27,7 +26,6 @@ export function SubscriptionGateDialog({
   featureTitle,
   requiredTier,
   currentTier,
-  onInstantTestActivate,
   onOpenPlansModal,
 }: SubscriptionGateDialogProps) {
   if (!open) return null;
@@ -138,22 +136,6 @@ export function SubscriptionGateDialog({
               <span>View All Plans & Subscribe</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
-          )}
-
-          {onInstantTestActivate && (
-            <div className="pt-2 border-t border-line flex items-center justify-between text-xs text-ink-soft">
-              <span>Test feature instantly:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  onInstantTestActivate(requiredTier);
-                  onOpenChange(false);
-                }}
-                className="px-3 py-1.5 min-h-[36px] rounded-lg bg-sky-100 hover:bg-sky-200 text-ink font-semibold transition border border-line focus-visible:outline-focus"
-              >
-                Activate {targetPlan.name} ({monthlyCost})
-              </button>
-            </div>
           )}
         </div>
       </div>

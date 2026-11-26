@@ -1994,7 +1994,6 @@ export default function NeuroviaApp({
   const [activeTier, setActiveTier] = useState<ActiveTier>("none");
   const [activeInterval, setActiveInterval] = useState<BillingInterval | null>(null);
   const [subscriptionExpiresAt, setSubscriptionExpiresAt] = useState<string | null>(null);
-  const manualTestOverrideRef = useRef(false);
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const [planModalTier, setPlanModalTier] = useState<PlanTier | undefined>(undefined);
   const [gateModal, setGateModal] = useState<{
@@ -2039,7 +2038,6 @@ export default function NeuroviaApp({
       if (!res.ok) return;
       const data = await res.json();
       if (data.subscription) {
-        manualTestOverrideRef.current = false;
         const sub = {
           tier: data.subscription.tier as PlanTier,
           interval: data.subscription.interval as BillingInterval,
@@ -2049,7 +2047,7 @@ export default function NeuroviaApp({
         setActiveTier(sub.tier);
         setActiveInterval(sub.interval);
         setSubscriptionExpiresAt(sub.expiresAt);
-      } else if (!manualTestOverrideRef.current) {
+      } else {
         clearStoredSubscription();
         setActiveTier("none");
         setActiveInterval(null);
@@ -2094,26 +2092,6 @@ export default function NeuroviaApp({
     });
   }, []);
 
-  const handleTestActivateTier = useCallback((tier: PlanTier) => {
-    manualTestOverrideRef.current = true;
-    const sub = {
-      tier,
-      interval: "monthly" as const,
-      expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
-    };
-    saveStoredSubscription(sub);
-    setActiveTier(tier);
-    setActiveInterval("monthly");
-    setSubscriptionExpiresAt(sub.expiresAt);
-  }, []);
-
-  const handleResetUnsubscribed = useCallback(() => {
-    manualTestOverrideRef.current = true;
-    clearStoredSubscription();
-    setActiveTier("none");
-    setActiveInterval(null);
-    setSubscriptionExpiresAt(null);
-  }, []);
   const t = copy[language] || copy.en;
   useEffect(() => {
     const root = document.documentElement;
@@ -2604,8 +2582,6 @@ export default function NeuroviaApp({
           setPlanModalTier(activeTier !== "none" ? activeTier : undefined);
           setPlanModalOpen(true);
         }}
-        onTestActivateTier={handleTestActivateTier}
-        onResetUnsubscribed={handleResetUnsubscribed}
         onLogout={async () => {
           clearLocalUserData();
           await supabase.auth.signOut();
@@ -2776,8 +2752,6 @@ export default function NeuroviaApp({
         activeTier={activeTier}
         activeInterval={activeInterval}
         subscriptionExpiresAt={subscriptionExpiresAt}
-        onTestActivateTier={handleTestActivateTier}
-        onResetUnsubscribed={handleResetUnsubscribed}
         onOpenPlanModal={() => setPlanModalOpen(true)}
       />}
       <SosEmergencyModal
@@ -2950,7 +2924,6 @@ export default function NeuroviaApp({
         featureTitle={gateModal.featureTitle}
         requiredTier={gateModal.requiredTier}
         currentTier={activeTier}
-        onInstantTestActivate={handleTestActivateTier}
         onOpenPlansModal={(tier) => {
           setPlanModalTier(tier);
           setPlanModalOpen(true);
@@ -5260,8 +5233,6 @@ function PatientProfileSheet({
   activeTier = "none",
   activeInterval = null,
   subscriptionExpiresAt = null,
-  onTestActivateTier,
-  onResetUnsubscribed,
   onOpenPlanModal,
 }: {
   open: boolean;
@@ -5278,8 +5249,6 @@ function PatientProfileSheet({
   activeTier?: ActiveTier;
   activeInterval?: BillingInterval | null;
   subscriptionExpiresAt?: string | null;
-  onTestActivateTier?: (tier: PlanTier) => void;
-  onResetUnsubscribed?: () => void;
   onOpenPlanModal?: () => void;
 }) {
   const [draft, setDraft] = useState<PatientDetailsForm>({
