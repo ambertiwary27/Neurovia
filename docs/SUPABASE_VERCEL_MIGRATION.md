@@ -1,4 +1,4 @@
-# New Supabase database and Netlify runtime
+# New Supabase database and Vercel runtime
 
 ## Scope and inspection
 
@@ -10,7 +10,7 @@ The user confirmed ownership and development intent for project `dbolokuwewndtyc
 
 | Area | Files | Behavior |
 | --- | --- | --- |
-| Runtime | `package.json`, lockfile, `tsconfig.json`, `netlify.toml` | Standard Next.js build/start; legacy Worker build excluded |
+| Runtime | `package.json`, lockfile, `tsconfig.json`, `next.config.ts` | Standard Next.js build/start on Vercel; legacy Worker build excluded |
 | Auth | `lib/supabase.ts`, `lib/supabase/server.ts`, `proxy.ts`, `app/auth/page.tsx`, callback route, dashboard page | SSR cookie sessions, server verification, persistent browser sessions/refresh, origin-relative PKCE confirmation/recovery |
 | Persistence | `lib/server/runtime.ts`, `db/index.ts`, three API routes | Source-owned parameterized SQL, Postgres transactions, UUID identity, RLS, live-session revocation, private Storage |
 | Schema | `supabase/migrations/20260912175927_neurovia_new_database.sql` | 19 RLS tables, checked care links, constraints, one-time fields, private bucket |
@@ -62,11 +62,11 @@ Emergency notifications remain **in-app records**, not SMS, calls, or guaranteed
 
 ## Setup and deployment
 
-See the README for exact install, migration, redirect, start, test, and Netlify commands. The initial migration has already been applied to the confirmed empty project and the local filename matches the remote version. Do not reapply it manually or reset migration history.
+See the README for exact install, migration, redirect, start, test, and Vercel commands. The initial migration has already been applied to the confirmed empty project and the local filename matches the remote version. Do not reapply it manually or reset migration history.
 
 `supabase/config.toml` is for local CLI configuration; it does not automatically change the hosted project's Auth settings. Configure hosted email confirmation, localhost/deployment callback allowlists, Site URL and SMTP in the dashboard. Do not broadly push local configuration into an existing hosted project. A desktop Supabase stack also needs Docker, which was not available during this work.
 
-Netlify uses its automatic Next.js adapter and Node runtime. Build with `npm run build`, publish `.next`, set the environment variables in Netlify, and add the deployment callback origins in Supabase. No static export, Cloudflare bindings, or catch-all SPA rewrite is used. Keep preview deployments on a development database. Production URLs and access are still needed to perform a real deployment test.
+Vercel uses its native Next.js runtime and Node 22. Build with `npm run build`, set the environment variables in Vercel, and add the deployment callback origins in Supabase. No static export, Cloudflare bindings, or catch-all SPA rewrite is used. Keep preview deployments on a development database. Production deployment is live at `https://neurovia-care.vercel.app`.
 
 ## Verification
 
@@ -85,7 +85,7 @@ Blocked/unverified until local credentials, email or deployment access are suppl
 | Records across refresh/logout/server restart | Authenticated browser workflow and local DB connection |
 | Real uploads/downloads/replacements/recordings | Authenticated browser session, file inputs/microphone; SQL tests cover Storage RLS metadata only |
 | Appointments/emergency/geofence full UI flows | Linked test accounts and browser/device permissions |
-| Production runtime packaging and deployment | Netlify site/access, deployment origin and environment secrets |
+| Production runtime packaging and deployment | Vercel production deployment (`https://neurovia-care.vercel.app`) & environment secrets |
 
 No claim of production readiness should be made until these checks pass. The old Sites deployment was not changed.
 
@@ -94,4 +94,4 @@ No claim of production readiness should be made until these checks pass. The old
 - [Supabase SSR clients and verified identity](https://supabase.com/docs/guides/auth/server-side/creating-a-client)
 - [Supabase password authentication](https://supabase.com/docs/guides/auth/passwords)
 - [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
-- [Next.js on Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/)
+- [Next.js on Vercel](https://nextjs.org/docs/app/getting-started/deploying)

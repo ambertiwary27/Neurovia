@@ -65,7 +65,7 @@ export const env = new Proxy({} as {DB:Database;BUCKET:Bucket;FREE_LLM_BASE_URL?
 });
 let pool: ReturnType<typeof postgres> | undefined;
 let maintenancePool: ReturnType<typeof postgres> | undefined;
-// Netlify runs Next.js from the deployed app root, where tracing copies the CA.
+// Vercel runs Next.js from the deployed app root, where tracing copies the CA.
 function databaseCertificate() {
   return readFileSync(join(process.cwd(), "prod-ca-2021.crt"), "utf8");
 }

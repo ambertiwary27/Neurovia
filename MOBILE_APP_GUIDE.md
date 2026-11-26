@@ -65,18 +65,18 @@ Neurovia is now configured as a cross-platform native mobile application using *
 
 ---
 
-## 🌐 Switching Between Local Dev & Live Netlify
+## 🌐 Switching Between Local Dev & Live Vercel
 
 In [`capacitor.config.ts`](file:///Users/amberkumartiwary/Desktop/neurovia/capacitor.config.ts), the `server.url` determines where the app loads from:
 
 ### 1. Live Production Mode (Default)
 ```ts
 server: {
-  url: 'https://neurovia.netlify.app', // Replace with your live Netlify domain
-  cleartext: true,
+  url: 'https://neurovia-care.vercel.app', // Live Vercel production domain
+  cleartext: false,
 }
 ```
-* **Benefit:** When you push code to GitHub and Netlify deploys, the mobile app updates **instantly over-the-air** on your phone without needing a new app build!
+* **Benefit:** When you push code to GitHub and Vercel deploys, the mobile app updates **instantly over-the-air** on your phone without needing a new app build!
 
 ### 2. Local Development Mode (Live Hot Reload over Wi-Fi)
 ```ts

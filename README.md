@@ -42,7 +42,7 @@ npx supabase db push --linked --dry-run
 npx supabase db push --linked
 ```
 
-Enter credentials only in local CLI prompts or secret management. Do not run `db reset`, import `drizzle/`, use the old D1 setup script, or push this schema into another existing production database. There is no automatic seed. See [migration and verification notes](docs/SUPABASE_NETLIFY_MIGRATION.md).
+Enter credentials only in local CLI prompts or secret management. Do not run `db reset`, import `drizzle/`, use the old D1 setup script, or push this schema into another existing production database. There is no automatic seed. See [migration and verification notes](docs/SUPABASE_VERCEL_MIGRATION.md).
 
 In Supabase Authentication → URL Configuration, set the Site URL to `http://localhost:3000` during development, and add:
 
@@ -69,13 +69,13 @@ npm run test:db
 
 `npm test` starts a temporary Next.js production server on port 3217, so run the build first. It covers ML/voice/UI checks, public rendering, protected redirects, and missing/forged-token API rejection. Mobile tests cover dialog geometry at 360, 390, and 430 pixels. `test:db` requires `DATABASE_URL` in `.env.local` and runs four synthetic identities in a transaction that is rolled back.
 
-These checks do **not** substitute for real registration/email/recovery, authenticated browser workflows, microphone hardware, or a Netlify deployment test. Current results and remaining blockers are recorded in the [verification matrix](docs/SUPABASE_NETLIFY_MIGRATION.md#verification).
+These checks do **not** substitute for real registration/email/recovery, authenticated browser workflows, microphone hardware, or a live Vercel deployment test. Current results and remaining blockers are recorded in the [verification matrix](docs/SUPABASE_VERCEL_MIGRATION.md#verification).
 
-## Netlify
+## Vercel
 
-Connect this repository as a Next.js project. `netlify.toml` sets Node 22, build command `npm run build`, and publish directory `.next`. Use Netlify's automatic Next.js adapter; do not configure a static SPA redirect or deploy the old `dist/` Worker artifact.
+Connect this repository as a Next.js project on Vercel (`https://neurovia-care.vercel.app`). `package.json` specifies Node 22, build command `npm run build`, and standard `.next` output. Use Vercel's native Next.js runtime; do not configure a static SPA redirect or deploy the old `dist/` Worker artifact.
 
-Set the required environment variables in Netlify, with public variables available at build time and `DATABASE_URL` available only to the server runtime. Rebuild after changing public variables. Add your HTTPS callback URLs to Supabase before testing email flows. No Netlify site has been deployed as part of this migration.
+Set the required environment variables in Vercel, with public variables available at build time and `DATABASE_URL` available only to the server runtime. Redeploy after changing public variables. Add your HTTPS callback URLs to Supabase before testing email flows.
 
 Private photo/recording requests validate MIME type, file signature, ownership, and a **4 MB file limit** suitable for the buffered serverless upload path. Retrieval stays authenticated; the application creates temporary browser object URLs, not public bucket URLs. Replacement and deletion keep a durable cleanup queue for failed storage deletes.
 
@@ -87,7 +87,7 @@ For compatibility, columns such as `email` and `patient_email` now contain **Aut
 
 ## Project documentation
 
-- [Migration, architecture, API inventory, and limitations](docs/SUPABASE_NETLIFY_MIGRATION.md)
+- [Migration, architecture, API inventory, and limitations](docs/SUPABASE_VERCEL_MIGRATION.md)
 - [Design system](docs/DESIGN_SYSTEM.md)
 - [Voice accessibility](docs/VOICE_ACCESSIBILITY.md)
 - [Doctor care and safety](docs/DOCTOR_CARE_AND_SAFETY.md)
