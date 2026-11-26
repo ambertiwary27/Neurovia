@@ -23,13 +23,25 @@ regexes = [
 [[rules]]
 id = "fast2sms-api-key"
 description = "Fast2SMS API Key"
-regex = '''(?i)(fast2sms[_-]?api[_-]?key|fast2sms)\s*[:=]\s*['\"][a-zA-Z0-9]{32,}['\"]'''
+regex = '''(?i)(?:fast2sms[_-]?api[_-]?key|fast2sms)\s*(?::|=|\|\||\?\?)\s*['\"]([a-zA-Z0-9]{32,})['\"]'''
 secretGroup = 1
 keywords = ["fast2sms"]
 
 [[rules]]
 id = "razorpay-secret"
 description = "Razorpay API Key / Secret"
-regex = '''(?i)(razorpay[_-]?key[_-]?secret)\s*[:=]\s*['\"][a-zA-Z0-9]{20,}['\"]'''
+regex = '''(?i)(?:razorpay[_-]?key[_-]?secret\s*(?::|=|\|\||\?\?)\s*['\"]([a-zA-Z0-9]{20,})['\"]|\b(rzp_live_[a-zA-Z0-9]{14,})\b)'''
+keywords = ["razorpay", "rzp_live_"]
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase Secret Key"
+regex = '''\b(sb_secret_[a-zA-Z0-9_-]{16,})\b'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "env-fallback-literal"
+description = "Hardcoded secret fallback literal in process.env expression"
+regex = '''(?i)process\.env\.[A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|PASS|URL)[A-Z0-9_]*\s*(?:\|\||\?\?)\s*['\"]([a-zA-Z0-9_\-\/+=]{16,})['\"]'''
 secretGroup = 1
-keywords = ["razorpay"]
+keywords = ["process.env"]

@@ -103,8 +103,9 @@ test("security headers: next.config.ts configures HSTS, X-Frame-Options, nosniff
   // X-Permitted-Cross-Domain-Policies
   assert.equal(headerMap.get("X-Permitted-Cross-Domain-Policies"), "none");
 
-  // Content-Security-Policy (Enforced)
-  const csp = headerMap.get("Content-Security-Policy");
+  // Content-Security-Policy (Enforced dynamically per request in proxy.ts via buildCspHeader)
+  const { buildCspHeader } = await import("../lib/security/csp.ts");
+  const csp = buildCspHeader({ nonce: "unit-test-nonce", isHttps: true });
   assert.ok(csp, "Enforced Content-Security-Policy header must be present");
   assert.match(csp, /checkout\.razorpay\.com/);
   assert.match(csp, /tile\.openstreetmap\.org/);
@@ -116,6 +117,7 @@ test("security headers: next.config.ts configures HSTS, X-Frame-Options, nosniff
   assert.ok(apiRule, "API CORS header rule must exist");
   const apiHeaderMap = new Map(apiRule.headers.map((h) => [h.key, h.value]));
   assert.ok(apiHeaderMap.has("Access-Control-Allow-Origin"));
+  assert.equal(apiHeaderMap.get("Vary"), "Origin");
   assert.equal(apiHeaderMap.get("Access-Control-Allow-Methods"), "GET, POST, PUT, DELETE, OPTIONS");
   assert.equal(apiHeaderMap.get("Access-Control-Allow-Headers"), "Content-Type, Authorization, Idempotency-Key");
 });

@@ -85,11 +85,24 @@ function checkMemoryRateLimit(identifier: string, limit: number, windowMs: numbe
 }
 
 let redisClient: Redis | null = null;
+let hasWarnedMissingUpstash = false;
+
+function warnInMemoryFallbackOnce() {
+  if (hasWarnedMissingUpstash) return;
+  hasWarnedMissingUpstash = true;
+  console.warn(
+    "[RateLimit] UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN is missing; using per-instance in-memory rate-limit fallback (not shared across serverless instances)."
+  );
+}
+
 function getRedisClient(): Redis | null {
   if (redisClient) return redisClient;
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
+  if (!url || !token) {
+    warnInMemoryFallbackOnce();
+    return null;
+  }
   try {
     redisClient = new Redis({ url, token });
     return redisClient;
