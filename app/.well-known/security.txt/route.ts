@@ -6,8 +6,7 @@ export function GET() {
   ).replace(/\/$/, "");
 
   const body = [
-    "# Replace [SECURITY CONTACT EMAIL] with a real security contact address before making the repository public.",
-    "Contact: mailto:[SECURITY CONTACT EMAIL]",
+    "Contact: mailto:neurovia2707@gmail.com",
     "Expires: 2027-11-26T00:00:00.000Z",
     "Preferred-Languages: en",
     `Canonical: ${baseUrl}/.well-known/security.txt`,

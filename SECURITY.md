@@ -1,12 +1,10 @@
 # Security Policy
 
-> **PR / Pre-Public Checklist:** Owner must replace `[SECURITY CONTACT EMAIL]` with a real email before publishing the repo as public.
-
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in Neurovia, please report it responsibly rather than opening a public issue.
 
-- **Security Contact:** `[SECURITY CONTACT EMAIL]`
+- **Security Contact:** `neurovia2707@gmail.com`
 - Please include steps to reproduce, the affected route or component, and any relevant headers or error codes.
 - **Do not include live credentials, API keys, or personal patient data** in vulnerability reports or screenshots.
 
