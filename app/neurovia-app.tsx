@@ -2554,6 +2554,7 @@ export default function NeuroviaApp({
         }}
         activeTier={activeTier}
         patientName={state.patient?.display_name || state.profile?.display_name}
+        patientCode={!isDoctor ? (state.patient?.patient_code || (state.profile?.role === "patient" ? state.profile?.patient_code : undefined)) : state.doctorProfile?.doctor_code}
         userRole={state.profile?.role}
         isDoctor={isDoctor}
       />

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -25,6 +25,8 @@ import {
   HeartHandshake,
   Activity,
   X,
+  Copy,
+  Check,
 } from "lucide-react";
 import { type ActiveTier, PRICING_PLANS } from "@/lib/pricing";
 
@@ -40,6 +42,7 @@ export interface AppNavDrawerProps {
   onOpenPlanModal: () => void;
   activeTier: ActiveTier;
   patientName?: string;
+  patientCode?: string;
   userRole?: string;
   isDoctor?: boolean;
 }
@@ -56,9 +59,11 @@ export function AppNavDrawer({
   onOpenPlanModal,
   activeTier,
   patientName,
+  patientCode,
   userRole,
   isDoctor,
 }: AppNavDrawerProps) {
+  const [copiedCode, setCopiedCode] = useState(false);
   const planName = activeTier !== "none" ? PRICING_PLANS[activeTier].name : "No Plan";
 
   const handleItemClick = (action: () => void) => {
@@ -95,18 +100,55 @@ export function AppNavDrawer({
           </div>
 
           {/* User / Care Identity Chip */}
-          <div className="mt-3.5 p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[var(--sky-100)] text-[var(--sky-deep)] flex items-center justify-center shrink-0">
-              <CircleUserRound className="w-4 h-4" />
+          <div className="mt-3.5 p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] space-y-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-[var(--sky-100)] text-[var(--sky-deep)] flex items-center justify-center shrink-0">
+                <CircleUserRound className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <b className="block text-xs font-bold text-[var(--ink)] truncate">
+                  {patientName || "Connected User"}
+                </b>
+                <span className="block text-[10px] text-[var(--ink-soft)] uppercase tracking-wider">
+                  {isDoctor ? "Doctor Portal" : userRole === "caregiver" ? "Caregiver Account" : "Patient Account"}
+                </span>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <b className="block text-xs font-bold text-[var(--ink)] truncate">
-                {patientName || "Connected User"}
-              </b>
-              <span className="block text-[10px] text-[var(--ink-soft)] uppercase tracking-wider">
-                {isDoctor ? "Doctor Portal" : userRole === "caregiver" ? "Caregiver Account" : "Patient Account"}
-              </span>
-            </div>
+            {patientCode && (
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-soft)]">
+                    {isDoctor ? "Doctor Code:" : "Patient Code:"}
+                  </span>
+                  <code className="text-xs font-mono font-bold tracking-wider text-[var(--ink)] select-all">
+                    {patientCode}
+                  </code>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(patientCode);
+                    setCopiedCode(true);
+                    setTimeout(() => setCopiedCode(false), 1800);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold border border-[var(--line)] bg-[var(--surface-soft)] hover:bg-[var(--sky-100)] text-[var(--ink)] transition-colors cursor-pointer shrink-0"
+                  aria-label="Copy code"
+                  title="Copy code"
+                >
+                  {copiedCode ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-600" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
           <SheetTitle className="sr-only">Neurovia Main Navigation Menu</SheetTitle>
           <SheetDescription className="sr-only">Access dashboard sections, memories, family tree, and settings</SheetDescription>
