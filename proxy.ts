@@ -26,6 +26,10 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https";
   const cspHeader = buildCspHeader({ nonce, isHttps });
+  const cspHeaderName =
+    process.env.CSP_REPORT_ONLY === "true"
+      ? "Content-Security-Policy-Report-Only"
+      : "Content-Security-Policy";
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
@@ -44,10 +48,10 @@ export async function proxy(request: NextRequest) {
   if (!url || !key) {
     if (!pathname.startsWith("/auth") && !pathname.startsWith("/api/")) {
       const redirect = NextResponse.redirect(new URL("/auth?error=configuration", request.url));
-      redirect.headers.set("Content-Security-Policy", cspHeader);
+      redirect.headers.set(cspHeaderName, cspHeader);
       return redirect;
     }
-    response.headers.set("Content-Security-Policy", cspHeader);
+    response.headers.set(cspHeaderName, cspHeader);
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   }
@@ -100,7 +104,7 @@ export async function proxy(request: NextRequest) {
             status: 429,
             headers: {
               ...rateLimitResult.headers,
-              "Content-Security-Policy": cspHeader,
+              [cspHeaderName]: cspHeader,
             },
           }
         );
@@ -113,7 +117,7 @@ export async function proxy(request: NextRequest) {
           headers: {
             "Content-Type": "text/plain",
             ...rateLimitResult.headers,
-            "Content-Security-Policy": cspHeader,
+            [cspHeaderName]: cspHeader,
           },
         }
       );
@@ -132,7 +136,7 @@ export async function proxy(request: NextRequest) {
     if (!isDevPreview) {
       const redirect = NextResponse.redirect(new URL("/auth", request.url));
       response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
-      redirect.headers.set("Content-Security-Policy", cspHeader);
+      redirect.headers.set(cspHeaderName, cspHeader);
       return redirect;
     }
   }
@@ -141,11 +145,11 @@ export async function proxy(request: NextRequest) {
   if (user && pathname === "/") {
     const redirect = NextResponse.redirect(new URL("/dashboard", request.url));
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
-    redirect.headers.set("Content-Security-Policy", cspHeader);
+    redirect.headers.set(cspHeaderName, cspHeader);
     return redirect;
   }
 
-  response.headers.set("Content-Security-Policy", cspHeader);
+  response.headers.set(cspHeaderName, cspHeader);
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }

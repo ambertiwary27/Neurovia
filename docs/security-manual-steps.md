@@ -49,6 +49,7 @@ Open **Vercel → Project (`neurovia`) → Settings → Environment Variables**:
 2. **Distributed rate limiting (Upstash Redis):** Add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Without these variables, Neurovia falls back to per-instance in-memory rate limiting and logs a startup warning.
 3. **Razorpay non-production rule:** Ensure **Preview** and **Development** environments use **Razorpay test keys** (`rzp_test_...` for `RAZORPAY_KEY_ID` / `NEXT_PUBLIC_RAZORPAY_KEY_ID` and the corresponding test `RAZORPAY_KEY_SECRET`) — never live keys outside **Production**.
 4. **Payment simulation guard:** Confirm `ALLOW_PAYMENT_SIMULATION` is **NOT** set to `true` in **Production**.
+5. **CSP emergency fallback switch (`CSP_REPORT_ONLY`):** Defaults to `false` (enforced `Content-Security-Policy`). If a page breaks in production due to a CSP rule, set `CSP_REPORT_ONLY=true` in Vercel Environment Variables and redeploy to temporarily switch `proxy.ts` to `Content-Security-Policy-Report-Only` while fixing the rule.
 
 ---
 
@@ -62,3 +63,14 @@ Open **Vercel → Project (`neurovia`) → Settings → Environment Variables**:
    - `payment.captured`
    - `payment.failed`
 5. Save the webhook and copy the **Webhook Secret** into Vercel (`RAZORPAY_WEBHOOK_SECRET`) from Step 4.
+
+---
+
+## 6. Deferred Dependabot Updates (Reference)
+
+- **`@types/node` (`22.19.19` → `26.6.6`):** Deferred because `package.json` sets `"engines": { "node": "22.x" }` to match Vercel's Node 22 runtime; bumping Node types to 26 could allow APIs unavailable on Node 22.
+- **`vinext` (`0.0.50` → `1.4.6`):** Deferred because it is a `0.x` → `1.x` major upgrade of a historical `vite.config.ts` devDependency excluded from the Next.js runtime.
+- **`eslint` (`9.39.4` → `10.15.0`):** Deferred due to peer conflict with `eslint-plugin-react@7.37.5` (`eslint@"^3..^9.7"`) under `eslint-config-next@16.4.6`; upgrade only once `eslint-config-next` ships full ESLint 10 plugin support.
+- **`supabase` (`2.117.0` → `3.2.0`):** Deferred `2.x` → `3.x` major CLI devDependency upgrade (note: `@supabase/supabase-js` remains on `2.116.0`).
+- **`playwright` (`1.63.0` → `1.65.1`):** Deferred — download blocked (browser binary download stalled locally); keep `1.63.0` until `npx playwright install chromium webkit` completes in CI or on a faster network.
+

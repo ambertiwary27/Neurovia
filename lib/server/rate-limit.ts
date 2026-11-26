@@ -10,6 +10,7 @@ export type RateLimitAction =
   | "assistant"
   | "doctor_connect"
   | "link"
+  | "notify"
   | "payment"
   | "webhook"
   | "export";
@@ -34,6 +35,7 @@ export function getThresholds() {
     assistant: Number(process.env.RL_ASSISTANT_PER_MIN) || 10,
     doctor_connect: Number(process.env.RL_DOCTOR_CONNECT_PER_HOUR) || 10,
     link: Number(process.env.RL_LINK_PER_HOUR) || 10,
+    notify: Number(process.env.RL_NOTIFY_PER_MIN) || 10,
     payment: Number(process.env.RL_PAYMENT_PER_MIN) || 5,
     webhook: Number(process.env.RL_WEBHOOK_PER_MIN) || 120,
     export: Number(process.env.RL_EXPORT_PER_HOUR) || 2,

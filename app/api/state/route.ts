@@ -56,7 +56,37 @@ type Profile = {
   patient_code: string;
   linked_patient_email: string | null;
   consent_accepted: number;
+  notification_preferences?: unknown;
 };
+
+function sanitizeNotificationPreferences(raw: unknown): Record<string, unknown> | null {
+  if (!raw) return null;
+  let parsed: Record<string, unknown> | null = null;
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  } else if (typeof raw === "object") {
+    parsed = raw as Record<string, unknown>;
+  }
+  if (!parsed) return null;
+  const { whatsappApiKey, telegramBotToken, ...safeRest } = parsed;
+  return {
+    ...safeRest,
+    whatsappKeySet: Boolean(whatsappApiKey || parsed.whatsappKeySet),
+    telegramTokenSet: Boolean(telegramBotToken || parsed.telegramTokenSet),
+  };
+}
+
+function sanitizeProfileForClient(profile: Profile): Profile {
+  if (!("notification_preferences" in profile)) return profile;
+  return {
+    ...profile,
+    notification_preferences: sanitizeNotificationPreferences(profile.notification_preferences),
+  };
+}
 type PatientDetails = {
   date_of_birth: string;
   gender: string;
@@ -389,7 +419,7 @@ async function handleGET(request: Request) {
     : aiDecisions;
 
   return Response.json({
-    profile: auth.profile,
+    profile: sanitizeProfileForClient(auth.profile),
     patient: pData.patient,
     patientDetails: patientDetails || EMPTY_PATIENT_DETAILS,
     reminders: pData.reminders,
@@ -983,10 +1013,45 @@ async function handlePOST(request: Request) {
     return Response.json({ ok: true });
   }
   if (action === "notification-preferences:save") {
+    const incoming = (body.preferences && typeof body.preferences === "object"
+      ? body.preferences
+      : {}) as Record<string, unknown>;
+    const existingRow = await env.DB.prepare(
+      "SELECT notification_preferences FROM profiles WHERE email=?"
+    )
+      .bind(auth.user.email)
+      .first<{ notification_preferences?: unknown }>();
+    let existingPrefs: Record<string, unknown> = {};
+    if (typeof existingRow?.notification_preferences === "string") {
+      try {
+        existingPrefs = JSON.parse(existingRow.notification_preferences) as Record<string, unknown>;
+      } catch {
+        existingPrefs = {};
+      }
+    } else if (existingRow?.notification_preferences && typeof existingRow.notification_preferences === "object") {
+      existingPrefs = existingRow.notification_preferences as Record<string, unknown>;
+    }
+    const nextPrefs = {
+      ...incoming,
+      whatsappApiKey:
+        typeof incoming.whatsappApiKey === "string" && incoming.whatsappApiKey.trim()
+          ? incoming.whatsappApiKey.trim()
+          : incoming.whatsappKeySet
+            ? String(existingPrefs.whatsappApiKey || "")
+            : "",
+      telegramBotToken:
+        typeof incoming.telegramBotToken === "string" && incoming.telegramBotToken.trim()
+          ? incoming.telegramBotToken.trim()
+          : incoming.telegramTokenSet
+            ? String(existingPrefs.telegramBotToken || "")
+            : "",
+    };
+    delete (nextPrefs as Record<string, unknown>).whatsappKeySet;
+    delete (nextPrefs as Record<string, unknown>).telegramTokenSet;
     await env.DB.prepare(
       "UPDATE profiles SET notification_preferences=? WHERE email=?"
     )
-      .bind(JSON.stringify(body.preferences || {}), auth.user.email)
+      .bind(JSON.stringify(nextPrefs), auth.user.email)
       .run();
     return Response.json({ ok: true });
   }

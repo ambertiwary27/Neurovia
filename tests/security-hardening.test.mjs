@@ -54,6 +54,7 @@ test("section 3: every user-data /api/* route enforces authentication and reject
     { method: "GET", path: "/api/cognitive-analysis" },
     { method: "GET", path: "/api/account/export" },
     { method: "POST", path: "/api/account/delete", body: {} },
+    { method: "POST", path: "/api/notify", body: { whatsappEnabled: true } },
     { method: "GET", path: "/api/subscription/status" },
     { method: "POST", path: "/api/subscription/create-order", body: { planId: "pro", interval: "monthly" } },
     {
@@ -76,6 +77,7 @@ test("section 3: every user-data /api/* route enforces authentication and reject
     "app/api/cognitive-analysis/route.ts",
     "app/api/account/export/route.ts",
     "app/api/account/delete/route.ts",
+    "app/api/notify/route.ts",
   ];
   for (const rel of runtimeProtected) {
     const content = fs.readFileSync(path.join(BASE_DIR, rel), "utf8");
