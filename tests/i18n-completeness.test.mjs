@@ -166,11 +166,27 @@ test("backend language validation, inline app tables, fonts, and CSS cover all 9
   }
 
   const neuroviaApp = fs.readFileSync(path.join(root, "app/neurovia-app.tsx"), "utf8");
-  assert.match(neuroviaApp, /localizedScrambleRoots[\s\S]*ta:/);
-  assert.match(neuroviaApp, /localizedScrambleRoots[\s\S]*mr:/);
-  assert.match(neuroviaApp, /photoMemoriesUi[\s\S]*ta:/);
-  assert.match(neuroviaApp, /photoMemoriesUi[\s\S]*mr:/);
-  assert.match(neuroviaApp, /photoMemoriesUi[\s\S]*kha:/);
-  assert.match(neuroviaApp, /photoMemoriesUi[\s\S]*mni:/);
-  assert.match(neuroviaApp, /photoMemoriesUi[\s\S]*nag:/);
+  for (const table of [
+    "copy",
+    "interfaceCopy",
+    "languageEssentials",
+    "careSafetyCopy",
+    "careStatusCopy",
+    "toolkitCopy",
+    "clinicalRiskCopy",
+    "localizedScrambleRoots",
+    "photoMemoriesUi",
+  ]) {
+    const start = neuroviaApp.indexOf(`const ${table}:`);
+    assert.notEqual(start, -1, `Expected ${table} table in app/neurovia-app.tsx`);
+    const slice = neuroviaApp.slice(start, start + 140000);
+    for (const lang of ["ta", "mr", "kha", "mni", "nag"]) {
+      assert.match(slice, new RegExp(`\\b${lang}:\\s*\\{`), `${table} in app/neurovia-app.tsx must define ${lang}`);
+    }
+  }
+  assert.doesNotMatch(
+    neuroviaApp,
+    /Object\.assign\(interfaceCopy\[language\]\s*,/,
+    "app/neurovia-app.tsx must initialize interfaceCopy[language] before Object.assign"
+  );
 });
