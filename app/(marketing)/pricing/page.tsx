@@ -104,7 +104,7 @@ const comparisonFeatures = [
   {
     name: "Care Circle Access",
     normal: "Up to 2 caregivers",
-    lite: "Up to 5 caregivers",
+    lite: "Up to 3 caregivers",
     pro: "Unlimited family + verified clinicians",
   },
   {
@@ -114,7 +114,7 @@ const comparisonFeatures = [
     pro: "Included",
   },
   {
-    name: "TreeSHAP Explainable Diagnostics",
+    name: "Explainable Trend Factors",
     normal: "—",
     lite: "—",
     pro: "Included",

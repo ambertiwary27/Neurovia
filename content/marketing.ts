@@ -96,7 +96,7 @@ export const marketingTranslations: Record<Language, MarketingContentType> = {
           priceMonthly: "₹2 / माह",
           priceYearly: "₹3 / वर्ष",
           features: [
-            "सभी 10+ अनुकूल संज्ञानात्मक गतिविधियाँ",
+            "सभी 12 अनुकूल संज्ञानात्मक गतिविधियाँ",
             "असीमित आत्मकथात्मक स्मृति वॉल्ट",
             "सीमा अलर्ट के साथ लाइव GPS सुरक्षा क्षेत्र",
             "अधिकतम 3 जुड़े देखभालकर्ता",
@@ -483,7 +483,7 @@ export const marketingTranslations: Record<Language, MarketingContentType> = {
           priceMonthly: "₹2 / மாதம்",
           priceYearly: "₹3 / ஆண்டு",
           features: [
-            "அனைத்து 10+ தழுவிய அறிவாற்றல் விளையாட்டுகள்",
+            "அனைத்து 12 தழுவிய அறிவாற்றல் விளையாட்டுகள்",
             "வரம்பற்ற குடும்ப நினைவுப் பெட்டகம்",
             "எல்லை எச்சரிக்கைகளுடன் நேரலை GPS பாதுகாப்பு மண்டலம்",
             "3 இணைக்கப்பட்ட பராமரிப்பாளர்கள் வரை",
@@ -612,7 +612,7 @@ export const marketingTranslations: Record<Language, MarketingContentType> = {
           priceMonthly: "₹2 / महिना",
           priceYearly: "₹3 / वर्ष",
           features: [
-            "सर्व 10+ अनुकूल संज्ञानात्मक खेळ",
+            "सर्व 12 अनुकूल संज्ञानात्मक खेळ",
             "अमर्यादित कौटुंबिक स्मृती संग्रह",
             "सीमा सूचनांसह थेट GPS सुरक्षा क्षेत्र",
             "3 जोडलेल्या काळजीवाहकांपर्यंत",
@@ -741,7 +741,7 @@ export const marketingTranslations: Record<Language, MarketingContentType> = {
           priceMonthly: "₹2 / bnai",
           priceYearly: "₹3 / snem",
           features: [
-            "Baroh 10+ ki jingïalehkai jingmut",
+            "Baroh 12 ki jingïalehkai jingmut",
             "Family memory vault khlem pud",
             "Live GPS safety zone bad boundary alert",
             "Haduh 3 nongsumar ha ka ïing",
@@ -999,7 +999,7 @@ export const marketingTranslations: Record<Language, MarketingContentType> = {
           priceMonthly: "₹2 / month",
           priceYearly: "₹3 / year",
           features: [
-            "Sob 10+ adaptive cognitive games",
+            "Sob 12 adaptive cognitive games",
             "Unlimited family memory vault",
             "Live GPS safety zone & alert",
             "3 linked caregiver tak",

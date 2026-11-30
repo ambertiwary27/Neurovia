@@ -74,8 +74,8 @@ export const LANGUAGES_META: Record<Language, Omit<LanguageMeta, "code">> = {
     locale: "en-IN",
   },
   mni: {
-    name: "Manipuri",
-    label: "Manipuri",
+    name: "Meitei (Manipuri)",
+    label: "Meitei (Manipuri)",
     native: "মৈতৈলোন্ (Meitei)",
     nativeName: "মৈতৈলোন্",
     script: "Bengali / Meetei Mayek",

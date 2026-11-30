@@ -89,7 +89,7 @@ export const marketingContent = {
       { code: "as", name: "Assamese", script: "অসমীয়া" },
       { code: "bn", name: "Bengali", script: "বাংলা" },
       { code: "kha", name: "Khasi" },
-      { code: "mni", name: "Meitei", script: "মৈতৈলোন্" },
+      { code: "mni", name: "Meitei (Manipuri)", script: "মৈতৈলোন্" },
       { code: "nag", name: "Nagamese" },
       { code: "ta", name: "Tamil", script: "தமிழ்" },
       { code: "mr", name: "Marathi", script: "मराठी" },
@@ -108,7 +108,7 @@ export const marketingContent = {
         priceMonthly: "₹2 / month",
         priceYearly: "₹3 / year",
         features: [
-          "All 10+ adaptive cognitive activities",
+          "All 12 adaptive cognitive activities",
           "Unlimited autobiographical memory vault",
           "Live GPS safety zones with boundary alerts",
           "Up to 3 linked family caregivers",

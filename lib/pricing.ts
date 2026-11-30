@@ -70,7 +70,7 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
     yearlyPrice: 3,      // ₹3 / year
     popular: true,
     features: [
-      { text: "All 10+ Adaptive Cognitive Games with AI Difficulty Progression", included: true, highlight: true },
+      { text: "All 12 Adaptive Cognitive Games with AI Difficulty Progression", included: true, highlight: true },
       { text: "Unlimited Autobiographical Memory Vault & Audio Stories", included: true, highlight: true },
       { text: "Live GPS Geofencing + Automated Fast2SMS Boundary Alerts", included: true, highlight: true },
       { text: "Instant WhatsApp Location Pin Sharing", included: true },
@@ -132,7 +132,7 @@ export const CORE_GAMES: readonly string[] = [
 
 export type FeatureKey =
   | "game_core"          // 3 core games: Color Recall, Word Scramble, Pattern Recall
-  | "game_advanced"      // 10+ advanced adaptive games
+  | "game_advanced"      // 12 adaptive games
   | "reminders_basic"    // Daily routine & baseline reminders
   | "memories_basic"     // up to 5 biographical memories
   | "memories_unlimited" // unlimited audio stories & memory vault
@@ -165,7 +165,7 @@ export function canAccessFeature(feature: FeatureKey, currentTier: ActiveTier): 
     sos_manual: { requiredTier: "normal", title: "1-Tap Emergency SOS Alert" },
     geofence_sms: { requiredTier: "lite", title: "Continuous GPS Geofencing & Automated SMS" },
     ai_voice_assistant: { requiredTier: "lite", title: "Voice-First AI Assistant Navigation" },
-    languages_regional: { requiredTier: "lite", title: "7 Regional Indian Languages" },
+    languages_regional: { requiredTier: "lite", title: "9 Supported Languages" },
     caregiver_multi: { requiredTier: "lite", title: "Multi-Caregiver Family Sync" },
     clinical_cdr: { requiredTier: "pro", title: "Cognitive Trend Insights & Longitudinal Analytics" },
     treeshap: { requiredTier: "pro", title: "Explainable Trend Factors & Insights" },
