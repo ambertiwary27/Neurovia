@@ -136,6 +136,8 @@ export const en: TranslationDictionary = {
     darkDesc: "Deep navy tones for restful night viewing and reduced glare.",
     systemTitle: "System Default",
     systemDesc: "Automatically syncs with your device operating system setting.",
+    lowDataTitle: "Low data mode",
+    lowDataDesc: "Loads smaller images, turns off animations, and delays optional voice downloads.",
     languageHeading: "Select Language",
     languageSubheading: "Neurovia supports 9 regional languages. Changes are applied immediately and saved to your profile.",
     billingHeading: "Subscription Status",
@@ -1001,6 +1003,8 @@ export const en: TranslationDictionary = {
           "allergiesLabel": "Known allergies",
           "noteLabel": "Short note"
     },
+    offlineBarPrefix: "Offline, showing saved data from",
+    willSyncOnline: "Will sync when online",
     cogAnalysis: {
       title: "Cognitive Progression Risk Analysis",
       insufficientFallback: "Not enough information yet. Continue playing cognitive games and recording daily activities to build a meaningful trend.",

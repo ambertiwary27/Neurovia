@@ -136,6 +136,8 @@ export const hi: TranslationDictionary = {
     darkDesc: "रात में आरामदायक देखने और कम चमक के लिए गहरे नीले रंग।",
     systemTitle: "सिस्टम डिफ़ॉल्ट",
     systemDesc: "आपके डिवाइस की ऑपरेटिंग सिस्टम सेटिंग के अनुसार स्वतः बदलता है।",
+    lowDataTitle: "लो डेटा मोड",
+    lowDataDesc: "छोटी छवियाँ लोड करता है, एनीमेशन बंद करता है और वैकल्पिक वॉइस डाउनलोड रोकता है।",
     languageHeading: "भाषा चुनें",
     languageSubheading: "Neurovia 9 क्षेत्रीय भाषाओं का समर्थन करता है। बदलाव तुरंत लागू होते हैं और आपकी प्रोफ़ाइल में सहेजे जाते हैं।",
     billingHeading: "सदस्यता स्थिति",
@@ -960,6 +962,8 @@ export const hi: TranslationDictionary = {
           "allergiesLabel": "ज्ञात एलर्जी",
           "noteLabel": "संक्षिप्त नोट"
     },
+    offlineBarPrefix: "ऑफ़लाइन, सहेजा गया डेटा दिखाया जा रहा है:",
+    willSyncOnline: "ऑनलाइन होने पर सिंक होगा",
     cogAnalysis: {
       title: "संज्ञानात्मक प्रगति जोखिम विश्लेषण",
       insufficientFallback: "अभी पर्याप्त जानकारी नहीं है। सार्थक रुझान बनाने के लिए स्मृति खेल खेलना और दैनिक लॉग दर्ज करना जारी रखें।",

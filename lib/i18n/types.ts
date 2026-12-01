@@ -134,6 +134,8 @@ export interface TranslationDictionary {
     darkDesc: string;
     systemTitle: string;
     systemDesc: string;
+    lowDataTitle: string;
+    lowDataDesc: string;
     languageHeading: string;
     languageSubheading: string;
     billingHeading: string;
@@ -761,6 +763,8 @@ export interface TranslationDictionary {
       allergiesLabel: string;
       noteLabel: string;
     };
+    offlineBarPrefix: string;
+    willSyncOnline: string;
     cogAnalysis: {
       title: string;
       insufficientFallback: string;

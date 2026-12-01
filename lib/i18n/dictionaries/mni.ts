@@ -136,6 +136,8 @@ export const mni: TranslationDictionary = {
     darkDesc: "অহিংদা মিৎ নুংঙাইনবা অমসুং মৈ লৈহন্দনবা অমুবা হিগোক মচু।",
     systemTitle: "সিস্তেম দিফোল্ত",
     systemDesc: "নহাক্কী দিভাইসকী সেতিং মতুং ইন্না মশানা হোংজগনি।",
+    lowDataTitle: "লো দাতা মোদ",
+    lowDataDesc: "অপিকপা ইমেজ লোদ তৌই, এনিমেসন লেপ্পি অমসুং ভোইস দাউনলোদ থিন্থহল্লি।",
     languageHeading: "লোন খল্লো",
     languageSubheading: "Neurovia-না লোন ৯ শৌগৎলি। হোংদোকপগা লোয়ননা চৎনগনি অমসুং প্রোফাইলদা সেভ তৌগনি।",
     billingHeading: "সবস্ক্রিপ্সন ফিভম",
@@ -757,6 +759,8 @@ export const mni: TranslationDictionary = {
           "allergiesLabel": "এলর্জি লৈবা",
           "noteLabel": "অতেনবা নোত"
     },
+    offlineBarPrefix: "ওফলাইন, সেভ তৌরবা দাতা উৎলি:",
+    willSyncOnline: "ওনলাইন ওইরবদা সিঙ্ক ওইগনি",
     cogAnalysis: {
       title: "কগনিতিভ প্রোগ্রেসন রিস্ক এনালাইসিস",
       insufficientFallback: "হৌজিক ফাওবা দেতা মতিক চাদ্রি। ত্রেন্দ উনবা মেমোরি গেম শানবা অমসুং নুমিৎসিগী লোগ হাপচিনবা মখা চত্থৌ।",

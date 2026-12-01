@@ -136,6 +136,8 @@ export const kha: TranslationDictionary = {
     darkDesc: "Ka rong jngum badum na ka bynta ka miet ban ym thait ki khmat.",
     systemTitle: "System Default",
     systemDesc: "Ka bud hi ïa ka setting jong ka phone ne computer jong phi.",
+    lowDataTitle: "Low data mode",
+    lowDataDesc: "Pyndonkam kham duna ka data, pynsangeh ki animation bad pynjlan ïa ka download voice.",
     languageHeading: "Jied Ka Ktien",
     languageSubheading: "Neurovia ka kyrshan 9 tylli ki ktien. Ki jingkylla ki treikam mar-mar bad la save ha ka profile jong phi.",
     billingHeading: "Jinglong Ka Subscription",
@@ -757,6 +759,8 @@ export const kha: TranslationDictionary = {
           "allergiesLabel": "Ki allergy ba tip",
           "noteLabel": "Jingthoh lyngkot"
     },
+    offlineBarPrefix: "Offline, pyni ïa ki data ba la buh naduh",
+    willSyncOnline: "Yn sync haba don online",
     cogAnalysis: {
       title: "Jingbatai Jingkiew Jinghïar Jingmut",
       insufficientFallback: "Ym pat biang ki data. Bteng ban ïalehkai ki game bad thoh daily activity ban ioh trend ba shai.",

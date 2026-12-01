@@ -136,6 +136,8 @@ export const as: TranslationDictionary = {
     darkDesc: "ৰাতি চকুৰ আৰামৰ বাবে গাঢ় নীলা ৰঙৰ থীম।",
     systemTitle: "ছিষ্টেম ডিফল্ট",
     systemDesc: "আপোনাৰ ডিভাইচৰ অপাৰেটিং ছিষ্টেম ছেটিং অনুসৰি স্বয়ংক্ৰিয়ভাৱে সলনি হয়।",
+    lowDataTitle: "কম ডাটা ম’ড",
+    lowDataDesc: "সৰু ছবি ল’ড কৰে, এনিমেশ্যন বন্ধ কৰে আৰু বৈকল্পিক ভইচ ডাউনল’ড পিছুৱাই ৰাখে।",
     languageHeading: "ভাষা বাছনি কৰক",
     languageSubheading: "Neurovia-ই ৯টা আঞ্চলিক ভাষা সমৰ্থন কৰে। সলনি কৰাৰ লগে লগে কাৰ্যকৰী হয় আৰু প্ৰ’ফাইলত সাঁচি থোৱা হয়।",
     billingHeading: "চাবস্ক্ৰিপচনৰ অৱস্থা",
@@ -757,6 +759,8 @@ export const as: TranslationDictionary = {
           "allergiesLabel": "জ্ঞাত এলাৰ্জি",
           "noteLabel": "চমু টোকা"
     },
+    offlineBarPrefix: "অফলাইন, সাঁচি থোৱা তথ্য দেখুওৱা হৈছে:",
+    willSyncOnline: "অনলাইন হ’লে ছিংক হ’ব",
     cogAnalysis: {
       title: "জ্ঞানীয় অগ্ৰগতি ঝুঁকি বিশ্লেষণ",
       insufficientFallback: "এতিয়ালৈকে পৰ্যাপ্ত তথ্য নাই। অৰ্থপূৰ্ণ ধাৰা গঢ়িবলৈ স্মৃতি খেল আৰু দৈনিক লগ অব্যাহত ৰাখক।",

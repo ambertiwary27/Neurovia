@@ -136,6 +136,8 @@ export const nag: TranslationDictionary = {
     darkDesc: "Rati chokhu aram rakhibole deep navy color.",
     systemTitle: "System Default",
     systemDesc: "Apuni laga phone nohoile computer setting hisab nijor pora change hoi.",
+    lowDataTitle: "Low data mode",
+    lowDataDesc: "Chutu image load kore, animation bondho kore aru optional voice download piche kore.",
     languageHeading: "Bhasha Choose Koribi",
     languageSubheading: "Neurovia 9 ta bhasha support kore. Change ekdom logot kaam kore aru profile te save hoi.",
     billingHeading: "Subscription Status",
@@ -757,6 +759,8 @@ export const nag: TranslationDictionary = {
           "allergiesLabel": "Jana allergy",
           "noteLabel": "Chutu note"
     },
+    offlineBarPrefix: "Offline, save kora data dikhai ase:",
+    willSyncOnline: "Online hole sync hobo",
     cogAnalysis: {
       title: "Cognitive Progress Risk Analysis",
       insufficientFallback: "Etiya pura data nai. Memory game aru daily log chalu rakhbi.",

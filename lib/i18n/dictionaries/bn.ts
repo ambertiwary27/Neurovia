@@ -136,6 +136,8 @@ export const bn: TranslationDictionary = {
     darkDesc: "রাতে আরামদায়ক দেখার ও চোখের চাপ কমানোর জন্য গাঢ় নীল রঙ।",
     systemTitle: "সিস্টেম ডিফল্ট",
     systemDesc: "আপনার ডিভাইসের অপারেটিং সিস্টেম সেটিংস অনুযায়ী স্বয়ংক্রিয়ভাবে পরিবর্তিত হয়।",
+    lowDataTitle: "লো ডেটা মোড",
+    lowDataDesc: "ছোট ছবি লোড করে, অ্যানিমেশন বন্ধ করে এবং ঐচ্ছিক ভয়েস ডাউনলোড বিলম্বিত করে।",
     languageHeading: "ভাষা নির্বাচন করুন",
     languageSubheading: "Neurovia ৯টি আঞ্চলিক ভাষা সমর্থন করে। পরিবর্তন সাথে সাথে কার্যকর হয় এবং প্রোফাইলে সেভ থাকে।",
     billingHeading: "সাবস্ক্রিপশন অবস্থা",
@@ -757,6 +759,8 @@ export const bn: TranslationDictionary = {
           "allergiesLabel": "পরিচিত অ্যালার্জি",
           "noteLabel": "সংক্ষিপ্ত নোট"
     },
+    offlineBarPrefix: "অফলাইন, সংরক্ষিত ডেটা দেখানো হচ্ছে:",
+    willSyncOnline: "অনলাইন হলে সিঙ্ক হবে",
     cogAnalysis: {
       title: "কগনিটিভ অগ্রগতি ঝুঁকি বিশ্লেষণ",
       insufficientFallback: "এখনো পর্যাপ্ত তথ্য নেই। অর্থবহ প্রবণতা তৈরির জন্য খেলা এবং দৈনিক লগ চালিয়ে যান।",

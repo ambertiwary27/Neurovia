@@ -1,7 +1,13 @@
 "use client";
 import "./dashboard-legacy.css";
 import dynamic from "next/dynamic";
-import { clearLocalUserData, saveDisplayPreferences } from "@/lib/storage";
+import { clearLocalUserData, getDisplayPreferences, saveDisplayPreferences } from "@/lib/storage";
+import {
+  flushOfflineReminderQueue,
+  loadOfflineEssentials,
+  queueOfflineReminderDone,
+  saveOfflineEssentials,
+} from "@/lib/offline-essentials";
 import { CareLinkApprovals } from "@/components/care-link-approvals";
 import { FeatureTile } from "@/components/dashboard/feature-tile";
 import { SosAlertBand } from "@/components/dashboard/sos-alert-band";
@@ -2351,6 +2357,53 @@ export default function NeuroviaApp({
     applyTheme(newTheme);
   };
 
+  const [lowData, setLowData] = useState<boolean>(() => Boolean(getDisplayPreferences()?.lowData));
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine
+  );
+  const [offlineSavedAt, setOfflineSavedAt] = useState<string | null>(null);
+  const [willSyncOnline, setWillSyncOnline] = useState(false);
+
+  const handleLowDataChange = (enabled: boolean) => {
+    setLowData(enabled);
+    const prev = getDisplayPreferences() || {};
+    saveDisplayPreferences({ ...prev, lowData: enabled });
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.lowData = enabled ? "true" : "false";
+    }
+  };
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.lowData = lowData ? "true" : "false";
+    }
+  }, [lowData]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onOnline = () => {
+      setIsOnline(true);
+      const uid = state?.profile?.patient_code || "";
+      if (uid) {
+        void flushOfflineReminderQueue(uid, async (item) => {
+          await post({ action: "reminder:confirm", id: item.id, status: "done", actedAt: item.actedAt });
+        }).then((flushed) => {
+          if (flushed > 0) {
+            setWillSyncOnline(false);
+            void load();
+          }
+        });
+      }
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [state?.profile?.patient_code]);
+
   const [dashboardView, setDashboardView] = useState<DashboardView>("overview");
   const [pendingReminderIds, setPendingReminderIds] = useState<Set<number>>(() => new Set());
   const [emergencySending, setEmergencySending] = useState(false);
@@ -2541,6 +2594,22 @@ export default function NeuroviaApp({
       }
       const data = await r.json();
       setState(data);
+      setOfflineSavedAt(null);
+      if (data.profile?.patient_code) {
+        saveOfflineEssentials({
+          userId: data.profile.patient_code,
+          savedAt: new Date().toISOString(),
+          remindersToday: Array.isArray(data.reminders) ? data.reminders : [],
+          emergencyCard: data.emergencyCard || null,
+          caregiverToday:
+            data.profile.role === "caregiver"
+              ? {
+                  reminders: Array.isArray(data.reminders) ? data.reminders : [],
+                  reminderEvents: Array.isArray(data.reminderEvents) ? data.reminderEvents : [],
+                }
+              : null,
+        });
+      }
       const clientLang = getClientLanguage();
       const dbLang = data.profile?.preferred_language
         ? normalizeLanguage(data.profile.preferred_language)
@@ -2554,7 +2623,23 @@ export default function NeuroviaApp({
       setRole(!data.profile.consent_accepted && doctorPortal ? "doctor" : data.profile.role);
       setSetup(!data.profile.consent_accepted);
     } catch (e) {
-      setError(e instanceof Error ? translateApiError(getClientLanguage(), e.message) : dictionaries[getClientLanguage()].errors.somethingWentWrong);
+      const uid = state?.profile?.patient_code || "";
+      const cached = typeof navigator !== "undefined" && !navigator.onLine && uid ? loadOfflineEssentials(uid) : null;
+      if (cached) {
+        setOfflineSavedAt(cached.savedAt);
+        setState((prev) =>
+          prev
+            ? {
+                ...prev,
+                reminders: cached.remindersToday as any,
+                ...(cached.caregiverToday ? { reminderEvents: cached.caregiverToday.reminderEvents } : {}),
+                emergencyCard: cached.emergencyCard,
+              }
+            : prev
+        );
+      } else {
+        setError(e instanceof Error ? translateApiError(getClientLanguage(), e.message) : dictionaries[getClientLanguage()].errors.somethingWentWrong);
+      }
     } finally {
       loadingRef.current = false;
       setLoading(false);
@@ -2935,6 +3020,8 @@ export default function NeuroviaApp({
         onOpenChange={setSettingsOpen}
         currentTheme={currentTheme}
         onThemeChange={handleThemeChange}
+        lowData={lowData}
+        onLowDataChange={handleLowDataChange}
         currentLanguage={language}
         languages={languages}
         onLanguageChange={async (newLang) => {
@@ -2993,6 +3080,12 @@ export default function NeuroviaApp({
         userRole={state.profile?.role || "patient"}
       />
       <main className={`main-wrap ${dashboardView === "overview" && !isDoctor ? `overview-composition ${isCaregiver ? "caregiver-overview" : "patient-overview"}` : ""}`}>
+        {!isOnline && offlineSavedAt && (
+          <div role="status" className="mb-4 p-3 rounded-2xl border border-amber-300 bg-amber-50 text-xs font-semibold text-amber-950">
+            {dict.dashboard.offlineBarPrefix} {new Date(offlineSavedAt).toLocaleString()}
+            {willSyncOnline ? ` · ${dict.dashboard.willSyncOnline}` : ""}
+          </div>
+        )}
         {role === "patient" && <CareLinkApprovals links={state.careLinks || []} save={post} reload={() => load()} />}
         {dashboardView !== "overview" && (
           <button className="back-home" onClick={() => setDashboardView("overview")}>
@@ -3924,8 +4017,20 @@ function Patient({
           <DueReminderCard
             reminder={dueReminder}
             onConfirm={async (id, status) => {
-              await save({ action: "reminder:confirm", id, status, actedAt: new Date().toISOString() });
-              await reload();
+              const actedAt = new Date().toISOString();
+              const uid = state.profile?.patient_code || "";
+              if (status === "done" && typeof navigator !== "undefined" && !navigator.onLine) {
+                if (uid) queueOfflineReminderDone(uid, id, actedAt);
+                return;
+              }
+              try {
+                await save({ action: "reminder:confirm", id, status, actedAt });
+                await reload();
+              } catch {
+                if (status === "done" && uid) {
+                  queueOfflineReminderDone(uid, id, actedAt);
+                }
+              }
             }}
           />
         );
