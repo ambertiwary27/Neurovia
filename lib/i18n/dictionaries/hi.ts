@@ -914,6 +914,22 @@ export const hi: TranslationDictionary = {
         "दवा के समय और दोपहर के भोजन का प्रबंधन",
       ],
     },
+    reminderFlow: {
+          "dueNowLabel": "अभी का रिमाइंडर",
+          "doneBtn": "हो गया",
+          "snoozeBtn": "10 मिनट में याद दिलाएँ",
+          "savingBtn": "सहेजा जा रहा है…",
+          "todayTitle": "आज",
+          "noTodayReminders": "आज के लिए कोई रिमाइंडर नहीं है।",
+          "statusDone": "पूरा",
+          "statusSnoozed": "टाला गया",
+          "statusMissed": "छूटा",
+          "statusPending": "आगामी",
+          "actedAtLabel": "समय",
+          "sevenDayDone": "7 दिन पूरे",
+          "sevenDaySnoozed": "7 दिन टाले",
+          "sevenDayMissed": "7 दिन छूटे"
+    },
     cogAnalysis: {
       title: "संज्ञानात्मक प्रगति जोखिम विश्लेषण",
       insufficientFallback: "अभी पर्याप्त जानकारी नहीं है। सार्थक रुझान बनाने के लिए स्मृति खेल खेलना और दैनिक लॉग दर्ज करना जारी रखें।",

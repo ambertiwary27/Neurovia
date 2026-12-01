@@ -4,6 +4,7 @@ import { env } from "@/lib/server/runtime";
 const PATIENT_SCOPED_TABLES = [
   "memory_items",
   "reminders",
+  "reminder_events",
   "reminder_history",
   "family_members",
   "game_progress",

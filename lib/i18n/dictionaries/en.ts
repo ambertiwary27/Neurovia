@@ -955,6 +955,22 @@ export const en: TranslationDictionary = {
         "Managing medication timing and lunch routine",
       ],
     },
+    reminderFlow: {
+          "dueNowLabel": "Reminder due now",
+          "doneBtn": "Done",
+          "snoozeBtn": "Remind me in 10 minutes",
+          "savingBtn": "Saving…",
+          "todayTitle": "Today",
+          "noTodayReminders": "No reminders scheduled for today.",
+          "statusDone": "Done",
+          "statusSnoozed": "Snoozed",
+          "statusMissed": "Missed",
+          "statusPending": "Upcoming",
+          "actedAtLabel": "acted",
+          "sevenDayDone": "7d done",
+          "sevenDaySnoozed": "7d snoozed",
+          "sevenDayMissed": "7d missed"
+    },
     cogAnalysis: {
       title: "Cognitive Progression Risk Analysis",
       insufficientFallback: "Not enough information yet. Continue playing cognitive games and recording daily activities to build a meaningful trend.",

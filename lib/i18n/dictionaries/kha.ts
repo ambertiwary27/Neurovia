@@ -711,6 +711,22 @@ export const kha: TranslationDictionary = {
       needs: ["Shiphang ban shong jahthngan jai jai", "2-minit jingring mynsiem", "Jingkyrshan mynsiem", "Jingai jingmut sumar", "Uwei ban ïakren lang"],
       quickSuggestions: ["La pynbeit jai jai ïa ka jingkhih miet", "Pynbeit por dawai bad por ja sngi"],
     },
+    reminderFlow: {
+          "dueNowLabel": "Ka jingpynkynmaw mynta",
+          "doneBtn": "La dep",
+          "snoozeBtn": "Pynkynmaw biang hadien 10 minit",
+          "savingBtn": "Dang save…",
+          "todayTitle": "Mynta ka sngi",
+          "noTodayReminders": "Ym don jingpynkynmaw na ka bynta mynta ka sngi.",
+          "statusDone": "La dep",
+          "statusSnoozed": "La pynslem",
+          "statusMissed": "La duh",
+          "statusPending": "Ban wan",
+          "actedAtLabel": "por",
+          "sevenDayDone": "7 sngi dep",
+          "sevenDaySnoozed": "7 sngi pynslem",
+          "sevenDayMissed": "7 sngi duh"
+    },
     cogAnalysis: {
       title: "Jingbatai Jingkiew Jinghïar Jingmut",
       insufficientFallback: "Ym pat biang ki data. Bteng ban ïalehkai ki game bad thoh daily activity ban ioh trend ba shai.",

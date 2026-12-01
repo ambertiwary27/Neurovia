@@ -711,6 +711,22 @@ export const bn: TranslationDictionary = {
       needs: ["নিরিবিলি বিশ্রামের একটু সময়", "২-মিনিটের শান্ত শ্বাস ব্যায়াম", "আন্তরিক মানসিক সমর্থন", "ব্যবহারিক যত্ন পরামর্শ", "কথা বলার মতো কেউ"],
       quickSuggestions: ["রাতের অস্থিরতা শান্তভাবে সামলানো হয়েছে", "ওষুধের সময় ও দুপুরের খাবার সামলানো"],
     },
+    reminderFlow: {
+          "dueNowLabel": "এখনকার রিমাইন্ডার",
+          "doneBtn": "হয়ে গেছে",
+          "snoozeBtn": "১০ মিনিট পর মনে করান",
+          "savingBtn": "সেভ হচ্ছে…",
+          "todayTitle": "আজ",
+          "noTodayReminders": "আজকের জন্য কোনো রিমাইন্ডার নেই।",
+          "statusDone": "সম্পন্ন",
+          "statusSnoozed": "স্থগিত",
+          "statusMissed": "বাদ পড়েছে",
+          "statusPending": "আসন্ন",
+          "actedAtLabel": "সময়",
+          "sevenDayDone": "৭ দিনে সম্পন্ন",
+          "sevenDaySnoozed": "৭ দিনে স্থগিত",
+          "sevenDayMissed": "৭ দিনে বাদ"
+    },
     cogAnalysis: {
       title: "কগনিটিভ অগ্রগতি ঝুঁকি বিশ্লেষণ",
       insufficientFallback: "এখনো পর্যাপ্ত তথ্য নেই। অর্থবহ প্রবণতা তৈরির জন্য খেলা এবং দৈনিক লগ চালিয়ে যান।",

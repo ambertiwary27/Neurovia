@@ -820,6 +820,22 @@ export const mr: TranslationDictionary = {
       needs: ["शांत राहण्यासाठी थोडा वेळ", "2-मिनिटांचा श्वास सराव", "भावनिक आधार", "काळजीबद्दल व्यावहारिक सल्ला", "बोलण्यासाठी कोणीतरी"],
       quickSuggestions: ["रात्रीच्या अस्वस्थतेवर शांतपणे उपाय केला", "औषधांच्या वेळा आणि जेवण सांभाळले"],
     },
+    reminderFlow: {
+          "dueNowLabel": "आत्ताचे स्मरणपत्र",
+          "doneBtn": "पूर्ण झाले",
+          "snoozeBtn": "10 मिनिटांनी पुन्हा आठवा",
+          "savingBtn": "जतन होत आहे…",
+          "todayTitle": "आज",
+          "noTodayReminders": "आजसाठी कोणतेही स्मरणपत्र नाही.",
+          "statusDone": "पूर्ण",
+          "statusSnoozed": "पुढे ढकलले",
+          "statusMissed": "चुकले",
+          "statusPending": "आगामी",
+          "actedAtLabel": "वेळ",
+          "sevenDayDone": "7 दिवसांत पूर्ण",
+          "sevenDaySnoozed": "7 दिवसांत पुढे ढकलले",
+          "sevenDayMissed": "7 दिवसांत चुकले"
+    },
     cogAnalysis: {
       title: "संज्ञानात्मक प्रगती जोखीम विश्लेषण",
       insufficientFallback: "अद्याप पुरेशी माहिती नाही. सार्थक कल पाहण्यासाठी स्मृती खेळ व दैनंदिन नोंदी सुरू ठेवा.",

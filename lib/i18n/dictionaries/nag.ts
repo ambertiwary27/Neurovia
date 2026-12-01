@@ -711,6 +711,22 @@ export const nag: TranslationDictionary = {
       needs: ["Ekla olop shanti time", "2-minute breathing exercise", "Mon laga sahara", "Care advice", "Kotha patibole manu"],
       quickSuggestions: ["Rati ghum problem aram para sambhalise", "Dawai aru khana time te dise"],
     },
+    reminderFlow: {
+          "dueNowLabel": "Etiya laga reminder",
+          "doneBtn": "Hoise",
+          "snoozeBtn": "10 minute piche yaad korabi",
+          "savingBtn": "Save kori ase…",
+          "todayTitle": "Aji",
+          "noTodayReminders": "Aji nimite eku reminder nai.",
+          "statusDone": "Hoise",
+          "statusSnoozed": "Piche dise",
+          "statusMissed": "Miss hoise",
+          "statusPending": "Ahibole",
+          "actedAtLabel": "time",
+          "sevenDayDone": "7 din hoise",
+          "sevenDaySnoozed": "7 din piche",
+          "sevenDayMissed": "7 din miss"
+    },
     cogAnalysis: {
       title: "Cognitive Progress Risk Analysis",
       insufficientFallback: "Etiya pura data nai. Memory game aru daily log chalu rakhbi.",

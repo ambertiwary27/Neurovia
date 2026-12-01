@@ -711,6 +711,22 @@ export const mni: TranslationDictionary = {
       needs: ["চিং-লেম্বা মফমদা খরা পোত্থাবা", "মিনিত ২গী শান্ত শ্বর হোনবা", "পুক্নিং শৌগৎপা", "থবক্কী কেয়র পাউতাক", "ৱারী শাননবা মীওই"],
       quickSuggestions: ["অহিংদা অৱাবা শান্ত ওইনা শেমদোক্লে", "হিদাক মতম অমসুং নুংথিলগী চাক চলাইনরে"],
     },
+    reminderFlow: {
+          "dueNowLabel": "হৌজিক্কী রিমাইন্দর",
+          "doneBtn": "লোইরে",
+          "snoozeBtn": "মিনিত ১০ লৈরগা অমুক নীংশিংহল্লু",
+          "savingBtn": "সেভ তৌরি…",
+          "todayTitle": "ঙসি",
+          "noTodayReminders": "ঙসিগী ওইনা রিমাইন্দর অমা হেক্তা লৈতে।",
+          "statusDone": "লোইরে",
+          "statusSnoozed": "থিন্থরে",
+          "statusMissed": "চিৎহৌরে",
+          "statusPending": "লাক্কদবা",
+          "actedAtLabel": "মতম",
+          "sevenDayDone": "নুমিৎ ৭ লোইরে",
+          "sevenDaySnoozed": "নুমিৎ ৭ থিন্থরে",
+          "sevenDayMissed": "নুমিৎ ৭ চিৎহৌরে"
+    },
     cogAnalysis: {
       title: "কগনিতিভ প্রোগ্রেসন রিস্ক এনালাইসিস",
       insufficientFallback: "হৌজিক ফাওবা দেতা মতিক চাদ্রি। ত্রেন্দ উনবা মেমোরি গেম শানবা অমসুং নুমিৎসিগী লোগ হাপচিনবা মখা চত্থৌ।",

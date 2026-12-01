@@ -25,6 +25,9 @@ import { CognitiveHeatmapCalendar } from "@/components/dashboard/CognitiveHeatma
 import { DomainRadarChart } from "@/components/dashboard/DomainRadarChart";
 import { CaregiverBurnoutAssessment } from "@/components/dashboard/CaregiverBurnoutAssessment";
 import { CaregiverWellbeingSection } from "@/components/dashboard/CaregiverWellbeingSection";
+import { DueReminderCard } from "@/components/dashboard/DueReminderCard";
+import { CaregiverReminderToday } from "@/components/dashboard/CaregiverReminderToday";
+import { isReminderDue } from "@/lib/reminders/events";
 import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
 import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
 import { NotificationPreferences } from "@/components/dashboard/NotificationPreferences";
@@ -3912,6 +3915,19 @@ function Patient({
     <>
       {view === "overview" && (
       <>
+      {(() => {
+        const dueReminder = (state.reminders || []).find((r: any) => isReminderDue(r));
+        if (!dueReminder) return null;
+        return (
+          <DueReminderCard
+            reminder={dueReminder}
+            onConfirm={async (id, status) => {
+              await save({ action: "reminder:confirm", id, status, actedAt: new Date().toISOString() });
+              await reload();
+            }}
+          />
+        );
+      })()}
       <section className="cognitive-banner">
         <div className="score-orb">
           <Brain />
@@ -4384,6 +4400,13 @@ function Caregiver({
             isLocked={!cgBurnoutAccess.allowed}
             requiredPlan="pro"
             onClick={() => !cgBurnoutAccess.allowed ? triggerGate(dict.dashboard.burnout.title, "pro") : setView("burnout")}
+          />
+        </div>
+        <div className="mt-8">
+          <CaregiverReminderToday
+            reminders={state.reminders || []}
+            events={(state as any).reminderEvents || []}
+            timeZone={(state.profile as any)?.notification_preferences?.timezone}
           />
         </div>
         <div className="mt-8">

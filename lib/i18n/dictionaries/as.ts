@@ -711,6 +711,22 @@ export const as: TranslationDictionary = {
       needs: ["নিজানত অলপ জিৰণিৰ সময়", "২-মিনিটৰ শান্ত উশাহ ব্যায়াম", "সহমৰ্মী মানসিক সমৰ্থন", "যত্ন লোৱাৰ ব্যৱহাৰিক পৰামৰ্শ", "কথা পাতিবলৈ আপোন কোনোবা"],
       quickSuggestions: ["ৰাতিৰ অস্থিৰতা শান্তভাৱে চম্ভালিলোঁ", "ঔষধৰ সময় আৰু দুপৰীয়াৰ আহাৰ চম্ভালিলোঁ"],
     },
+    reminderFlow: {
+          "dueNowLabel": "এতিয়াৰ সোঁৱৰাই দিয়া",
+          "doneBtn": "সম্পূৰ্ণ হ’ল",
+          "snoozeBtn": "১০ মিনিটত পুনৰ মনত পেলাওক",
+          "savingBtn": "সাঁচি থকা হৈছে…",
+          "todayTitle": "আজি",
+          "noTodayReminders": "আজিৰ বাবে কোনো সোঁৱৰাই দিয়া নাই।",
+          "statusDone": "সম্পূৰ্ণ",
+          "statusSnoozed": "পিছুওৱা হ’ল",
+          "statusMissed": "বাদ পৰিল",
+          "statusPending": "আগন্তুক",
+          "actedAtLabel": "সময়",
+          "sevenDayDone": "৭ দিন সম্পূৰ্ণ",
+          "sevenDaySnoozed": "৭ দিন পিছুওৱা",
+          "sevenDayMissed": "৭ দিন বাদ"
+    },
     cogAnalysis: {
       title: "জ্ঞানীয় অগ্ৰগতি ঝুঁকি বিশ্লেষণ",
       insufficientFallback: "এতিয়ালৈকে পৰ্যাপ্ত তথ্য নাই। অৰ্থপূৰ্ণ ধাৰা গঢ়িবলৈ স্মৃতি খেল আৰু দৈনিক লগ অব্যাহত ৰাখক।",

@@ -715,6 +715,22 @@ export interface TranslationDictionary {
       needs: string[];
       quickSuggestions: string[];
     };
+    reminderFlow: {
+      dueNowLabel: string;
+      doneBtn: string;
+      snoozeBtn: string;
+      savingBtn: string;
+      todayTitle: string;
+      noTodayReminders: string;
+      statusDone: string;
+      statusSnoozed: string;
+      statusMissed: string;
+      statusPending: string;
+      actedAtLabel: string;
+      sevenDayDone: string;
+      sevenDaySnoozed: string;
+      sevenDayMissed: string;
+    };
     cogAnalysis: {
       title: string;
       insufficientFallback: string;
