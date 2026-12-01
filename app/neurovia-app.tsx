@@ -2953,6 +2953,50 @@ export default function NeuroviaApp({
           await supabase.auth.signOut();
           window.location.replace("/");
         }}
+        onClearDatabaseData={async () => {
+          const res = await fetch("/api/account/clear-data", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+            },
+            body: JSON.stringify({ confirmation: "CLEAR_MY_DATA" }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "Could not clear database data.");
+          clearLocalUserData();
+          await load(accessToken);
+        }}
+        onDeactivateAccount={async () => {
+          const res = await fetch("/api/account/deactivate", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+            },
+            body: JSON.stringify({ confirmation: "DEACTIVATE_MY_ACCOUNT" }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "Could not deactivate account.");
+          clearLocalUserData();
+          await supabase.auth.signOut();
+          window.location.replace("/");
+        }}
+        onDeleteAccount={async () => {
+          const res = await fetch("/api/account/delete", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+            },
+            body: JSON.stringify({ confirmation: "DELETE_MY_ACCOUNT" }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "Could not delete account.");
+          clearLocalUserData();
+          await supabase.auth.signOut();
+          window.location.replace("/");
+        }}
         userEmail={state.profile?.patient_code ? `${dict.appExtras.linkDialog.codeLabel}: ${state.profile.patient_code}` : dict.common.privacyBadge}
         userName={state.profile?.display_name || state.patient?.display_name || dict.common.appName}
         userRole={state.profile?.role || "patient"}

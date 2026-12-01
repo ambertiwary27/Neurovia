@@ -23,6 +23,9 @@ import {
   AlertTriangle,
   ChevronRight,
   ExternalLink,
+  Trash2,
+  PauseCircle,
+  Eraser,
 } from "lucide-react";
 import {
   type ActiveTier,
@@ -49,8 +52,11 @@ export interface SettingsDialogProps {
   activeInterval: BillingInterval | null;
   subscriptionExpiresAt?: string | null;
   onOpenPricingModal: () => void;
-  // Logout
+  // Logout & Account Management
   onLogout: () => Promise<void> | void;
+  onClearDatabaseData?: () => Promise<void>;
+  onDeactivateAccount?: () => Promise<void>;
+  onDeleteAccount?: () => Promise<void>;
   // User info
   userEmail?: string;
   userName?: string;
@@ -70,6 +76,9 @@ export function SettingsDialog({
   subscriptionExpiresAt,
   onOpenPricingModal,
   onLogout,
+  onClearDatabaseData,
+  onDeactivateAccount,
+  onDeleteAccount,
   userEmail,
   userName,
   userRole,
@@ -81,6 +90,11 @@ export function SettingsDialog({
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [languageChanging, setLanguageChanging] = useState(false);
+  const [accountAction, setAccountAction] = useState<null | "clear" | "deactivate" | "delete">(null);
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const [accountSuccess, setAccountSuccess] = useState<string | null>(null);
+  const [deletePhrase, setDeletePhrase] = useState("");
 
   const planDetails = activeTier !== "none" ? PRICING_PLANS[activeTier] : null;
   const localizedPlanMap = {
@@ -110,6 +124,27 @@ export function SettingsDialog({
     } finally {
       setLoggingOut(false);
       setShowLogoutConfirm(false);
+    }
+  };
+
+  const runAccountAction = async (kind: "clear" | "deactivate" | "delete") => {
+    setAccountBusy(true);
+    setAccountError(null);
+    setAccountSuccess(null);
+    try {
+      if (kind === "clear" && onClearDatabaseData) {
+        await onClearDatabaseData();
+        setAccountSuccess(s.clearDataSuccess);
+        setAccountAction(null);
+      } else if (kind === "deactivate" && onDeactivateAccount) {
+        await onDeactivateAccount();
+      } else if (kind === "delete" && onDeleteAccount) {
+        await onDeleteAccount();
+      }
+    } catch (err) {
+      setAccountError(err instanceof Error ? err.message : "Action failed. Please try again.");
+    } finally {
+      setAccountBusy(false);
     }
   };
 
@@ -473,6 +508,173 @@ export function SettingsDialog({
                       {loggingOut ? s.signingOut : s.confirmSignOutBtn}
                     </button>
                   </div>
+                </div>
+              )}
+
+              {/* Data & Account Management (Clear Data, Deactivate, Delete) */}
+              {(onClearDatabaseData || onDeactivateAccount || onDeleteAccount) && (
+                <div className="pt-4 mt-2 border-t border-[var(--line)] space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <span>{s.dangerZoneTitle}</span>
+                  </div>
+
+                  {accountError && (
+                    <div className="p-3 rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-800 dark:text-rose-300">
+                      {accountError}
+                    </div>
+                  )}
+                  {accountSuccess && (
+                    <div className="p-3 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 text-xs text-emerald-800 dark:text-emerald-300">
+                      {accountSuccess}
+                    </div>
+                  )}
+
+                  {accountAction === null && (
+                    <div className="space-y-2">
+                      {onClearDatabaseData && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountError(null);
+                            setAccountSuccess(null);
+                            setAccountAction("clear");
+                          }}
+                          className="w-full flex items-center justify-between p-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-soft)] text-left text-xs font-semibold text-[var(--ink)] transition cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Eraser className="w-4 h-4 text-amber-600 shrink-0" />
+                            <span>{s.clearDataBtn}</span>
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-[var(--ink-soft)]" />
+                        </button>
+                      )}
+
+                      {onDeactivateAccount && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountError(null);
+                            setAccountSuccess(null);
+                            setAccountAction("deactivate");
+                          }}
+                          className="w-full flex items-center justify-between p-3 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/20 hover:bg-amber-100/70 text-left text-xs font-semibold text-amber-900 dark:text-amber-300 transition cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <PauseCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                            <span>{s.deactivateAccountBtn}</span>
+                          </span>
+                          <ChevronRight className="w-4 h-4 opacity-70" />
+                        </button>
+                      )}
+
+                      {onDeleteAccount && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountError(null);
+                            setAccountSuccess(null);
+                            setDeletePhrase("");
+                            setAccountAction("delete");
+                          }}
+                          className="w-full flex items-center justify-between p-3 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/20 hover:bg-rose-100 dark:hover:bg-rose-950/40 text-left text-xs font-bold text-rose-700 dark:text-rose-400 transition cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Trash2 className="w-4 h-4 shrink-0" />
+                            <span>{s.deleteAccountBtn}</span>
+                          </span>
+                          <ChevronRight className="w-4 h-4 opacity-70" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {accountAction === "clear" && (
+                    <div className="p-4 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20 space-y-3">
+                      <b className="text-sm font-bold text-[var(--ink)] block">{s.confirmClearTitle}</b>
+                      <p className="text-xs text-[var(--ink-soft)]">{s.confirmClearDesc}</p>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={accountBusy}
+                          onClick={() => setAccountAction(null)}
+                          className="px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] text-xs font-bold cursor-pointer"
+                        >
+                          {dict.common.cancel}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={accountBusy}
+                          onClick={() => runAccountAction("clear")}
+                          className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer"
+                        >
+                          {accountBusy ? s.clearingData : s.clearDataBtn}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {accountAction === "deactivate" && (
+                    <div className="p-4 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20 space-y-3">
+                      <b className="text-sm font-bold text-[var(--ink)] block">{s.confirmDeactivateTitle}</b>
+                      <p className="text-xs text-[var(--ink-soft)]">{s.confirmDeactivateDesc}</p>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={accountBusy}
+                          onClick={() => setAccountAction(null)}
+                          className="px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] text-xs font-bold cursor-pointer"
+                        >
+                          {dict.common.cancel}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={accountBusy}
+                          onClick={() => runAccountAction("deactivate")}
+                          className="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold cursor-pointer"
+                        >
+                          {accountBusy ? s.deactivating : s.deactivateAccountBtn}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {accountAction === "delete" && (
+                    <div className="p-4 rounded-2xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/20 space-y-3">
+                      <b className="text-sm font-bold text-rose-900 dark:text-rose-200 block">{s.confirmDeleteTitle}</b>
+                      <p className="text-xs text-rose-800 dark:text-rose-300">{s.confirmDeleteDesc}</p>
+                      <label className="block space-y-1.5">
+                        <span className="text-[11px] font-semibold text-rose-800 dark:text-rose-300 block">
+                          {s.confirmDeleteInputHint}
+                        </span>
+                        <input
+                          type="text"
+                          value={deletePhrase}
+                          onChange={(e) => setDeletePhrase(e.target.value)}
+                          placeholder="DELETE"
+                          className="w-full px-3 py-2 rounded-xl border border-rose-300 dark:border-rose-700 bg-white dark:bg-slate-900 text-xs font-mono text-[var(--ink)]"
+                        />
+                      </label>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={accountBusy}
+                          onClick={() => setAccountAction(null)}
+                          className="px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] text-xs font-bold cursor-pointer"
+                        >
+                          {dict.common.cancel}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={accountBusy || deletePhrase.trim().toUpperCase() !== "DELETE"}
+                          onClick={() => runAccountAction("delete")}
+                          className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                        >
+                          {accountBusy ? s.deletingAccount : s.confirmDeleteBtn}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
