@@ -27,6 +27,7 @@ interface TurnstileProps {
   onVerify: (token: string) => void;
   onExpire?: () => void;
   onError?: (err?: unknown) => void;
+  onUnavailable?: (unavailable: boolean) => void;
   theme?: "light" | "dark" | "auto";
   size?: "normal" | "compact" | "flexible";
   className?: string;
@@ -36,6 +37,7 @@ export function Turnstile({
   onVerify,
   onExpire,
   onError,
+  onUnavailable,
   theme = "auto",
   size = "normal",
   className = "",
@@ -47,8 +49,12 @@ export function Turnstile({
     (process.env.NODE_ENV !== "production" ? "1x00000000000000000000AA" : "");
 
   useEffect(() => {
-    // If no site key is configured and not in dev fallback, do not mount
-    if (!siteKey || !containerRef.current) return;
+    if (!siteKey) {
+      onUnavailable?.(true);
+      return;
+    }
+    onUnavailable?.(false);
+    if (!containerRef.current) return;
 
     let isMounted = true;
 
@@ -118,10 +124,17 @@ export function Turnstile({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, theme, size, onVerify, onExpire, onError]);
+  }, [siteKey, theme, size, onVerify, onExpire, onError, onUnavailable]);
 
   if (!siteKey) {
-    return null;
+    return (
+      <div
+        role="alert"
+        className={`rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 my-3 ${className}`}
+      >
+        Sign-in is temporarily unavailable. Please try again later.
+      </div>
+    );
   }
 
   return (

@@ -29,7 +29,7 @@ export function ContactView() {
         {c.cards.map((card) => (
           <div
             key={card.emailLabel}
-            className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 flex flex-col justify-between"
+            className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 shadow-xs space-y-3 flex flex-col justify-between"
           >
             <div className="space-y-2">
               <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky flex items-center justify-center border border-sky-100">
@@ -64,7 +64,7 @@ export function ContactView() {
         </div>
       </div>
 
-      <div className="pt-8 border-t border-slate-200">
+      <div className="pt-8 border-t border-[var(--card-border)]">
         <Link
           href="/"
           className="marketing-link text-accent font-semibold inline-flex items-center gap-2"

@@ -33,7 +33,7 @@ export function SpeechInsightsCard({
 
   if (!latest) {
     return (
-      <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-center space-y-2">
+      <div className="p-6 bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 rounded-3xl text-center space-y-2">
         <div className="w-10 h-10 rounded-2xl bg-teal-50 dark:bg-teal-950/40 text-teal-600 flex items-center justify-center mx-auto">
           <Mic className="w-5 h-5" />
         </div>
@@ -53,7 +53,7 @@ export function SpeechInsightsCard({
   const isFlagged = wpm < 85 || hesitations >= 3;
 
   return (
-    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5">
+    <section className="bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -84,7 +84,7 @@ export function SpeechInsightsCard({
 
       {/* Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-[var(--card-border)] dark:border-slate-700">
           <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{sp.tempoLabel}</div>
           <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">{wpm} {sp.wpmUnit}</div>
           <div className="text-[11px] text-slate-500 mt-0.5">
@@ -92,7 +92,7 @@ export function SpeechInsightsCard({
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-[var(--card-border)] dark:border-slate-700">
           <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{sp.hesitationsLabel}</div>
           <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">{hesitations} {sp.pausesUnit}</div>
           <div className="text-[11px] text-slate-500 mt-0.5">
@@ -100,13 +100,13 @@ export function SpeechInsightsCard({
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-[var(--card-border)] dark:border-slate-700">
           <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{sp.diversityLabel}</div>
           <div className="text-lg font-black text-teal-600 dark:text-teal-400 mt-0.5">{ttr}%</div>
           <div className="text-[11px] text-slate-500 mt-0.5">{sp.uniqueVocabDesc}</div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-[var(--card-border)] dark:border-slate-700">
           <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{sp.recordedAudioLabel}</div>
           <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
             {Math.round(latest.duration_ms / 1000)}s

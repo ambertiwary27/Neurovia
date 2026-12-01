@@ -4,6 +4,33 @@ Follow these steps in order. Take your time—do **not** paste any passwords, AP
 
 ---
 
+## [ ] 0. Add Cloudflare Turnstile keys to Vercel (Required for Sign-In)
+
+- **Why:** In Production, `/api/auth/login`, `/api/auth/signup`, and `/api/auth/reset-password` require Turnstile verification. Without the two keys in Vercel, users see "Sign-in is temporarily unavailable."
+- **Where to click:**
+  1. Log in to **Cloudflare Dashboard** → left sidebar **Turnstile** → **Add widget**.
+  2. Log in to **Vercel** → **Neurovia** → **Settings** → **Environment Variables**.
+- **What to do:**
+  1. In Cloudflare Turnstile, name the widget `Neurovia Production`, add hostname `neurovia-care.vercel.app` (and your custom domain later), pick **Managed**, and click **Create**.
+  2. You should see a **Site Key** and a **Secret Key**.
+  3. In Vercel → **Environment Variables**, add `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (check **Production** only) and paste the **Site Key**.
+  4. Add `TURNSTILE_SECRET_KEY` (check **Production** only, mark **Sensitive**) and paste the **Secret Key**.
+  5. For **Preview** deployments (because real widgets only work on listed hostnames), add `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = `1x00000000000000000000AA` and `TURNSTILE_SECRET_KEY` = `1x0000000000000000000000000000000AA` (check **Preview** only).
+  6. Go to **Vercel → Deployments**, click `...` on the latest Production deployment → **Redeploy** (required because `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is baked in at build time).
+  7. Open `https://neurovia-care.vercel.app/auth` and test **Sign up**, **Sign in**, **Sign out**, and **Reset password**.
+- **How to know it worked:** The Turnstile widget renders on `/auth` and all four auth flows succeed without errors.
+- **If it goes wrong:** Open **Vercel → Logs (Runtime Logs)** and look for `[Turnstile]`. If `TURNSTILE_SECRET_KEY is not set` appears, re-check the environment variable scope and redeploy. If the browser console shows a Turnstile `Refused to...` CSP error, check `challenges.cloudflare.com` in `lib/security/csp.ts` (do not loosen `script-src` beyond `https://challenges.cloudflare.com`).
+
+---
+
+## [ ] 0b. Apply the caregiver check-in database migration
+
+- **Why:** Adds the `caregiver_checkins` table and RLS policies in Supabase.
+- **What to do:** Open **Supabase Dashboard → SQL Editor**, paste the contents of `supabase/migrations/20261202000000_caregiver_checkins.sql`, and click **Run**.
+- **Note for later:** Doctor video rooms currently use `https://meet.jit.si/<room>`; consider moving to a self-hosted private Jitsi server later.
+
+---
+
 ## [ ] 1. Rotate the leaked Fast2SMS key (Most Urgent)
 
 - **Why:** An old Fast2SMS key was committed in earlier Git history (`app/api/state/route.ts`), so anyone who can view repository history could read it until it is replaced.

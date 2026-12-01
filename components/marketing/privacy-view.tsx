@@ -12,7 +12,7 @@ export function PrivacyPolicyView() {
   return (
     <div className="max-w-[900px] mx-auto px-4 sm:px-8 py-12 sm:py-20 space-y-12">
       <div className="space-y-4">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-[var(--card-border)]">
           <span className="w-2 h-2 rounded-full bg-sky" />
           {p.badge}
         </span>
@@ -51,7 +51,7 @@ export function PrivacyPolicyView() {
         ))}
       </div>
 
-      <div className="pt-8 border-t border-slate-200">
+      <div className="pt-8 border-t border-[var(--card-border)]">
         <Link
           href="/"
           className="marketing-link text-accent font-semibold flex items-center gap-2"

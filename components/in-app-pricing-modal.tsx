@@ -304,7 +304,7 @@ export function InAppPricingModal({
 
         {/* Interval Billing Selector Toggle */}
         <div className="my-5 flex items-center justify-center">
-          <div className="inline-flex items-center bg-white border border-slate-200 rounded-full p-1 shadow-xs">
+          <div className="inline-flex items-center bg-white border border-[var(--card-border)] rounded-full p-1 shadow-xs">
             <button
               type="button"
               onClick={() => setInterval("monthly")}

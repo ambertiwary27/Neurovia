@@ -128,7 +128,7 @@ export function SpotDifferenceGame({ level, close, save }: Props) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-w-xl w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
+      <DialogContent className="max-w-xl w-full bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
         <DialogHeader className="space-y-1 text-center">
           <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto mb-2">
             <Eye className="w-6 h-6" />
@@ -157,7 +157,7 @@ export function SpotDifferenceGame({ level, close, save }: Props) {
             {/* Side by side scene comparison */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               {/* Left Panel: Original */}
-              <div className="relative h-56 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 overflow-hidden shadow-inner">
+              <div className="relative h-56 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-[var(--card-border)] dark:border-slate-700 p-2 overflow-hidden shadow-inner">
                 <span className="absolute top-2 left-2 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
                   {sd.panelA}
                 </span>

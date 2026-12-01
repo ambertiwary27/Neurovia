@@ -178,7 +178,7 @@ export function DescribeTheSceneGame({ level, close, save }: Props) {
                 }}
                 rows={4}
                 placeholder={ds.textareaPlaceholder}
-                className="w-full p-3.5 border border-slate-200 rounded-2xl text-sm outline-none focus:border-teal-500 shadow-xs resize-none"
+                className="w-full p-3.5 border border-[var(--card-border)] rounded-2xl text-sm outline-none focus:border-teal-500 shadow-xs resize-none"
               />
 
               <div className="flex items-center justify-between">

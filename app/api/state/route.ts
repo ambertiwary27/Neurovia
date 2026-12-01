@@ -1,4 +1,5 @@
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
+import { validateCaregiverCheckinInput } from "@/lib/checkins";
 import { env, context, withRuntime } from "@/lib/server/runtime";
 import {
   SUPPORTED_LANGUAGES,
@@ -476,6 +477,17 @@ async function handleGET(request: Request) {
     baseline: pData.baseline,
     burnoutAssessments: pData.burnout,
     speechAnalyses: pData.speech,
+    caregiverCheckins:
+      auth.profile.role === "caregiver"
+        ? (
+            await env.DB.prepare(
+              "SELECT id, mood, tags, note, created_at FROM caregiver_checkins WHERE caregiver_email=? ORDER BY created_at DESC LIMIT 30"
+            )
+              .bind(auth.user.email)
+              .all()
+              .catch(() => ({ results: [] }))
+          ).results
+        : [],
   });
 }
 
@@ -537,6 +549,28 @@ async function handlePOST(request: Request) {
       .bind(language, now, auth.user.email)
       .run();
     return Response.json({ ok: true, language });
+  }
+  if (action === "checkin:save") {
+    if (auth.profile.role !== "caregiver") {
+      return Response.json({ error: "Caregiver role required" }, { status: 403 });
+    }
+    const parsed = validateCaregiverCheckinInput(body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error }, { status: 400 });
+    }
+    const { mood, tags, note } = parsed.data;
+    const saved = await env.DB.prepare(
+      "INSERT INTO caregiver_checkins (caregiver_email, patient_email, mood, tags, note) VALUES (?, ?, ?, ?::jsonb, ?) RETURNING id, mood, tags, note, created_at"
+    )
+      .bind(
+        auth.user.email,
+        auth.profile.linked_patient_email || null,
+        mood,
+        JSON.stringify(tags),
+        note
+      )
+      .first();
+    return Response.json({ ok: true, checkin: saved });
   }
   if (action === "link") {
     if (auth.profile.role !== "caregiver")
@@ -621,7 +655,7 @@ async function handlePOST(request: Request) {
     if (!["video", "voice", "in-person"].includes(mode)) {
       return Response.json({ error: "Mode must be 'video', 'voice', or 'in-person'" }, { status: 400 });
     }
-    const room = `neurovia-${crypto.randomUUID().replaceAll("-", "")}`;
+    const room = `neurovia-${randomBytes(16).toString("base64url")}`;
     await env.DB.prepare(`INSERT INTO appointments (doctor_email,patient_email,caregiver_email,starts_at,duration_minutes,mode,status,reason,meeting_room,created_by,created_at,updated_at)
       VALUES (?,?,?,?,?,?,'scheduled',?,?,?,?,?)`).bind(doctorEmail, appointmentPatient, link.caregiver_email, startsAt, duration, mode, String(body.reason || "").trim().slice(0, 300), room, auth.user.email, now, now).run();
     return Response.json({ ok: true });

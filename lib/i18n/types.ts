@@ -715,6 +715,32 @@ export interface TranslationDictionary {
       needs: string[];
       quickSuggestions: string[];
     };
+    caregiverCheckIn: {
+      heading: string;
+      subtitle: string;
+      moodLabel: string;
+      moods: [string, string, string, string, string];
+      tagsLabel: string;
+      tags: {
+        tired: string;
+        stressed: string;
+        calm: string;
+        hopeful: string;
+        lonely: string;
+        proud: string;
+        overwhelmed: string;
+        grateful: string;
+      };
+      noteLabel: string;
+      notePlaceholder: string;
+      saveBtn: string;
+      savingBtn: string;
+      savedMsg: string;
+      selectMoodError: string;
+      recentTitle: string;
+      lowDaysNotice: string;
+      openBurnoutLink: string;
+    };
     cogAnalysis: {
       title: string;
       insufficientFallback: string;

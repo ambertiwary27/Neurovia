@@ -106,7 +106,7 @@ export function StoryRecallGame({ close, save }: Props) {
           <div className="space-y-4 py-2">
             <Progress value={(qIndex / story.questions.length) * 100} />
 
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
+            <div className="p-4 bg-slate-50 border border-[var(--card-border)] rounded-2xl">
               <p className="font-bold text-slate-800 text-base">
                 {story.questions[qIndex].q}
               </p>
@@ -123,7 +123,7 @@ export function StoryRecallGame({ close, save }: Props) {
                       ? opt === story.questions[qIndex].correct
                         ? "bg-emerald-50 border-emerald-500 text-emerald-800"
                         : "bg-rose-50 border-rose-500 text-rose-800"
-                      : "bg-white border-slate-200 hover:border-indigo-400 hover:bg-slate-50 text-slate-700"
+                      : "bg-white border-[var(--card-border)] hover:border-indigo-400 hover:bg-slate-50 text-slate-700"
                   }`}
                 >
                   {opt}

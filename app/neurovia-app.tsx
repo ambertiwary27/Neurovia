@@ -25,6 +25,7 @@ import { CognitiveHeatmapCalendar } from "@/components/dashboard/CognitiveHeatma
 import { DomainRadarChart } from "@/components/dashboard/DomainRadarChart";
 import { CaregiverBurnoutAssessment } from "@/components/dashboard/CaregiverBurnoutAssessment";
 import { CaregiverWellbeingSection } from "@/components/dashboard/CaregiverWellbeingSection";
+import { CaregiverCheckIn } from "@/components/dashboard/CaregiverCheckIn";
 import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
 import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
 import { NotificationPreferences } from "@/components/dashboard/NotificationPreferences";
@@ -4384,6 +4385,16 @@ function Caregiver({
             isLocked={!cgBurnoutAccess.allowed}
             requiredPlan="pro"
             onClick={() => !cgBurnoutAccess.allowed ? triggerGate(dict.dashboard.burnout.title, "pro") : setView("burnout")}
+          />
+        </div>
+        <div className="mt-8">
+          <CaregiverCheckIn
+            checkins={Array.isArray((state as any).caregiverCheckins) ? (state as any).caregiverCheckins : []}
+            onSave={async (payload) => {
+              await save({ action: "checkin:save", ...payload });
+              await reload();
+            }}
+            onOpenBurnout={() => setView("burnout")}
           />
         </div>
         <div className="mt-8">

@@ -711,6 +711,38 @@ export const kha: TranslationDictionary = {
       needs: ["Shiphang ban shong jahthngan jai jai", "2-minit jingring mynsiem", "Jingkyrshan mynsiem", "Jingai jingmut sumar", "Uwei ban ïakren lang"],
       quickSuggestions: ["La pynbeit jai jai ïa ka jingkhih miet", "Pynbeit por dawai bad por ja sngi"],
     },
+    caregiverCheckIn: {
+          "heading": "Phi sngew kumno hadien ka jingsumar mynta ka sngi?",
+          "subtitle": "Shimet na ka bynta jong phi — ym sam badno badno, bad kam dei ka jingbishar doktor.",
+          "moodLabel": "Phi sngew kumno?",
+          "moods": [
+                "Khiah shibun",
+                "Khiah",
+                "Biang",
+                "Bha",
+                "Khlain"
+          ],
+          "tagsLabel": "Ki tag ba lah ban jied",
+          "tags": {
+                "tired": "Thait",
+                "stressed": "Khuslai",
+                "calm": "Jai jai",
+                "hopeful": "Kyrmen",
+                "lonely": "Marwei",
+                "proud": "Sngew sarong",
+                "overwhelmed": "Lyngngoh",
+                "grateful": "Sngewnguh"
+          },
+          "noteLabel": "Jingthoh ba lah ban buh",
+          "notePlaceholder": "Kaei kaei kaba phi kwah ban kynmaw shaphang mynta ka sngi…",
+          "saveBtn": "Save check-in",
+          "savingBtn": "Dang save…",
+          "savedMsg": "La save ïa ka check-in shimet.",
+          "selectMoodError": "Sngewbha jied nyngkong kumno phi sngew.",
+          "recentTitle": "7 tylli ki check-in ba khatduh",
+          "lowDaysNotice": "Phi la thoh lai sngi lynter ba sngew duna. Ka jingshon por ne peit ïa ka burnout check-in ka lah ban ïarap.",
+          "openBurnoutLink": "Plie burnout check-in"
+    },
     cogAnalysis: {
       title: "Jingbatai Jingkiew Jinghïar Jingmut",
       insufficientFallback: "Ym pat biang ki data. Bteng ban ïalehkai ki game bad thoh daily activity ban ioh trend ba shai.",

@@ -104,7 +104,7 @@ export function EmotionRecognitionGame({ close, save }: Props) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
+      <DialogContent className="max-w-md w-full bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
         <DialogHeader className="space-y-1 text-center">
           <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 flex items-center justify-center mx-auto mb-2">
             <Smile className="w-6 h-6" />
@@ -128,7 +128,7 @@ export function EmotionRecognitionGame({ close, save }: Props) {
             <Progress value={((currentIndex + 1) / itemIndices.length) * 100} className="h-2" />
 
             {/* Expression Emoji & Scenario */}
-            <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-[var(--card-border)] dark:border-slate-700">
               <div className="text-6xl mb-2 select-none animate-in zoom-in-50 duration-200">
                 {currentItem.face}
               </div>
@@ -143,7 +143,7 @@ export function EmotionRecognitionGame({ close, save }: Props) {
                 const isSelected = selectedOption === opt;
                 const isTarget = opt === currentItem.correctEmotion;
 
-                let btnClass = "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-rose-400";
+                let btnClass = "bg-white dark:bg-slate-800 border-[var(--card-border)] dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-rose-400";
                 if (phase === "feedback") {
                   if (isTarget) {
                     btnClass = "bg-emerald-50 border-emerald-500 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold ring-2 ring-emerald-400";

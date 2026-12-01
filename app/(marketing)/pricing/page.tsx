@@ -589,7 +589,7 @@ export default function PricingPage() {
             </div>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 font-bold text-ink bg-white hover:bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 min-h-[44px] self-start sm:self-auto shrink-0 transition"
+              className="inline-flex items-center gap-1.5 font-bold text-ink bg-white hover:bg-slate-50 border border-[var(--card-border)] rounded-xl px-4 py-2 min-h-[44px] self-start sm:self-auto shrink-0 transition"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{dict.marketing.header.dashboard}</span>
@@ -598,7 +598,7 @@ export default function PricingPage() {
         )}
 
         <div className="max-w-3xl space-y-4">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-[var(--card-border)]">
             <span className="w-2 h-2 rounded-full bg-sky" />
             {p.badge}
           </span>
@@ -612,7 +612,7 @@ export default function PricingPage() {
 
         {/* Interval Selector */}
         <div className="pt-8 flex items-center gap-3">
-          <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs">
+          <div className="inline-flex rounded-2xl border border-[var(--card-border)] bg-white p-1.5 shadow-xs">
             <button
               type="button"
               onClick={() => setInterval("monthly")}
@@ -693,7 +693,7 @@ export default function PricingPage() {
                 className={`p-8 sm:p-10 rounded-3xl border transition-all duration-300 ${
                   isLite
                     ? "bg-gradient-to-b from-white via-white to-sky-50 border-2 border-sky ring-4 ring-sky/10 shadow-xl shadow-sky/10"
-                    : "bg-white border-slate-200 hover:border-slate-300 shadow-sm hover:shadow-md"
+                    : "bg-white border-[var(--card-border)] hover:border-slate-300 shadow-sm hover:shadow-md"
                 } flex flex-col justify-between space-y-8`}
               >
                 <div className="space-y-5">
@@ -705,7 +705,7 @@ export default function PricingPage() {
                       <p className="text-xs text-ink-soft mt-1">{localizedPlan.badge}</p>
                     </div>
                     {isLite ? (
-                      <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5 self-start sm:self-auto shrink-0">
+                      <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-3 py-1 rounded-full border border-[var(--card-border)] flex items-center gap-1.5 self-start sm:self-auto shrink-0">
                         <span className="w-2 h-2 rounded-full bg-sky" />
                         {p.recommendedBadge}
                       </span>
@@ -721,7 +721,7 @@ export default function PricingPage() {
                     </span>
                   </div>
 
-                  <p className="text-sm text-ink-soft leading-relaxed border-t border-slate-200 pt-4">
+                  <p className="text-sm text-ink-soft leading-relaxed border-t border-[var(--card-border)] pt-4">
                     {localizedPlan.tagline}
                   </p>
 
@@ -737,7 +737,7 @@ export default function PricingPage() {
                   </ul>
                 </div>
 
-                <div className="pt-4 border-t border-slate-200 space-y-2.5">
+                <div className="pt-4 border-t border-[var(--card-border)] space-y-2.5">
                   {isCurrent ? (
                     <div className="space-y-2.5">
                       <div className="text-center py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
@@ -775,11 +775,11 @@ export default function PricingPage() {
         </div>
 
         {/* Starter Normal Plan Option */}
-        <div className="max-w-4xl p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+        <div className="max-w-4xl p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-lg font-bold text-ink dark:text-slate-100">{planCopy.normal.name}</h3>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-ink dark:text-slate-200 border border-slate-200 dark:border-slate-700 tabular-nums">
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-ink dark:text-slate-200 border border-[var(--card-border)] dark:border-slate-700 tabular-nums">
                 {formatCurrencyINR(getPrice("normal", interval))} {interval === "yearly" ? p.perYear : p.perMonth}
               </span>
             </div>
@@ -806,7 +806,7 @@ export default function PricingPage() {
 
       {/* Feature Comparison Table */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 dark:border-slate-800 pt-16 sm:pt-20">
+        <div className="border-t border-[var(--card-border)] dark:border-slate-800 pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-ink dark:text-slate-100 tracking-tight">
               {p.compareTitle}
@@ -817,9 +817,9 @@ export default function PricingPage() {
           </div>
 
           <div className="overflow-x-auto touch-pan-x [-webkit-overflow-scrolling:touch]">
-            <table className="w-full text-left border-collapse border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-xs">
+            <table className="w-full text-left border-collapse border border-[var(--card-border)] dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-sky-50 to-white dark:from-slate-800/80 dark:to-slate-900 text-sm">
+                <tr className="border-b border-[var(--card-border)] dark:border-slate-800 bg-gradient-to-r from-sky-50 to-white dark:from-slate-800/80 dark:to-slate-900 text-sm">
                   <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[240px]">{p.colFeature}</th>
                   <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[140px] text-center">{planCopy.normal.name} ({formatINR(getPrice("normal", interval))})</th>
                   <th className="p-4 sm:p-5 font-bold text-ink dark:text-slate-100 min-w-[170px] text-center bg-sky-50/60 dark:bg-sky-950/40 rounded-t-xl">
@@ -850,7 +850,7 @@ export default function PricingPage() {
 
       {/* FAQs */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 dark:border-slate-800 pt-16 sm:pt-20">
+        <div className="border-t border-[var(--card-border)] dark:border-slate-800 pt-16 sm:pt-20">
           <div className="max-w-2xl space-y-4 mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-ink dark:text-slate-100 tracking-tight">
               {p.faqTitle}
@@ -861,7 +861,7 @@ export default function PricingPage() {
             {p.faqs.map((faq, idx) => (
               <div
                 key={idx}
-                className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-xs hover:border-sky-200 dark:hover:border-sky-700 transition-colors"
+                className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 space-y-2.5 shadow-xs hover:border-sky-200 dark:hover:border-sky-700 transition-colors"
               >
                 <h3 className="font-bold text-lg text-ink dark:text-slate-100">
                   {faq.q}
@@ -914,9 +914,9 @@ export default function PricingPage() {
           aria-modal="true"
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6 animate-fadeIn">
+          <div className="bg-white border border-[var(--card-border)] rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6 animate-fadeIn">
             <div className="space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
+              <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-2.5 py-1 rounded-full border border-[var(--card-border)]">
                 {p.modalEyebrow}
               </span>
               <h3 className="text-2xl font-bold text-ink mt-2">
@@ -927,7 +927,7 @@ export default function PricingPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm space-y-1.5">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-[var(--card-border)] text-sm space-y-1.5">
               <div className="flex justify-between">
                 <span className="text-ink-soft">{dict.drawer.carePlan}:</span>
                 <span className="font-bold text-ink">{planCopy[simulatedModal.planId].name}</span>

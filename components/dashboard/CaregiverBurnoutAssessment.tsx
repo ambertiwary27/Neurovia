@@ -111,7 +111,7 @@ export function CaregiverBurnoutAssessment({
   }));
 
   return (
-    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-6">
+    <section className="bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -146,7 +146,7 @@ export function CaregiverBurnoutAssessment({
 
       {/* Mode 1: Taking the Assessment */}
       {isTakingTest ? (
-        <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-6">
+        <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800/40 border border-[var(--card-border)] dark:border-slate-700 space-y-6">
           {/* Question progress */}
           <div className="flex justify-between items-center text-xs font-semibold text-slate-500">
             <span>
@@ -183,7 +183,7 @@ export function CaregiverBurnoutAssessment({
                   className={`py-3 px-3 rounded-2xl border text-xs sm:text-sm font-semibold transition-all text-center ${
                     isSelected
                       ? "bg-rose-600 border-rose-600 text-white shadow-md ring-2 ring-rose-400"
-                      : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-rose-300"
+                      : "bg-white dark:bg-slate-800 border-[var(--card-border)] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-rose-300"
                   }`}
                 >
                   <div className="font-bold text-sm">{opt.label}</div>
@@ -194,7 +194,7 @@ export function CaregiverBurnoutAssessment({
           </div>
 
           {/* Step navigation */}
-          <div className="flex justify-between items-center pt-4 border-t border-slate-200 dark:border-slate-700">
+          <div className="flex justify-between items-center pt-4 border-t border-[var(--card-border)] dark:border-slate-700">
             <button
               type="button"
               disabled={currentStep === 0}
@@ -251,7 +251,7 @@ export function CaregiverBurnoutAssessment({
               );
             })()
           ) : (
-            <div className="p-6 text-center rounded-3xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 space-y-2">
+            <div className="p-6 text-center rounded-3xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-[var(--card-border)] dark:border-slate-700 space-y-2">
               <UserCheck className="w-8 h-8 text-slate-400 mx-auto" />
               <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
                 {b.noRecordTitle}

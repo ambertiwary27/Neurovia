@@ -171,7 +171,7 @@ export function ColorRecallGame({ level: initialLevel, close, save }: Props) {
                   {cr.memorizeDesc} ({countdown}s)
                 </p>
                 <div
-                  className="grid gap-3 mx-auto justify-center p-3 bg-slate-100/70 rounded-3xl border border-slate-200"
+                  className="grid gap-3 mx-auto justify-center p-3 bg-slate-100/70 rounded-3xl border border-[var(--card-border)]"
                   style={{
                     gridTemplateColumns: `repeat(${gridSize === 9 ? 3 : 2}, minmax(0, 76px))`,
                   }}
@@ -197,7 +197,7 @@ export function ColorRecallGame({ level: initialLevel, close, save }: Props) {
 
                 {/* Grid */}
                 <div
-                  className="grid gap-3 mx-auto justify-center p-3 bg-slate-100/70 rounded-3xl border border-slate-200"
+                  className="grid gap-3 mx-auto justify-center p-3 bg-slate-100/70 rounded-3xl border border-[var(--card-border)]"
                   style={{
                     gridTemplateColumns: `repeat(${gridSize === 9 ? 3 : 2}, minmax(0, 76px))`,
                   }}
@@ -227,7 +227,7 @@ export function ColorRecallGame({ level: initialLevel, close, save }: Props) {
 
                 {/* Palette */}
                 {phase === "recall" && (
-                  <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <div className="space-y-2 pt-2 border-t border-[var(--card-border)]">
                     <p className="text-xs text-slate-500 font-semibold">{cr.selectColorPrompt}</p>
                     <div className="flex gap-2.5 justify-center flex-wrap">
                       {availableColors.map((c) => (

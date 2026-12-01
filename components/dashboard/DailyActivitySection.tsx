@@ -74,7 +74,7 @@ export function DailyActivitySection({
 
   return (
     <section className="space-y-6 my-4" aria-labelledby="daily-activity-title">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 bg-white border border-slate-200 rounded-3xl shadow-xs">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 bg-white border border-[var(--card-border)] rounded-3xl shadow-xs">
         <div>
           <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
             <Activity className="w-4 h-4" /> {da.eyebrow}
@@ -99,8 +99,8 @@ export function DailyActivitySection({
 
       {/* Input Form Modal / Accordion */}
       {isOpenForm && (
-        <form onSubmit={handleSubmit} className="p-6 bg-slate-50 border border-slate-200 rounded-3xl space-y-4 shadow-xs">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <form onSubmit={handleSubmit} className="p-6 bg-slate-50 border border-[var(--card-border)] rounded-3xl space-y-4 shadow-xs">
+          <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
             <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
               <Calendar className="w-4 h-4 text-indigo-600" /> {da.formTitle}
             </h3>
@@ -114,7 +114,7 @@ export function DailyActivitySection({
                 type="date"
                 value={activityDate}
                 onChange={(e) => setActivityDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
+                className="w-full px-3.5 py-2.5 bg-white border border-[var(--card-border)] rounded-xl text-sm outline-none focus:border-indigo-500"
                 required
               />
             </div>
@@ -126,7 +126,7 @@ export function DailyActivitySection({
               <select
                 value={sleepQuality}
                 onChange={(e) => setSleepQuality(e.target.value as SleepQuality)}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
+                className="w-full px-3.5 py-2.5 bg-white border border-[var(--card-border)] rounded-xl text-sm outline-none focus:border-indigo-500"
               >
                 {da.sleepOptions.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -145,7 +145,7 @@ export function DailyActivitySection({
                 max="24"
                 value={sleepDuration}
                 onChange={(e) => setSleepDuration(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
+                className="w-full px-3.5 py-2.5 bg-white border border-[var(--card-border)] rounded-xl text-sm outline-none focus:border-indigo-500"
                 required
               />
             </div>
@@ -157,7 +157,7 @@ export function DailyActivitySection({
               <select
                 value={medicationStatus}
                 onChange={(e) => setMedicationStatus(e.target.value as MedicationStatus)}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
+                className="w-full px-3.5 py-2.5 bg-white border border-[var(--card-border)] rounded-xl text-sm outline-none focus:border-indigo-500"
               >
                 {da.medicationOptions.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -172,7 +172,7 @@ export function DailyActivitySection({
               <select
                 value={physicalActivity}
                 onChange={(e) => setPhysicalActivity(e.target.value as PhysicalActivityLevel)}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
+                className="w-full px-3.5 py-2.5 bg-white border border-[var(--card-border)] rounded-xl text-sm outline-none focus:border-indigo-500"
               >
                 {da.physicalOptions.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -187,7 +187,7 @@ export function DailyActivitySection({
               <select
                 value={routineCompletion}
                 onChange={(e) => setRoutineCompletion(e.target.value as RoutineCompletion)}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
+                className="w-full px-3.5 py-2.5 bg-white border border-[var(--card-border)] rounded-xl text-sm outline-none focus:border-indigo-500"
               >
                 {da.routineOptions.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -205,7 +205,7 @@ export function DailyActivitySection({
               value={behaviourNotes}
               onChange={(e) => setBehaviourNotes(e.target.value)}
               placeholder={da.moodPlaceholder}
-              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
+              className="w-full px-3.5 py-2.5 bg-white border border-[var(--card-border)] rounded-xl text-sm outline-none focus:border-indigo-500"
             />
           </div>
 
@@ -214,7 +214,7 @@ export function DailyActivitySection({
             <button
               type="button"
               onClick={() => setIsOpenForm(false)}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm hover:bg-slate-100"
+              className="px-4 py-2 rounded-xl border border-[var(--card-border)] text-slate-600 text-sm hover:bg-slate-100"
             >
               {dict.common.cancel}
             </button>
@@ -233,7 +233,7 @@ export function DailyActivitySection({
       {chartData.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Sleep Hours Chart */}
-          <div className="p-4 bg-white border border-slate-200 rounded-3xl shadow-xs space-y-3">
+          <div className="p-4 bg-white border border-[var(--card-border)] rounded-3xl shadow-xs space-y-3">
             <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
               <Moon className="w-4 h-4 text-indigo-500" /> {da.sleepTrendTitle}
             </h4>
@@ -251,7 +251,7 @@ export function DailyActivitySection({
           </div>
 
           {/* Routine & Activity Adherence */}
-          <div className="p-4 bg-white border border-slate-200 rounded-3xl shadow-xs space-y-3">
+          <div className="p-4 bg-white border border-[var(--card-border)] rounded-3xl shadow-xs space-y-3">
             <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
               <Activity className="w-4 h-4 text-emerald-500" /> {da.routineIndexTitle}
             </h4>
@@ -270,7 +270,7 @@ export function DailyActivitySection({
           </div>
         </div>
       ) : (
-        <div className="p-8 text-center bg-slate-50 border border-slate-200 rounded-3xl text-slate-500 text-sm">
+        <div className="p-8 text-center bg-slate-50 border border-[var(--card-border)] rounded-3xl text-slate-500 text-sm">
           {da.emptyPrefix} <b>{da.recordLog}</b> {da.emptySuffix}
         </div>
       )}

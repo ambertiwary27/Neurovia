@@ -153,7 +153,7 @@ export function FaceNameGame({ level, close, save }: Props) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
+      <DialogContent className="max-w-md w-full bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
         <DialogHeader className="space-y-1 text-center">
           <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center mx-auto mb-2">
             <Users className="w-6 h-6" />
@@ -185,7 +185,7 @@ export function FaceNameGame({ level, close, save }: Props) {
               {currentPairSet.map((person) => (
                 <div
                   key={person.id}
-                  className={`p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-center ${person.bg} shadow-sm`}
+                  className={`p-4 rounded-2xl border border-[var(--card-border)] dark:border-slate-800 text-center ${person.bg} shadow-sm`}
                 >
                   <div className="text-5xl mb-2 select-none">{person.avatar}</div>
                   <div className="font-extrabold text-base text-slate-900 dark:text-white">{person.name}</div>
@@ -217,7 +217,7 @@ export function FaceNameGame({ level, close, save }: Props) {
             {/* Target Face */}
             <div className="py-2">
               <div
-                className={`w-28 h-28 mx-auto rounded-3xl flex items-center justify-center text-6xl shadow-md border border-slate-200 dark:border-slate-700 ${currentPerson.bg}`}
+                className={`w-28 h-28 mx-auto rounded-3xl flex items-center justify-center text-6xl shadow-md border border-[var(--card-border)] dark:border-slate-700 ${currentPerson.bg}`}
               >
                 {currentPerson.avatar}
               </div>
@@ -229,7 +229,7 @@ export function FaceNameGame({ level, close, save }: Props) {
               {options.map((opt) => {
                 const isSelected = selectedAnswer === opt;
                 const isTarget = opt === currentPerson.name;
-                let btnClass = "bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-indigo-400";
+                let btnClass = "bg-slate-50 dark:bg-slate-800/80 border-[var(--card-border)] dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-indigo-400";
 
                 if (phase === "feedback") {
                   if (isTarget) {

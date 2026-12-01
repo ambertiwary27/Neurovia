@@ -711,6 +711,38 @@ export const nag: TranslationDictionary = {
       needs: ["Ekla olop shanti time", "2-minute breathing exercise", "Mon laga sahara", "Care advice", "Kotha patibole manu"],
       quickSuggestions: ["Rati ghum problem aram para sambhalise", "Dawai aru khana time te dise"],
     },
+    caregiverCheckIn: {
+          "heading": "Aji laga care piche apuni kineka feel kori ase?",
+          "subtitle": "Apuni nimite private ase — kun logot bi share nohoi, aru medical checkup nohoi.",
+          "moodLabel": "Apuni kineka feel kori ase?",
+          "moods": [
+                "Bisi kom",
+                "Kom",
+                "Thik ase",
+                "Bhal",
+                "Strong"
+          ],
+          "tagsLabel": "Optional tag",
+          "tags": {
+                "tired": "Thaka",
+                "stressed": "Tension",
+                "calm": "Shanti",
+                "hopeful": "Asha ase",
+                "lonely": "Ekla",
+                "proud": "Proud",
+                "overwhelmed": "Bisi bhari",
+                "grateful": "Thanks"
+          },
+          "noteLabel": "Optional note",
+          "notePlaceholder": "Aji laga kotha yaad rakhibole…",
+          "saveBtn": "Check-in save koribi",
+          "savingBtn": "Save kori ase…",
+          "savedMsg": "Check-in privately save hoise.",
+          "selectMoodError": "Age apuni kineka feel kore choose koribi.",
+          "recentTitle": "Last 7 check-in",
+          "lowDaysNotice": "Apuni tin din ekloge kom feel likhise. Olop rest lobo nohoile burnout check-in sabi.",
+          "openBurnoutLink": "Burnout check-in khulibi"
+    },
     cogAnalysis: {
       title: "Cognitive Progress Risk Analysis",
       insufficientFallback: "Etiya pura data nai. Memory game aru daily log chalu rakhbi.",

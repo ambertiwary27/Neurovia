@@ -98,7 +98,7 @@ export function RoutineSequencingGame({ close, save }: Props) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-w-lg w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
+      <DialogContent className="max-w-lg w-full bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
         <DialogHeader className="space-y-1 text-center">
           <div className="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center mx-auto mb-2">
             <ListOrdered className="w-6 h-6" />
@@ -137,7 +137,7 @@ export function RoutineSequencingGame({ close, save }: Props) {
                         ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-900 dark:text-emerald-200"
                         : isIncorrect
                         ? "bg-rose-50 dark:bg-rose-950/40 border-rose-300 text-rose-900 dark:text-rose-200"
-                        : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                        : "bg-slate-50 dark:bg-slate-800/60 border-[var(--card-border)] dark:border-slate-700 text-slate-800 dark:text-slate-200"
                     }`}
                   >
                     <span className="text-xs sm:text-sm font-medium pr-2 select-none">

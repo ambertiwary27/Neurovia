@@ -50,6 +50,7 @@ Open **Vercel → Project (`neurovia`) → Settings → Environment Variables**:
 3. **Razorpay non-production rule:** Ensure **Preview** and **Development** environments use **Razorpay test keys** (`rzp_test_...` for `RAZORPAY_KEY_ID` / `NEXT_PUBLIC_RAZORPAY_KEY_ID` and the corresponding test `RAZORPAY_KEY_SECRET`) — never live keys outside **Production**.
 4. **Payment simulation guard:** Confirm `ALLOW_PAYMENT_SIMULATION` is **NOT** set to `true` in **Production**.
 5. **CSP emergency fallback switch (`CSP_REPORT_ONLY`):** Defaults to `false` (enforced `Content-Security-Policy`). If a page breaks in production due to a CSP rule, set `CSP_REPORT_ONLY=true` in Vercel Environment Variables and redeploy to temporarily switch `proxy.ts` to `Content-Security-Policy-Report-Only` while fixing the rule.
+6. **Turnstile emergency bypass (`TURNSTILE_REQUIRED`):** Defaults to `true`. Only set `TURNSTILE_REQUIRED=false` in Vercel if Turnstile verification must be temporarily bypassed; every skipped request logs a server warning.
 
 ---
 
