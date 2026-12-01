@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!webhookSecret) {
     console.error("RAZORPAY_WEBHOOK_SECRET is not configured");
-    return NextResponse.json({ error: "Webhook secret unconfigured" }, { status: 500 });
+    return NextResponse.json({ error: "Webhook secret unconfigured" }, { status: 503 });
   }
 
   const signature = request.headers.get("x-razorpay-signature");

@@ -57,7 +57,7 @@ test("webhook security: webhook rejects requests with missing or invalid signatu
     body: JSON.stringify({ event: "payment.captured" }),
   });
 
-  assert.ok([400, 500].includes(resNoSig.status), "Missing signature must be rejected");
+  assert.ok([400, 503].includes(resNoSig.status), "Missing signature must be rejected");
 
   // Invalid signature
   const resBadSig = await fetch("http://localhost:3000/api/subscription/webhook", {
@@ -69,7 +69,7 @@ test("webhook security: webhook rejects requests with missing or invalid signatu
     body: JSON.stringify({ event: "payment.captured" }),
   });
 
-  assert.ok([400, 500].includes(resBadSig.status), "Bad signature must be rejected");
+  assert.ok([400, 503].includes(resBadSig.status), "Bad signature must be rejected");
 });
 
 test("entitlements: plan feature matrix enforces strict tier boundaries", async () => {

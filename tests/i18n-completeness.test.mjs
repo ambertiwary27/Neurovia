@@ -190,3 +190,28 @@ test("backend language validation, inline app tables, fonts, and CSS cover all 9
     "app/neurovia-app.tsx must initialize interfaceCopy[language] before Object.assign"
   );
 });
+
+test("A.1: every language table covers all 9 languages and unknown/empty values fall back to English", async () => {
+  const {
+    SUPPORTED_LANGUAGES,
+    LANGUAGES_META,
+    getDictionary,
+    authTranslations,
+    normalizeLanguage,
+    translateApiError,
+  } = await vite.ssrLoadModule("/lib/i18n/index.ts");
+  const { voiceLanguages } = await vite.ssrLoadModule("/voice/i18n.ts");
+
+  for (const lang of SUPPORTED_LANGUAGES) {
+    assert.ok(LANGUAGES_META[lang]?.nativeName, `LANGUAGES_META missing ${lang}`);
+    assert.ok(authTranslations[lang]?.signIn, `authTranslations missing ${lang}`);
+    assert.ok(getDictionary(lang)?.nav?.overview, `getDictionary missing ${lang}`);
+    assert.ok(voiceLanguages.some((v) => v.id === lang), `voiceLanguages missing ${lang}`);
+  }
+
+  for (const bad of [undefined, "", "xx"]) {
+    assert.equal(normalizeLanguage(bad), "en");
+    assert.equal(getDictionary(bad).nav.overview, getDictionary("en").nav.overview);
+    assert.equal(translateApiError(bad, "Unauthorized"), translateApiError("en", "Unauthorized"));
+  }
+});
