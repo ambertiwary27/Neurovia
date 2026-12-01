@@ -737,6 +737,30 @@ export interface TranslationDictionary {
       emptyDay: string;
       privateMoodPrefix: string;
     };
+    emergencyCard: {
+      title: string;
+      tileSubtitle: string;
+      enteredByFamilyBadge: string;
+      lastUpdatedLabel: string;
+      printBtn: string;
+      editBtn: string;
+      saveBtn: string;
+      savingBtn: string;
+      savedMsg: string;
+      staleWarning: string;
+      emptyState: string;
+      nameLabel: string;
+      ageLabel: string;
+      addressLabel: string;
+      contactsLabel: string;
+      contactNamePlaceholder: string;
+      contactPhonePlaceholder: string;
+      doctorLabel: string;
+      doctorPhoneLabel: string;
+      medicinesLabel: string;
+      allergiesLabel: string;
+      noteLabel: string;
+    };
     cogAnalysis: {
       title: string;
       insufficientFallback: string;

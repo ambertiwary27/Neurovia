@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { env, context, withRuntime } from "@/lib/server/runtime";
 import { SNOOZE_MINUTES } from "@/lib/reminders/events";
+import { validateEmergencyCardInput } from "@/lib/emergency-card";
 import { evaluateMissedRemindersForPatient } from "@/lib/server/reminder-evaluator";
 import { maybeSendEveningSummaryForCaregiver } from "@/lib/server/evening-summary-dispatcher";
 import {
@@ -489,6 +490,14 @@ async function handleGET(request: Request) {
             .catch(() => ({ results: [] }))
         ).results
       : [],
+    emergencyCard: patientEmail
+      ? await env.DB.prepare(
+          "SELECT full_name, age, home_address, emergency_contacts, doctor_name, doctor_phone, medicines, allergies, note, updated_at FROM emergency_cards WHERE patient_email=?"
+        )
+          .bind(patientEmail)
+          .first()
+          .catch(() => null)
+      : null,
   });
 }
 
@@ -662,6 +671,41 @@ async function handlePOST(request: Request) {
   }
   if (!patientEmail)
     return Response.json({ error: "Connect a patient first" }, { status: 400 });
+  if (action === "emergency-card:save") {
+    if (auth.profile.role !== "caregiver") {
+      return Response.json({ error: "Caregiver role required" }, { status: 403 });
+    }
+    const parsed = validateEmergencyCardInput(body.card ?? body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error }, { status: 400 });
+    }
+    const c = parsed.data;
+    await env.DB.prepare(
+      `INSERT INTO emergency_cards (patient_email, full_name, age, home_address, emergency_contacts, doctor_name, doctor_phone, medicines, allergies, note, updated_at, updated_by)
+       VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (patient_email) DO UPDATE SET
+         full_name=excluded.full_name, age=excluded.age, home_address=excluded.home_address,
+         emergency_contacts=excluded.emergency_contacts, doctor_name=excluded.doctor_name,
+         doctor_phone=excluded.doctor_phone, medicines=excluded.medicines,
+         allergies=excluded.allergies, note=excluded.note, updated_at=excluded.updated_at, updated_by=excluded.updated_by`
+    )
+      .bind(
+        patientEmail,
+        c.full_name,
+        c.age,
+        c.home_address,
+        JSON.stringify(c.emergency_contacts),
+        c.doctor_name,
+        c.doctor_phone,
+        c.medicines,
+        c.allergies,
+        c.note,
+        now,
+        auth.user.email
+      )
+      .run();
+    return Response.json({ ok: true });
+  }
   if (action === "safety-zone:update") {
     if (auth.profile.role !== "caregiver") return Response.json({ error: "Caregiver role required" }, { status: 403 });
     const lat = Number(body.latitude), lng = Number(body.longitude);

@@ -60,7 +60,8 @@ export type VoiceView =
   | "care-team"
   | "safety"
   | "daily-activity"
-  | "burnout";
+  | "burnout"
+  | "emergency-card";
 
 export type RecognitionMode = "whisper" | "browser";
 

@@ -11,6 +11,7 @@ const PATIENT_SCOPED_TABLES = [
   "safety_zones",
   "patient_locations",
   "safety_alerts",
+  "emergency_cards",
   "care_notifications",
   "ai_decisions",
   "daily_activity_logs",

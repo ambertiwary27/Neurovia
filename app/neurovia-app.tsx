@@ -28,6 +28,7 @@ import { CaregiverWellbeingSection } from "@/components/dashboard/CaregiverWellb
 import { DueReminderCard } from "@/components/dashboard/DueReminderCard";
 import { CaregiverReminderToday } from "@/components/dashboard/CaregiverReminderToday";
 import { CaregiverEveningSummary } from "@/components/dashboard/CaregiverEveningSummary";
+import { EmergencyCardView } from "@/components/dashboard/EmergencyCardView";
 import { isReminderDue } from "@/lib/reminders/events";
 import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
 import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
@@ -182,7 +183,7 @@ type Cognitive = {
   rating?: string;
 };
 type GameProgress = { level: number; bestScore: number; plays: number };
-type DashboardView = "overview" | "progress" | "reminders" | "games" | "care-team" | "safety" | "daily-activity" | "burnout";
+type DashboardView = "overview" | "progress" | "reminders" | "games" | "care-team" | "safety" | "daily-activity" | "burnout" | "emergency-card";
 type CareToolkitTab = "memories" | "voice" | "family" | "assistant" | "privacy";
 type CognitivePoint = {
   date: string;
@@ -3987,7 +3988,7 @@ function Patient({
         </div>
 
         {/* Dedicated Standalone Full-Width SOS Alert Band */}
-        <div className="mb-6">
+        <div className="mb-6 space-y-3">
           <SosAlertBand
             onTriggerSos={() => !sosAccess.allowed ? triggerGate(dict.appExtras.sosModal.title, "normal") : sendEmergency()}
             title={t.emergency || dict.appExtras.sosModal.title}
@@ -3995,6 +3996,14 @@ function Patient({
             buttonLabel={dict.appExtras.sosModal.sendNowBtn}
             isLocked={!sosAccess.allowed}
           />
+          <button
+            type="button"
+            onClick={() => setView("emergency-card")}
+            className="w-full min-h-[48px] px-4 py-3 rounded-2xl border-2 border-rose-300 bg-white hover:bg-rose-50 text-rose-900 font-bold text-sm flex items-center justify-between transition cursor-pointer"
+          >
+            <span>{dict.dashboard.emergencyCard.title} — {dict.dashboard.emergencyCard.tileSubtitle}</span>
+            <ChevronRight className="w-4 h-4 shrink-0" />
+          </button>
         </div>
 
         {/* 5 Distinct Feature Tiles */}
@@ -4097,6 +4106,13 @@ function Patient({
       />
       <ModelDecisionTimeline decisions={state.aiDecisions || []} language={language} t={t} />
       </>}
+      {view === "emergency-card" && (
+        <EmergencyCardView
+          card={(state as any).emergencyCard || null}
+          canEdit={false}
+          onBack={() => setView("overview")}
+        />
+      )}
       {view === "reminders" && <>
       <section className="section-head">
         <div>
@@ -4295,6 +4311,17 @@ function Caregiver({
   );
   return (
     <>
+      {view === "emergency-card" && (
+        <EmergencyCardView
+          card={(state as any).emergencyCard || null}
+          canEdit={true}
+          onSave={async (cardData) => {
+            await save({ action: "emergency-card:save", card: cardData });
+            await reload();
+          }}
+          onBack={() => setView("overview")}
+        />
+      )}
       {(view === "overview" || view === "games") && <>
       {notifications.length > 0 && <section className="alert-feed"><h2>{t.careNotifications}</h2>{notifications.map((n) => <div className="alert-item" key={n.id}><b>{n.kind === "emergency" ? `🚨 ${t.emergencyAlert}` : n.kind}</b><span>{n.message}</span><small>{new Date(n.created_at).toLocaleString(locale)}</small></div>)}</section>}
       <div className="stat-grid">
@@ -4402,8 +4429,14 @@ function Caregiver({
             requiredPlan="pro"
             onClick={() => !cgBurnoutAccess.allowed ? triggerGate(dict.dashboard.burnout.title, "pro") : setView("burnout")}
           />
+          <FeatureTile
+            title={dict.dashboard.emergencyCard.title}
+            detail={dict.dashboard.emergencyCard.tileSubtitle}
+            icon={<HeartHandshake className="w-5 h-5" />}
+            onClick={() => setView("emergency-card")}
+          />
         </div>
-        <div className="mt-8">
+      <div className="mt-8">
           <CaregiverEveningSummary
             reminders={state.reminders || []}
             reminderEvents={(state as any).reminderEvents || []}
@@ -4537,6 +4570,13 @@ function Caregiver({
         t={t}
       />
       </>}
+      {view === "emergency-card" && (
+        <EmergencyCardView
+          card={(state as any).emergencyCard || null}
+          canEdit={false}
+          onBack={() => setView("overview")}
+        />
+      )}
       {view === "reminders" && <>
       <section className="section-head">
         <div>
