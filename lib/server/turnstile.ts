@@ -1,6 +1,6 @@
 /**
  * Cloudflare Turnstile Server-Side Verification Helper
- * Protects public registration, login, and contact/feedback endpoints from automated abuse.
+ * Protects public registration, login, and password-reset endpoints from automated abuse.
  *
  * Endpoint: https://challenges.cloudflare.com/turnstile/v0/siteverify
  */
@@ -13,10 +13,21 @@ export interface TurnstileVerificationResult {
   configured: boolean;
 }
 
+const FRIENDLY_UNAVAILABLE_MSG =
+  "Sign-in is temporarily unavailable. Please try again later.";
+
 export async function verifyTurnstileToken(
   token: string | undefined | null,
   ip?: string
 ): Promise<TurnstileVerificationResult> {
+  if (process.env.TURNSTILE_REQUIRED === "false") {
+    console.warn("[Turnstile] TURNSTILE_REQUIRED is false; skipping verification for this request.");
+    return {
+      success: true,
+      configured: false,
+    };
+  }
+
   const secretKey = process.env.TURNSTILE_SECRET_KEY;
 
   // Cloudflare official dummy test keys:
@@ -24,30 +35,28 @@ export async function verifyTurnstileToken(
   // Secret: 2x0000000000000000000000000000000AA (Always fails)
   // Secret: 3x0000000000000000000000000000000AA (Yields token already spent)
 
-  // Safe fallback when credentials are not configured in local dev or test environments
   if (!secretKey) {
     if (process.env.NODE_ENV === "production") {
       console.warn("[Turnstile] TURNSTILE_SECRET_KEY is not set in production.");
       return {
         success: false,
         configured: false,
-        error: "Bot protection verification is unconfigured. Please configure TURNSTILE_SECRET_KEY.",
+        error: FRIENDLY_UNAVAILABLE_MSG,
       };
     }
 
-    // In dev / test, if no secret is configured, report unconfigured but allow development flow
+    // In dev / test, if no secret is configured, allow local development flow
     return {
       success: true,
       configured: false,
     };
   }
 
-  // Token is required when Turnstile secret is configured
   if (!token || typeof token !== "string" || !token.trim()) {
     return {
       success: false,
       configured: true,
-      error: "Bot protection challenge required. Please complete the verification.",
+      error: "Please complete the verification check before continuing.",
     };
   }
 
@@ -65,7 +74,7 @@ export async function verifyTurnstileToken(
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: params.toString(),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(4500),
     });
 
     if (!response.ok) {
@@ -73,7 +82,7 @@ export async function verifyTurnstileToken(
       return {
         success: false,
         configured: true,
-        error: "Bot verification service is temporarily unreachable. Please try again.",
+        error: FRIENDLY_UNAVAILABLE_MSG,
       };
     }
 
@@ -88,13 +97,13 @@ export async function verifyTurnstileToken(
       const errorCodes = outcome["error-codes"] || [];
       console.warn("[Turnstile] Challenge verification failed:", errorCodes);
 
-      let userError = "Security challenge verification failed. Please try again.";
+      let userError = "Verification failed. Please try again.";
       if (errorCodes.includes("timeout-or-duplicate")) {
-        userError = "Verification token expired or has already been used. Please refresh the challenge.";
+        userError = "Verification expired or was already used. Please try again.";
       } else if (errorCodes.includes("invalid-input-response")) {
-        userError = "The security challenge token is invalid. Please retry.";
+        userError = "Verification check was invalid. Please try again.";
       } else if (errorCodes.includes("bad-request")) {
-        userError = "Invalid challenge request parameters.";
+        userError = "Invalid verification request. Please try again.";
       }
 
       return {
@@ -115,7 +124,7 @@ export async function verifyTurnstileToken(
     return {
       success: false,
       configured: true,
-      error: "Unable to verify security challenge due to a network connection error. Please try again.",
+      error: FRIENDLY_UNAVAILABLE_MSG,
     };
   }
 }

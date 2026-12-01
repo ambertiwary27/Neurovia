@@ -955,6 +955,38 @@ export const en: TranslationDictionary = {
         "Managing medication timing and lunch routine",
       ],
     },
+    caregiverCheckIn: {
+          "heading": "How are you feeling after today's care?",
+          "subtitle": "Private to you — not shared with anyone else, and not a medical assessment.",
+          "moodLabel": "How are you feeling?",
+          "moods": [
+                "Very low",
+                "Low",
+                "Okay",
+                "Good",
+                "Strong"
+          ],
+          "tagsLabel": "Optional tags",
+          "tags": {
+                "tired": "Tired",
+                "stressed": "Stressed",
+                "calm": "Calm",
+                "hopeful": "Hopeful",
+                "lonely": "Lonely",
+                "proud": "Proud",
+                "overwhelmed": "Overwhelmed",
+                "grateful": "Grateful"
+          },
+          "noteLabel": "Optional note",
+          "notePlaceholder": "Anything you want to remember about today…",
+          "saveBtn": "Save check-in",
+          "savingBtn": "Saving…",
+          "savedMsg": "Check-in saved privately.",
+          "selectMoodError": "Please choose how you are feeling first.",
+          "recentTitle": "Last 7 check-ins",
+          "lowDaysNotice": "You have logged three low days in a row. Taking a short pause or checking your caregiver burnout score may help.",
+          "openBurnoutLink": "Open burnout check-in"
+    },
     cogAnalysis: {
       title: "Cognitive Progression Risk Analysis",
       insufficientFallback: "Not enough information yet. Continue playing cognitive games and recording daily activities to build a meaningful trend.",

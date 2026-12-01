@@ -79,7 +79,7 @@ export function NotificationPreferences({
   };
 
   return (
-    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-6">
+    <section className="bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 text-xs font-bold tracking-wider uppercase">
@@ -122,7 +122,7 @@ export function NotificationPreferences({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
         {/* Channel 1: WhatsApp */}
-        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-4">
+        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-[var(--card-border)] dark:border-slate-700 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
@@ -170,7 +170,7 @@ export function NotificationPreferences({
         </div>
 
         {/* Channel 2: Telegram */}
-        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-4">
+        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-[var(--card-border)] dark:border-slate-700 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 flex items-center justify-center">
@@ -218,7 +218,7 @@ export function NotificationPreferences({
       </div>
 
       {/* Frequency & Save */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[var(--card-border)] dark:border-slate-800">
         <div className="flex items-center gap-3">
           <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{n.frequencyLabel}</label>
           <select

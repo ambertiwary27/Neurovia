@@ -43,7 +43,7 @@ export function CognitiveAnalysisDashboard({
   if (!analysis || !analysis.isSufficient) {
     return (
       <section className="space-y-6 my-4" aria-labelledby="cog-analysis-title">
-        <div className="p-6 bg-slate-50 border border-slate-200 rounded-3xl text-center space-y-3">
+        <div className="p-6 bg-slate-50 border border-[var(--card-border)] rounded-3xl text-center space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
             <Info className="w-6 h-6" />
           </div>
@@ -132,14 +132,14 @@ export function CognitiveAnalysisDashboard({
         </div>
 
         {/* Supportive Medical Disclaimer */}
-        <div className="mt-4 pt-3 border-t border-slate-200/60 flex items-start gap-2 text-xs text-slate-600">
+        <div className="mt-4 pt-3 border-t border-[var(--card-border)] flex items-start gap-2 text-xs text-slate-600">
           <Info className="w-4 h-4 shrink-0 text-slate-400 mt-0.5" />
           <span>{dict.common.supportiveDisclaimer}</span>
         </div>
       </div>
 
       {/* 2. WHY THIS RESULT? (Explainable AI / SHAP section) */}
-      <div className="p-6 bg-white border border-slate-200 rounded-3xl shadow-xs space-y-4">
+      <div className="p-6 bg-white border border-[var(--card-border)] rounded-3xl shadow-xs space-y-4">
         <div>
           <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
             <Brain className="w-4 h-4" /> {ca.shapHeading}
@@ -166,12 +166,12 @@ export function CognitiveAnalysisDashboard({
                 ? "text-rose-700 bg-rose-50 border-rose-200"
                 : isRiskDecrease
                 ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                : "text-slate-700 bg-slate-50 border-slate-200";
+                : "text-slate-700 bg-slate-50 border-[var(--card-border)]";
 
               return (
                 <div
                   key={idx}
-                  className="p-3.5 border border-slate-200 rounded-2xl bg-slate-50/50 space-y-2 hover:border-slate-300 transition"
+                  className="p-3.5 border border-[var(--card-border)] rounded-2xl bg-slate-50/50 space-y-2 hover:border-slate-300 transition"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-800 text-sm">
@@ -228,7 +228,7 @@ export function CognitiveAnalysisDashboard({
       </div>
 
       {/* 3. GAME PERFORMANCE TREND CHARTS */}
-      <div className="p-6 bg-white border border-slate-200 rounded-3xl shadow-xs space-y-4">
+      <div className="p-6 bg-white border border-[var(--card-border)] rounded-3xl shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div>
             <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
@@ -278,7 +278,7 @@ export function CognitiveAnalysisDashboard({
 
       {/* 4. AI DECISION HISTORY (Part 10 requirement) */}
       {analysisHistory.length > 0 && (
-        <div className="p-6 bg-white border border-slate-200 rounded-3xl shadow-xs space-y-4">
+        <div className="p-6 bg-white border border-[var(--card-border)] rounded-3xl shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
@@ -308,7 +308,7 @@ export function CognitiveAnalysisDashboard({
                 <button
                   type="button"
                   onClick={() => setSelectedHistoryItem(item)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                  className="px-3 py-1.5 rounded-xl border border-[var(--card-border)] text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
                 >
                   {ca.viewExplanation}
                 </button>
@@ -319,7 +319,7 @@ export function CognitiveAnalysisDashboard({
       )}
 
       {/* 5. MODEL OBSERVABILITY PANEL (Part 22) */}
-      <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50 space-y-2">
+      <div className="border border-[var(--card-border)] rounded-2xl p-4 bg-slate-50 space-y-2">
         <button
           type="button"
           onClick={() => setShowObservability(!showObservability)}
@@ -330,7 +330,7 @@ export function CognitiveAnalysisDashboard({
         </button>
 
         {showObservability && (
-          <div className="pt-3 border-t border-slate-200 text-xs text-slate-600 space-y-1.5 font-mono">
+          <div className="pt-3 border-t border-[var(--card-border)] text-xs text-slate-600 space-y-1.5 font-mono">
             <div><b>{ca.modelLabel}:</b> {ca.modelName}</div>
             <div><b>{ca.versionLabel}:</b> {ca.versionValue}</div>
             <div><b>{ca.featuresLabel}:</b> {ca.featuresValue}</div>

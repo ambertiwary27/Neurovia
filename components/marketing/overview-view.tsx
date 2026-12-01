@@ -61,7 +61,7 @@ export function OverviewView() {
           return (
             <div
               key={step.number}
-              className={`border-t border-slate-200/80 pt-16 sm:pt-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center ${
+              className={`border-t border-[var(--card-border)] pt-16 sm:pt-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center ${
                 isEven ? "lg:grid-flow-dense" : ""
               }`}
             >
@@ -96,7 +96,7 @@ export function OverviewView() {
                   isEven ? "lg:col-span-6 lg:col-start-1" : "lg:col-span-6"
                 }`}
               >
-                <div className="relative rounded-2xl overflow-hidden shadow-lg border border-slate-200/80 bg-white">
+                <div className="relative rounded-2xl overflow-hidden shadow-lg border border-[var(--card-border)] bg-white">
                   <Image
                     src={STEP_SCREENSHOTS[idx] || STEP_SCREENSHOTS[0]}
                     alt={step.screenshotAlt}
@@ -111,7 +111,7 @@ export function OverviewView() {
         })}
       </section>
 
-      <section className="max-w-[1240px] mx-auto px-4 sm:px-8 border-t border-slate-200/80 pt-20 sm:pt-28 space-y-12">
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8 border-t border-[var(--card-border)] pt-20 sm:pt-28 space-y-12">
         <div className="max-w-2xl space-y-4">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-sky-50 px-3.5 py-1.5 rounded-full border border-sky-100">
             <Sparkles className="w-3.5 h-3.5 text-sky" />
@@ -163,7 +163,7 @@ export function OverviewView() {
         </div>
       </section>
 
-      <section className="max-w-[1240px] mx-auto px-4 sm:px-8 border-t border-slate-200/80 pt-20 sm:pt-28">
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8 border-t border-[var(--card-border)] pt-20 sm:pt-28">
         <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-br from-surface via-surface to-sky-50 border border-sky-200/80 shadow-sm space-y-8">
           <div className="max-w-3xl space-y-3">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-sky-100 px-3 py-1 rounded-full border border-sky-200">
@@ -189,7 +189,7 @@ export function OverviewView() {
         </div>
       </section>
 
-      <section className="max-w-[1240px] mx-auto px-4 sm:px-8 border-t border-slate-200/80 pt-20 sm:pt-28">
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-8 border-t border-[var(--card-border)] pt-20 sm:pt-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-sky-50 px-3 py-1 rounded-full border border-sky-100">

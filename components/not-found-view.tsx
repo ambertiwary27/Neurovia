@@ -23,7 +23,7 @@ export function NotFoundView() {
           <span>{dict.common.appName}</span>
           <span className="w-2 h-2 rounded-full bg-[#E8250E]" />
         </Link>
-        <span className="text-xs uppercase font-bold tracking-wider text-[#64748B] bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+        <span className="text-xs uppercase font-bold tracking-wider text-[#64748B] bg-slate-100 px-3 py-1 rounded-full border border-[var(--card-border)]">
           {e.notFoundCode}
         </span>
       </header>
@@ -55,7 +55,7 @@ export function NotFoundView() {
         </div>
       </main>
 
-      <footer className="max-w-4xl mx-auto w-full text-center text-xs text-[#64748B] border-t border-slate-200 pt-6 relative z-10">
+      <footer className="max-w-4xl mx-auto w-full text-center text-xs text-[#64748B] border-t border-[var(--card-border)] pt-6 relative z-10">
         {e.notFoundFooter}
       </footer>
     </div>

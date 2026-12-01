@@ -164,7 +164,7 @@ export function CognitiveHeatmapCalendar({
   const getColorClass = (level: number) => {
     switch (level) {
       case -1:
-        return "bg-transparent border border-dashed border-slate-200 dark:border-slate-800 opacity-40";
+        return "bg-transparent border border-dashed border-[var(--card-border)] dark:border-slate-800 opacity-40";
       case 0:
         return "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/60 dark:hover:bg-slate-700";
       case 1:
@@ -210,7 +210,7 @@ export function CognitiveHeatmapCalendar({
   }, [calendarWeeks, locale]);
 
   return (
-    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-6">
+    <section className="bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -244,7 +244,7 @@ export function CognitiveHeatmapCalendar({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-[var(--card-border)] dark:border-slate-700 text-slate-800 dark:text-slate-200">
             <Trophy className="w-4 h-4 text-emerald-600" />
             <div className="text-left">
               <div className="text-[10px] uppercase font-semibold leading-none">{h.bestAvg}</div>
@@ -303,7 +303,7 @@ export function CognitiveHeatmapCalendar({
       </div>
 
       {/* Legend & Active Day Details */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[var(--card-border)] dark:border-slate-800 text-xs text-slate-500">
         {/* Dynamic Tooltip / Hover Inspector */}
         <div className="h-6 flex items-center">
           {hoveredDay && hoveredDay.level >= 0 ? (

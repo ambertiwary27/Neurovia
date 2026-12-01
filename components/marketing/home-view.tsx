@@ -44,7 +44,7 @@ export function MarketingHomeView() {
             {/* Left Column: Headline, Copy, Primary CTA in Amber Red */}
             <div className="lg:col-span-6 space-y-6 z-10">
               {/* Category Pill */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-ink">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[var(--card-border)] shadow-xs text-xs font-bold text-ink">
                 <span className="w-2 h-2 rounded-full bg-accent" />
                 <span>{hv.platformPill}</span>
               </div>
@@ -144,7 +144,7 @@ export function MarketingHomeView() {
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
         <div className="pt-8">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-[var(--card-border)]">
               <span className="w-2 h-2 rounded-full bg-accent" />
               {reminders.badge}
             </span>
@@ -171,9 +171,9 @@ export function MarketingHomeView() {
 
       {/* 3. MEMORY ACTIVITIES AND GAMES */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
+        <div className="border-t border-[var(--card-border)] pt-16 sm:pt-24">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-[var(--card-border)]">
               <span className="w-2 h-2 rounded-full bg-sky" />
               {activities.badge}
             </span>
@@ -202,9 +202,9 @@ export function MarketingHomeView() {
 
       {/* 4. FAMILY PHOTO AND VOICE VAULT */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
+        <div className="border-t border-[var(--card-border)] pt-16 sm:pt-24">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-[var(--card-border)]">
               <span className="w-2 h-2 rounded-full bg-accent" />
               {vault.badge}
             </span>
@@ -231,9 +231,9 @@ export function MarketingHomeView() {
 
       {/* 5. SAFETY ZONES AND SOS */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
+        <div className="border-t border-[var(--card-border)] pt-16 sm:pt-24">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-[var(--card-border)]">
               <span className="w-2 h-2 rounded-full bg-accent" />
               {safety.badge}
             </span>
@@ -260,9 +260,9 @@ export function MarketingHomeView() {
 
       {/* 6. CARE CIRCLE FOR CAREGIVERS AND DOCTORS */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
+        <div className="border-t border-[var(--card-border)] pt-16 sm:pt-24">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-[var(--card-border)]">
               <span className="w-2 h-2 rounded-full bg-sky" />
               {careCircle.badge}
             </span>
@@ -289,9 +289,9 @@ export function MarketingHomeView() {
 
       {/* 7. LANGUAGES SUPPORTED */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
+        <div className="border-t border-[var(--card-border)] pt-16 sm:pt-24">
           <div className="max-w-2xl space-y-4 mb-10">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-[var(--card-border)]">
               <span className="w-2 h-2 rounded-full bg-sky" />
               {languages.badge}
             </span>
@@ -316,7 +316,7 @@ export function MarketingHomeView() {
                   className={`p-5 rounded-2xl text-center space-y-1.5 transition-all duration-200 cursor-pointer ${
                     isSelected
                       ? "bg-sky-50 border-2 border-sky shadow-md -translate-y-0.5"
-                      : "bg-white border border-slate-200 hover:border-sky hover:shadow-md hover:-translate-y-0.5"
+                      : "bg-white border border-[var(--card-border)] hover:border-sky hover:shadow-md hover:-translate-y-0.5"
                   } group`}
                   aria-pressed={isSelected}
                   aria-label={`${hv.selectLanguageLabel}: ${l.name}`}
@@ -340,10 +340,10 @@ export function MarketingHomeView() {
 
       {/* 8. PRICING SUMMARY */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
+        <div className="border-t border-[var(--card-border)] pt-16 sm:pt-24">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div className="max-w-2xl space-y-4">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3.5 py-1.5 rounded-full border border-[var(--card-border)]">
                 <span className="w-2 h-2 rounded-full bg-accent" />
                 {pricingSummary.badge}
               </span>
@@ -371,7 +371,7 @@ export function MarketingHomeView() {
                 className={`p-6 sm:p-8 rounded-3xl border transition-all duration-300 ${
                   plan.highlight
                     ? "bg-white border-sky shadow-xl shadow-sky/10 ring-2 ring-sky/20"
-                    : "bg-white border-slate-200 hover:border-slate-300 shadow-sm hover:shadow-md"
+                    : "bg-white border-[var(--card-border)] hover:border-slate-300 shadow-sm hover:shadow-md"
                 } flex flex-col justify-between space-y-6`}
               >
                 <div className="space-y-4">
@@ -383,7 +383,7 @@ export function MarketingHomeView() {
                       <p className="text-xs text-ink-soft mt-0.5">{plan.subtitle}</p>
                     </div>
                     {plan.recommended ? (
-                      <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-3 py-1 rounded-full border border-slate-200 flex items-center gap-1.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-ink bg-slate-100 px-3 py-1 rounded-full border border-[var(--card-border)] flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-sky" />
                         {hv.recommended}
                       </span>
@@ -399,7 +399,7 @@ export function MarketingHomeView() {
                     </span>
                   </div>
 
-                  <ul className="space-y-3 pt-4 border-t border-slate-200 text-sm text-ink">
+                  <ul className="space-y-3 pt-4 border-t border-[var(--card-border)] text-sm text-ink">
                     {plan.features.map((feature, idx) => (
                       <li key={idx} className="flex items-start gap-2.5">
                         <span className="text-sky shrink-0 mt-0.5">
@@ -431,9 +431,9 @@ export function MarketingHomeView() {
 
       {/* 9. DATA HANDLING & PRIVACY PRINCIPLES */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8">
-        <div className="border-t border-slate-200/80 pt-16 sm:pt-24">
+        <div className="border-t border-[var(--card-border)] pt-16 sm:pt-24">
           <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-br from-white via-white to-sky-50 border border-sky-200/80 shadow-md space-y-6 max-w-4xl mx-auto">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink uppercase tracking-wider bg-slate-100 px-3 py-1 rounded-full border border-[var(--card-border)]">
               <span className="w-2 h-2 rounded-full bg-sky" />
               {dataPrivacy.badge}
             </span>

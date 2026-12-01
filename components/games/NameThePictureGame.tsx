@@ -180,7 +180,7 @@ export function NameThePictureGame({ level, close, save }: Props) {
             <Progress value={(round / 5) * 100} />
 
             {/* Picture Display - Stays stable across voice events */}
-            <div className="flex flex-col items-center justify-center p-6 bg-slate-50 border border-slate-200 rounded-3xl text-7xl shadow-sm my-2">
+            <div className="flex flex-col items-center justify-center p-6 bg-slate-50 border border-[var(--card-border)] rounded-3xl text-7xl shadow-sm my-2">
               <span className="drop-shadow-sm select-none">{target.icon}</span>
               <p className="text-xs font-semibold text-slate-500 mt-3 uppercase tracking-wider">
                 {np.sayOrType}
@@ -229,7 +229,7 @@ export function NameThePictureGame({ level, close, save }: Props) {
                   value={inputVal}
                   onChange={(e) => setInputVal(e.target.value)}
                   placeholder={np.inputPlaceholder}
-                  className="flex-1 px-4 py-3 border border-slate-200 rounded-2xl text-base outline-none focus:border-indigo-500 shadow-sm"
+                  className="flex-1 px-4 py-3 border border-[var(--card-border)] rounded-2xl text-base outline-none focus:border-indigo-500 shadow-sm"
                   disabled={Boolean(feedback)}
                   autoComplete="off"
                 />

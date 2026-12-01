@@ -61,6 +61,12 @@ export async function clearUserDatabaseData(userId: string) {
     .run()
     .catch(() => {});
   await env.DB.prepare(
+    "DELETE FROM caregiver_checkins WHERE caregiver_email = ?1 OR patient_email = ?1"
+  )
+    .bind(userId)
+    .run()
+    .catch(() => {});
+  await env.DB.prepare(
     "DELETE FROM caregiver_patient_links WHERE patient_email = ?1 OR caregiver_email = ?1"
   )
     .bind(userId)
@@ -89,6 +95,12 @@ export async function deactivateUserAccount(userId: string) {
 
   await env.DB.prepare(
     "DELETE FROM doctor_patient_links WHERE patient_email = ?1 OR doctor_email = ?1"
+  )
+    .bind(userId)
+    .run()
+    .catch(() => {});
+  await env.DB.prepare(
+    "DELETE FROM caregiver_checkins WHERE caregiver_email = ?1 OR patient_email = ?1"
   )
     .bind(userId)
     .run()

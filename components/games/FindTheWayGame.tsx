@@ -151,7 +151,7 @@ export function FindTheWayGame({ level, close, save }: Props) {
                           ? "bg-emerald-500 text-white shadow-md animate-bounce"
                           : isStart
                           ? "bg-sky-100 text-sky-800 border border-sky-300"
-                          : "bg-white border border-slate-200 shadow-xs"
+                          : "bg-white border border-[var(--card-border)] shadow-xs"
                       }`}
                     >
                       {isPlayer ? "🚶" : isGoal ? "🏁" : isStart ? "S" : isWall ? "🧱" : ""}

@@ -213,7 +213,7 @@ export function CategoryChallengeGame({ level, close, save }: Props) {
             )}
 
             {/* Chips of added words */}
-            <div className="min-h-24 p-3 bg-slate-50 border border-slate-200 rounded-2xl flex flex-wrap gap-2 items-start content-start overflow-y-auto max-h-36">
+            <div className="min-h-24 p-3 bg-slate-50 border border-[var(--card-border)] rounded-2xl flex flex-wrap gap-2 items-start content-start overflow-y-auto max-h-36">
               {words.length === 0 ? (
                 <span className="text-xs text-slate-400 m-auto">
                   {cc.placeholderList}
@@ -222,7 +222,7 @@ export function CategoryChallengeGame({ level, close, save }: Props) {
                 words.map((w, i) => (
                   <span
                     key={i}
-                    className="px-3 py-1 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-700 shadow-xs"
+                    className="px-3 py-1 bg-white border border-[var(--card-border)] rounded-full text-xs font-semibold text-slate-700 shadow-xs"
                   >
                     {w}
                   </span>
@@ -243,7 +243,7 @@ export function CategoryChallengeGame({ level, close, save }: Props) {
                 value={currentWord}
                 onChange={(e) => setCurrentWord(e.target.value)}
                 placeholder={cc.typePlaceholder}
-                className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-amber-500"
+                className="flex-1 px-4 py-2.5 border border-[var(--card-border)] rounded-xl text-sm outline-none focus:border-amber-500"
                 autoComplete="off"
               />
 

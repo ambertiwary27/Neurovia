@@ -54,7 +54,12 @@ export const GET = withRuntime(async () => {
   // Retrieve daily logs
   const dailyLogs = await env.DB.prepare(
     "SELECT * FROM daily_activity_logs WHERE patient_email = ?1 ORDER BY activity_date DESC LIMIT 90"
-  ).bind(userEmail).all().catch(() => ({ results: [] }));
+  ).bind(user.id).all().catch(() => ({ results: [] }));
+
+  // Retrieve private caregiver check-ins
+  const caregiverCheckins = await env.DB.prepare(
+    "SELECT id, mood, tags, note, created_at FROM caregiver_checkins WHERE caregiver_email = ?1 ORDER BY created_at DESC LIMIT 90"
+  ).bind(user.id).all().catch(() => ({ results: [] }));
 
   const exportPayload = {
     export_metadata: {
@@ -71,6 +76,7 @@ export const GET = withRuntime(async () => {
     game_progress: gameProgress.results ?? [],
     activity_sessions: activitySessions.results ?? [],
     daily_activity_logs: dailyLogs.results ?? [],
+    caregiver_checkins: caregiverCheckins.results ?? [],
   };
 
   const jsonStr = JSON.stringify(exportPayload, null, 2);

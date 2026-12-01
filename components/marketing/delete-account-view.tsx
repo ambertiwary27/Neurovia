@@ -23,7 +23,7 @@ export function DeleteAccountView() {
       </div>
 
       <div className="space-y-8 text-base text-ink leading-relaxed">
-        <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 space-y-3">
           <h2 className="text-lg font-bold text-ink flex items-center gap-2">
             <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0" />
             {d.bannerTitle}
@@ -52,7 +52,7 @@ export function DeleteAccountView() {
         <section className="space-y-4">
           <h2 className="text-2xl font-bold text-ink tracking-tight">{d.sec2Title}</h2>
           <p className="text-ink-soft">{d.sec2Intro}</p>
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800 space-y-3 shadow-xs">
             <div className="space-y-1">
               <span className="text-xs font-bold text-sky uppercase tracking-wide">{d.deskEmailLabel}</span>
               <p className="text-lg font-bold text-ink">
@@ -75,7 +75,7 @@ export function DeleteAccountView() {
             {d.dataCategories.map((cat) => (
               <div
                 key={cat.label}
-                className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+                className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-[var(--card-border)] dark:border-slate-800"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <span>
@@ -92,7 +92,7 @@ export function DeleteAccountView() {
         </section>
       </div>
 
-      <div className="pt-8 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div className="pt-8 border-t border-[var(--card-border)] dark:border-slate-800 flex items-center justify-between">
         <Link
           href="/"
           className="marketing-link text-accent font-semibold flex items-center gap-2"
