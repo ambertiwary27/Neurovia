@@ -159,9 +159,20 @@ export interface TranslationDictionary {
     signingOut: string;
     confirmSignOutBtn: string;
     dangerZoneTitle: string;
+    clearDataBtn: string;
+    confirmClearTitle: string;
+    confirmClearDesc: string;
+    clearingData: string;
+    clearDataSuccess: string;
+    deactivateAccountBtn: string;
+    confirmDeactivateTitle: string;
+    confirmDeactivateDesc: string;
+    deactivating: string;
     deleteAccountBtn: string;
     confirmDeleteTitle: string;
     confirmDeleteDesc: string;
+    confirmDeleteInputHint: string;
+    deletingAccount: string;
     confirmDeleteBtn: string;
   };
   drawer: {
