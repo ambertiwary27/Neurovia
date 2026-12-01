@@ -71,7 +71,7 @@ describe("Phase 3: Validation, Privacy & Lifecycle Tests", () => {
     assert.equal(resInvalid.success, false);
   });
 
-  it("account export, clear-data, deactivate, and delete endpoints reject unauthenticated requests", async () => {
+  it("account export, deactivate, and delete endpoints reject unauthenticated requests", async () => {
     // Test account delete without token
     const deleteRes = await fetch("http://localhost:3000/api/account/delete", {
       method: "POST",
@@ -79,14 +79,6 @@ describe("Phase 3: Validation, Privacy & Lifecycle Tests", () => {
       body: JSON.stringify({ confirmation: "DELETE_MY_ACCOUNT" }),
     });
     assert.equal(deleteRes.status, 401);
-
-    // Test account clear-data without token
-    const clearRes = await fetch("http://localhost:3000/api/account/clear-data", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ confirmation: "CLEAR_MY_DATA" }),
-    });
-    assert.equal(clearRes.status, 401);
 
     // Test account deactivate without token
     const deactivateRes = await fetch("http://localhost:3000/api/account/deactivate", {

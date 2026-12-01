@@ -2953,20 +2953,6 @@ export default function NeuroviaApp({
           await supabase.auth.signOut();
           window.location.replace("/");
         }}
-        onClearDatabaseData={async () => {
-          const res = await fetch("/api/account/clear-data", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-            },
-            body: JSON.stringify({ confirmation: "CLEAR_MY_DATA" }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(data.error || "Could not clear database data.");
-          clearLocalUserData();
-          await load(accessToken);
-        }}
         onDeactivateAccount={async () => {
           const res = await fetch("/api/account/deactivate", {
             method: "POST",
