@@ -17,6 +17,9 @@ export type NotificationPreferences = {
   telegramTokenSet?: boolean;
   telegramChatId?: string;
   frequency?: "all_sessions" | "daily_summary" | "risk_changes_only";
+  eveningSummaryEnabled?: boolean;
+  eveningSummaryTime?: string;
+  timezone?: string;
 };
 
 export type NotificationResult = {

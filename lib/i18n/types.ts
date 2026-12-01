@@ -731,6 +731,12 @@ export interface TranslationDictionary {
       sevenDaySnoozed: string;
       sevenDayMissed: string;
     };
+    eveningSummary: {
+      title: string;
+      subtitle: string;
+      emptyDay: string;
+      privateMoodPrefix: string;
+    };
     cogAnalysis: {
       title: string;
       insufficientFallback: string;
@@ -875,6 +881,9 @@ export interface TranslationDictionary {
       freqDaily: string;
       freqRisk: string;
       freqEveryGame: string;
+      eveningSummaryToggle: string;
+      eveningSummaryTimeLabel: string;
+      timezoneLabel: string;
       saveBtn: string;
       savingBtn: string;
       savedSuccess: string;

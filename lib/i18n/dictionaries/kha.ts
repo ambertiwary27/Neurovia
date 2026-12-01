@@ -727,6 +727,12 @@ export const kha: TranslationDictionary = {
           "sevenDaySnoozed": "7 sngi pynslem",
           "sevenDayMissed": "7 sngi duh"
     },
+    eveningSummary: {
+          "title": "Mynta ka sngi ha kawei ka jingpeit",
+          "subtitle": "Jingkynthoh na ka record jong u nongpang ba la pynïasoh",
+          "emptyDay": "Ym don jingpynkynmaw, jingïalehkai ne jingmaham mynta ka sngi.",
+          "privateMoodPrefix": "Ka check-in shimet jong phi mynta"
+    },
     cogAnalysis: {
       title: "Jingbatai Jingkiew Jinghïar Jingmut",
       insufficientFallback: "Ym pat biang ki data. Bteng ban ïalehkai ki game bad thoh daily activity ban ioh trend ba shai.",
@@ -884,6 +890,9 @@ export const kha: TranslationDictionary = {
       freqDaily: "Summary Janmiet Man Ka Sngi (Ba Bha Tam)",
       freqRisk: "Haba Kylla Ka Kyrdan Jingma Tang",
       freqEveryGame: "Hadien Man Ka Game Ba La Dep",
+      eveningSummaryToggle: "Ka jingpynbna janmiet",
+      eveningSummaryTimeLabel: "Ka por jingpynbna",
+      timezoneLabel: "Time zone",
       saveBtn: "Save Jingjied",
       savingBtn: "Dang save…",
       savedSuccess: "La save bha ïa ki setting jingpyntip!",

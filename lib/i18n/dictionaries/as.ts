@@ -727,6 +727,12 @@ export const as: TranslationDictionary = {
           "sevenDaySnoozed": "৭ দিন পিছুওৱা",
           "sevenDayMissed": "৭ দিন বাদ"
     },
+    eveningSummary: {
+          "title": "আজি এক নজৰত",
+          "subtitle": "আপোনাৰ সংযুক্ত ৰোগীৰ নথিৰ পৰা দৈনিক সাৰাংশ",
+          "emptyDay": "আজি কোনো সোঁৱৰাই দিয়া, খেল বা সুৰক্ষা সতৰ্কবাণী নথিভুক্ত হোৱা নাই।",
+          "privateMoodPrefix": "আজিৰ আপোনাৰ ব্যক্তিগত চেক-ইন"
+    },
     cogAnalysis: {
       title: "জ্ঞানীয় অগ্ৰগতি ঝুঁকি বিশ্লেষণ",
       insufficientFallback: "এতিয়ালৈকে পৰ্যাপ্ত তথ্য নাই। অৰ্থপূৰ্ণ ধাৰা গঢ়িবলৈ স্মৃতি খেল আৰু দৈনিক লগ অব্যাহত ৰাখক।",
@@ -884,6 +890,9 @@ export const as: TranslationDictionary = {
       freqDaily: "দৈনিক সন্ধিয়াৰ সাৰাংশ (পৰামৰ্শিত)",
       freqRisk: "কেৱল ঝুঁকি স্তৰ সলনি হ’লে",
       freqEveryGame: "প্ৰতিটো খেল শেষ হোৱাৰ পাছত",
+      eveningSummaryToggle: "সন্ধিয়াৰ সাৰাংশ জাননী",
+      eveningSummaryTimeLabel: "সাৰাংশৰ সময়",
+      timezoneLabel: "সময় অঞ্চল",
       saveBtn: "পছন্দ সাঁচক",
       savingBtn: "সাঁচি থোৱা হৈছে…",
       savedSuccess: "জাননী ছেটিংছ সফলতাৰে সাঁচি থোৱা হ’ল!",

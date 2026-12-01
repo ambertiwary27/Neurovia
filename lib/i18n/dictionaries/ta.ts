@@ -727,6 +727,12 @@ export const ta: TranslationDictionary = {
           "sevenDaySnoozed": "7 நாட்கள் ஒத்திவைப்பு",
           "sevenDayMissed": "7 நாட்கள் தவறியது"
     },
+    eveningSummary: {
+          "title": "இன்றைய சுருக்கம்",
+          "subtitle": "இணைக்கப்பட்ட நோயாளர் பதிவிலிருந்து இன்றைய தகவல்",
+          "emptyDay": "இன்று நினைவூட்டல்கள், விளையாட்டுகள் அல்லது பாதுகாப்பு எச்சரிக்கைகள் எதுவும் இல்லை.",
+          "privateMoodPrefix": "இன்றைய உங்கள் தனிப்பட்ட நிலை"
+    },
     cogAnalysis: {
       title: "அறிவாற்றல் போக்கு இடர் பகுப்பாய்வு",
       insufficientFallback: "இதுவரை போதிய தகவல் இல்லை. அர்த்தமுள்ள போக்கை உருவாக்க நினைவு விளையாட்டுகளையும் தினசரிப் பதிவுகளையும் தொடரவும்.",
@@ -884,6 +890,9 @@ export const ta: TranslationDictionary = {
       freqDaily: "தினசரி மாலைச் சுருக்கம் (பரிந்துரைக்கப்பட்டது)",
       freqRisk: "இடர் நிலை மாற்றங்களின்போது மட்டும்",
       freqEveryGame: "ஒவ்வொரு விளையாட்டிற்குப் பிறகும்",
+      eveningSummaryToggle: "மாலை சுருக்க அறிவிப்பு",
+      eveningSummaryTimeLabel: "சுருக்க நேரம்",
+      timezoneLabel: "நேர மண்டலம்",
       saveBtn: "விருப்பங்களைச் சேமி",
       savingBtn: "சேமிக்கிறது…",
       savedSuccess: "அறிவிப்பு அமைப்புகள் சேமிக்கப்பட்டன!",

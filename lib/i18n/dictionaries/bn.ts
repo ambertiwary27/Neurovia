@@ -727,6 +727,12 @@ export const bn: TranslationDictionary = {
           "sevenDaySnoozed": "৭ দিনে স্থগিত",
           "sevenDayMissed": "৭ দিনে বাদ"
     },
+    eveningSummary: {
+          "title": "আজ এক নজরে",
+          "subtitle": "আপনার যুক্ত রোগীর রেকর্ড থেকে দৈনিক সারসংক্ষেপ",
+          "emptyDay": "আজ কোনো রিমাইন্ডার, খেলা বা নিরাপত্তা সতর্কতা নথিভুক্ত হয়নি।",
+          "privateMoodPrefix": "আজকের আপনার ব্যক্তিগত চেক-ইন"
+    },
     cogAnalysis: {
       title: "কগনিটিভ অগ্রগতি ঝুঁকি বিশ্লেষণ",
       insufficientFallback: "এখনো পর্যাপ্ত তথ্য নেই। অর্থবহ প্রবণতা তৈরির জন্য খেলা এবং দৈনিক লগ চালিয়ে যান।",
@@ -884,6 +890,9 @@ export const bn: TranslationDictionary = {
       freqDaily: "দৈনিক সন্ধ্যার সারাংশ (সুপারিশকৃত)",
       freqRisk: "শুধুমাত্র ঝুঁকির মাত্রা বদলালে",
       freqEveryGame: "প্রতিটি খেলা শেষ হওয়ার পর",
+      eveningSummaryToggle: "সন্ধ্যার সারসংক্ষেপ বিজ্ঞপ্তি",
+      eveningSummaryTimeLabel: "সারসংক্ষেপের সময়",
+      timezoneLabel: "সময় অঞ্চল",
       saveBtn: "পছন্দ সেভ করুন",
       savingBtn: "সেভ হচ্ছে…",
       savedSuccess: "বিজ্ঞপ্তি সেটিংস সফলভাবে সেভ হয়েছে!",

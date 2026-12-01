@@ -727,6 +727,12 @@ export const nag: TranslationDictionary = {
           "sevenDaySnoozed": "7 din piche",
           "sevenDayMissed": "7 din miss"
     },
+    eveningSummary: {
+          "title": "Aji laga chutu hisab",
+          "subtitle": "Apuni laga connected patient record pora",
+          "emptyDay": "Aji eku reminder, game nohoile safety alert nai.",
+          "privateMoodPrefix": "Aji laga apuni laga private check-in"
+    },
     cogAnalysis: {
       title: "Cognitive Progress Risk Analysis",
       insufficientFallback: "Etiya pura data nai. Memory game aru daily log chalu rakhbi.",
@@ -884,6 +890,9 @@ export const nag: TranslationDictionary = {
       freqDaily: "Daily Evening Summary",
       freqRisk: "Risk Change Hole He",
       freqEveryGame: "Prottek Game Piche",
+      eveningSummaryToggle: "Shaam laga summary alert",
+      eveningSummaryTimeLabel: "Summary time",
+      timezoneLabel: "Time zone",
       saveBtn: "Preferences Save Koribi",
       savingBtn: "Save hoi ase…",
       savedSuccess: "Notification settings save hoise!",

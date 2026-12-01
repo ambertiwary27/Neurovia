@@ -971,6 +971,12 @@ export const en: TranslationDictionary = {
           "sevenDaySnoozed": "7d snoozed",
           "sevenDayMissed": "7d missed"
     },
+    eveningSummary: {
+          "title": "Today at a glance",
+          "subtitle": "Daily overview from your linked patient record",
+          "emptyDay": "No reminders, games, or safety alerts recorded today.",
+          "privateMoodPrefix": "Your private check-in today"
+    },
     cogAnalysis: {
       title: "Cognitive Progression Risk Analysis",
       insufficientFallback: "Not enough information yet. Continue playing cognitive games and recording daily activities to build a meaningful trend.",
@@ -1136,6 +1142,9 @@ export const en: TranslationDictionary = {
       freqDaily: "Daily Evening Summary (Recommended)",
       freqRisk: "Trajectory Risk Changes Only",
       freqEveryGame: "Every Completed Game Session",
+      eveningSummaryToggle: "Evening summary notification",
+      eveningSummaryTimeLabel: "Summary time",
+      timezoneLabel: "Time zone",
       saveBtn: "Save Preferences",
       savingBtn: "Saving…",
       savedSuccess: "Notification settings saved successfully!",

@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { env, context, withRuntime } from "@/lib/server/runtime";
 import { SNOOZE_MINUTES } from "@/lib/reminders/events";
 import { evaluateMissedRemindersForPatient } from "@/lib/server/reminder-evaluator";
+import { maybeSendEveningSummaryForCaregiver } from "@/lib/server/evening-summary-dispatcher";
 import {
   SUPPORTED_LANGUAGES,
   isValidLanguage,
@@ -655,6 +656,9 @@ async function handlePOST(request: Request) {
   const patientEmail = patientFor(auth.profile);
   if (patientEmail) {
     await evaluateMissedRemindersForPatient(patientEmail).catch(() => {});
+    if (auth.profile.role === "caregiver") {
+      await maybeSendEveningSummaryForCaregiver(auth.user.email, patientEmail).catch(() => {});
+    }
   }
   if (!patientEmail)
     return Response.json({ error: "Connect a patient first" }, { status: 400 });

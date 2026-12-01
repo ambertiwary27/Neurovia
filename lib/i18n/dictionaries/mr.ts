@@ -836,6 +836,12 @@ export const mr: TranslationDictionary = {
           "sevenDaySnoozed": "7 दिवसांत पुढे ढकलले",
           "sevenDayMissed": "7 दिवसांत चुकले"
     },
+    eveningSummary: {
+          "title": "आजचा आढावा",
+          "subtitle": "तुमच्या जोडलेल्या रुग्ण नोंदीतून दैनिक माहिती",
+          "emptyDay": "आज कोणतीही स्मरणपत्रे, खेळ किंवा सुरक्षा सूचना नोंदलेल्या नाहीत.",
+          "privateMoodPrefix": "आजची तुमची खाजगी नोंद"
+    },
     cogAnalysis: {
       title: "संज्ञानात्मक प्रगती जोखीम विश्लेषण",
       insufficientFallback: "अद्याप पुरेशी माहिती नाही. सार्थक कल पाहण्यासाठी स्मृती खेळ व दैनंदिन नोंदी सुरू ठेवा.",
@@ -993,6 +999,9 @@ export const mr: TranslationDictionary = {
       freqDaily: "दैनिक संध्याकाळचा सारांश (शिफारस केलेले)",
       freqRisk: "केवळ जोखीम पातळी बदलल्यास",
       freqEveryGame: "प्रत्येक पूर्ण खेळानंतर",
+      eveningSummaryToggle: "संध्याकाळचा आढावा सूचना",
+      eveningSummaryTimeLabel: "आढावा वेळ",
+      timezoneLabel: "वेळ क्षेत्र",
       saveBtn: "प्राधान्ये जतन करा",
       savingBtn: "जतन होत आहे…",
       savedSuccess: "सूचना सेटिंग्ज यशस्वीरित्या जतन झाल्या!",

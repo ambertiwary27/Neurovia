@@ -930,6 +930,12 @@ export const hi: TranslationDictionary = {
           "sevenDaySnoozed": "7 दिन टाले",
           "sevenDayMissed": "7 दिन छूटे"
     },
+    eveningSummary: {
+          "title": "आज एक नज़र में",
+          "subtitle": "आपके जुड़े मरीज़ के रिकॉर्ड से दैनिक सारांश",
+          "emptyDay": "आज कोई रिमाइंडर, खेल या सुरक्षा अलर्ट दर्ज नहीं हुआ।",
+          "privateMoodPrefix": "आज का आपका निजी चेक-इन"
+    },
     cogAnalysis: {
       title: "संज्ञानात्मक प्रगति जोखिम विश्लेषण",
       insufficientFallback: "अभी पर्याप्त जानकारी नहीं है। सार्थक रुझान बनाने के लिए स्मृति खेल खेलना और दैनिक लॉग दर्ज करना जारी रखें।",
@@ -1095,6 +1101,9 @@ export const hi: TranslationDictionary = {
       freqDaily: "दैनिक शाम का सारांश (सुझावित)",
       freqRisk: "केवल जोखिम स्तर बदलने पर",
       freqEveryGame: "हर पूर्ण खेल सत्र के बाद",
+      eveningSummaryToggle: "शाम का सारांश अलर्ट",
+      eveningSummaryTimeLabel: "सारांश समय",
+      timezoneLabel: "समय क्षेत्र",
       saveBtn: "प्राथमिकताएँ सहेजें",
       savingBtn: "सहेजा जा रहा है…",
       savedSuccess: "सूचना सेटिंग्स सफलतापूर्वक सहेजी गईं!",

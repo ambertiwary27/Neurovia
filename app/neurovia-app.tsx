@@ -27,6 +27,7 @@ import { CaregiverBurnoutAssessment } from "@/components/dashboard/CaregiverBurn
 import { CaregiverWellbeingSection } from "@/components/dashboard/CaregiverWellbeingSection";
 import { DueReminderCard } from "@/components/dashboard/DueReminderCard";
 import { CaregiverReminderToday } from "@/components/dashboard/CaregiverReminderToday";
+import { CaregiverEveningSummary } from "@/components/dashboard/CaregiverEveningSummary";
 import { isReminderDue } from "@/lib/reminders/events";
 import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
 import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
@@ -4400,6 +4401,15 @@ function Caregiver({
             isLocked={!cgBurnoutAccess.allowed}
             requiredPlan="pro"
             onClick={() => !cgBurnoutAccess.allowed ? triggerGate(dict.dashboard.burnout.title, "pro") : setView("burnout")}
+          />
+        </div>
+        <div className="mt-8">
+          <CaregiverEveningSummary
+            reminders={state.reminders || []}
+            reminderEvents={(state as any).reminderEvents || []}
+            sessions={state.sessions || []}
+            safetyAlerts={state.safetyAlerts || []}
+            timeZone={(state.profile as any)?.notification_preferences?.timezone}
           />
         </div>
         <div className="mt-8">

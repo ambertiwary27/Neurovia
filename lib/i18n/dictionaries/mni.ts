@@ -727,6 +727,12 @@ export const mni: TranslationDictionary = {
           "sevenDaySnoozed": "নুমিৎ ৭ থিন্থরে",
           "sevenDayMissed": "নুমিৎ ৭ চিৎহৌরে"
     },
+    eveningSummary: {
+          "title": "ঙসিগী অতেনবা শম্লপ্পা",
+          "subtitle": "লিংক তৌরবা পেসেন্ত রেকোর্দতগী নুমিৎসিগী ওইবা",
+          "emptyDay": "ঙসি রিমাইন্দর, গেম নত্রগা সেফ্তি এলার্ত অমা হেক্তা লৈতে।",
+          "privateMoodPrefix": "ঙসিগী নহাক্কী প্রাইভেত চেক-ইন"
+    },
     cogAnalysis: {
       title: "কগনিতিভ প্রোগ্রেসন রিস্ক এনালাইসিস",
       insufficientFallback: "হৌজিক ফাওবা দেতা মতিক চাদ্রি। ত্রেন্দ উনবা মেমোরি গেম শানবা অমসুং নুমিৎসিগী লোগ হাপচিনবা মখা চত্থৌ।",
@@ -884,6 +890,9 @@ export const mni: TranslationDictionary = {
       freqDaily: "নুমিৎসিগী নুমিদাংগী সমরি (অফবা)",
       freqRisk: "রিস্ক লেভেল হোংবখক্তদা",
       freqEveryGame: "গেম লোইবা খুদিংদা",
+      eveningSummaryToggle: "নুমিদাংৱাইরমগী শম্লপ্পা খঙহনবা",
+      eveningSummaryTimeLabel: "শম্লপ্পগী মতম",
+      timezoneLabel: "মতমগী মফম",
       saveBtn: "অপাম্বা সেভ তৌরো",
       savingBtn: "সেভ তৌরি…",
       savedSuccess: "নোতিফিকেসন সেতিংস সেভ তৌরে!",
