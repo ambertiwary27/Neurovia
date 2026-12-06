@@ -1,5 +1,9 @@
 import { randomInt } from "node:crypto";
 import { env, context, withRuntime } from "@/lib/server/runtime";
+import { SNOOZE_MINUTES } from "@/lib/reminders/events";
+import { validateEmergencyCardInput } from "@/lib/emergency-card";
+import { evaluateMissedRemindersForPatient } from "@/lib/server/reminder-evaluator";
+import { maybeSendEveningSummaryForCaregiver } from "@/lib/server/evening-summary-dispatcher";
 import {
   SUPPORTED_LANGUAGES,
   isValidLanguage,
@@ -476,6 +480,24 @@ async function handleGET(request: Request) {
     baseline: pData.baseline,
     burnoutAssessments: pData.burnout,
     speechAnalyses: pData.speech,
+    reminderEvents: patientEmail
+      ? (
+          await env.DB.prepare(
+            "SELECT id, reminder_id, due_at, status, acted_at, alert_sent_at, created_at FROM reminder_events WHERE patient_email=? ORDER BY created_at DESC LIMIT 100"
+          )
+            .bind(patientEmail)
+            .all()
+            .catch(() => ({ results: [] }))
+        ).results
+      : [],
+    emergencyCard: patientEmail
+      ? await env.DB.prepare(
+          "SELECT full_name, age, home_address, emergency_contacts, doctor_name, doctor_phone, medicines, allergies, note, updated_at FROM emergency_cards WHERE patient_email=?"
+        )
+          .bind(patientEmail)
+          .first()
+          .catch(() => null)
+      : null,
   });
 }
 
@@ -641,8 +663,49 @@ async function handlePOST(request: Request) {
     return Response.json({ ok: true });
   }
   const patientEmail = patientFor(auth.profile);
+  if (patientEmail) {
+    await evaluateMissedRemindersForPatient(patientEmail).catch(() => {});
+    if (auth.profile.role === "caregiver") {
+      await maybeSendEveningSummaryForCaregiver(auth.user.email, patientEmail).catch(() => {});
+    }
+  }
   if (!patientEmail)
     return Response.json({ error: "Connect a patient first" }, { status: 400 });
+  if (action === "emergency-card:save") {
+    if (auth.profile.role !== "caregiver") {
+      return Response.json({ error: "Caregiver role required" }, { status: 403 });
+    }
+    const parsed = validateEmergencyCardInput(body.card ?? body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error }, { status: 400 });
+    }
+    const c = parsed.data;
+    await env.DB.prepare(
+      `INSERT INTO emergency_cards (patient_email, full_name, age, home_address, emergency_contacts, doctor_name, doctor_phone, medicines, allergies, note, updated_at, updated_by)
+       VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (patient_email) DO UPDATE SET
+         full_name=excluded.full_name, age=excluded.age, home_address=excluded.home_address,
+         emergency_contacts=excluded.emergency_contacts, doctor_name=excluded.doctor_name,
+         doctor_phone=excluded.doctor_phone, medicines=excluded.medicines,
+         allergies=excluded.allergies, note=excluded.note, updated_at=excluded.updated_at, updated_by=excluded.updated_by`
+    )
+      .bind(
+        patientEmail,
+        c.full_name,
+        c.age,
+        c.home_address,
+        JSON.stringify(c.emergency_contacts),
+        c.doctor_name,
+        c.doctor_phone,
+        c.medicines,
+        c.allergies,
+        c.note,
+        now,
+        auth.user.email
+      )
+      .run();
+    return Response.json({ ok: true });
+  }
   if (action === "safety-zone:update") {
     if (auth.profile.role !== "caregiver") return Response.json({ error: "Caregiver role required" }, { status: 403 });
     const lat = Number(body.latitude), lng = Number(body.longitude);
@@ -904,8 +967,9 @@ async function handlePOST(request: Request) {
         { error: "Title and time are required" },
         { status: 400 },
       );
+    const important = body.important ? 1 : 0;
     await env.DB.prepare(
-      "INSERT INTO reminders (patient_email,title,note,due_at,type,completed,created_by,created_at) VALUES (?,?,?,?,?,0,?,?)",
+      "INSERT INTO reminders (patient_email,title,note,due_at,type,completed,important,created_by,created_at) VALUES (?,?,?,?,?,0,?,?,?)",
     )
       .bind(
         patientEmail,
@@ -913,11 +977,73 @@ async function handlePOST(request: Request) {
         String(body.note || "").slice(0, 240),
         dueAt,
         String(body.type || "general"),
+        important,
         auth.user.email,
         now,
       )
-      .run();
+      .run()
+      .catch(async () => {
+        await env.DB.prepare(
+          "INSERT INTO reminders (patient_email,title,note,due_at,type,completed,created_by,created_at) VALUES (?,?,?,?,?,0,?,?)",
+        )
+          .bind(
+            patientEmail,
+            title,
+            String(body.note || "").slice(0, 240),
+            dueAt,
+            String(body.type || "general"),
+            auth.user.email,
+            now,
+          )
+          .run();
+      });
     return Response.json({ ok: true });
+  }
+  if (action === "reminder:confirm") {
+    const id = Number(body.id);
+    const status = String(body.status || "");
+    if (!Number.isInteger(id) || id <= 0 || !["done", "snoozed"].includes(status)) {
+      return Response.json({ error: "Invalid reminder confirmation" }, { status: 400 });
+    }
+    const owned = await env.DB.prepare(
+      "SELECT id, due_at, completed FROM reminders WHERE id=? AND patient_email=?",
+    )
+      .bind(id, patientEmail)
+      .first<{ id: number; due_at: string; completed: number }>();
+    if (!owned) {
+      return Response.json({ error: "Reminder not found" }, { status: 404 });
+    }
+    const actedAt =
+      typeof body.actedAt === "string" && !Number.isNaN(new Date(body.actedAt).getTime())
+        ? body.actedAt
+        : now;
+
+    if (status === "done") {
+      await env.DB.prepare("UPDATE reminders SET completed=1 WHERE id=?").bind(id).run();
+      await env.DB.prepare(
+        `INSERT INTO reminder_events (reminder_id, patient_email, due_at, status, acted_at)
+         VALUES (?, ?, ?, 'done', ?)
+         ON CONFLICT (reminder_id, due_at) DO UPDATE
+         SET status='done',
+             acted_at=LEAST(COALESCE(reminder_events.acted_at, excluded.acted_at), excluded.acted_at)`
+      )
+        .bind(id, patientEmail, owned.due_at, actedAt)
+        .run()
+        .catch(() => {});
+      return Response.json({ ok: true, status: "done" });
+    }
+
+    const nextDueAt = new Date(Date.now() + SNOOZE_MINUTES * 60 * 1000).toISOString();
+    await env.DB.prepare("UPDATE reminders SET due_at=? WHERE id=? AND completed=0")
+      .bind(nextDueAt, id)
+      .run();
+    await env.DB.prepare(
+      "INSERT INTO reminder_events (reminder_id, patient_email, due_at, status, acted_at) VALUES (?, ?, ?, 'snoozed', ?) ON CONFLICT (reminder_id, due_at) DO NOTHING"
+    )
+      .bind(id, patientEmail, owned.due_at, actedAt)
+      .run()
+      .catch(() => {});
+    return Response.json({ ok: true, status: "snoozed", dueAt: nextDueAt });
   }
   if (action === "reminder:toggle") {
     const id = Number(body.id);

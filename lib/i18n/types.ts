@@ -134,6 +134,8 @@ export interface TranslationDictionary {
     darkDesc: string;
     systemTitle: string;
     systemDesc: string;
+    lowDataTitle: string;
+    lowDataDesc: string;
     languageHeading: string;
     languageSubheading: string;
     billingHeading: string;
@@ -715,6 +717,54 @@ export interface TranslationDictionary {
       needs: string[];
       quickSuggestions: string[];
     };
+    reminderFlow: {
+      dueNowLabel: string;
+      doneBtn: string;
+      snoozeBtn: string;
+      savingBtn: string;
+      todayTitle: string;
+      noTodayReminders: string;
+      statusDone: string;
+      statusSnoozed: string;
+      statusMissed: string;
+      statusPending: string;
+      actedAtLabel: string;
+      sevenDayDone: string;
+      sevenDaySnoozed: string;
+      sevenDayMissed: string;
+    };
+    eveningSummary: {
+      title: string;
+      subtitle: string;
+      emptyDay: string;
+      privateMoodPrefix: string;
+    };
+    emergencyCard: {
+      title: string;
+      tileSubtitle: string;
+      enteredByFamilyBadge: string;
+      lastUpdatedLabel: string;
+      printBtn: string;
+      editBtn: string;
+      saveBtn: string;
+      savingBtn: string;
+      savedMsg: string;
+      staleWarning: string;
+      emptyState: string;
+      nameLabel: string;
+      ageLabel: string;
+      addressLabel: string;
+      contactsLabel: string;
+      contactNamePlaceholder: string;
+      contactPhonePlaceholder: string;
+      doctorLabel: string;
+      doctorPhoneLabel: string;
+      medicinesLabel: string;
+      allergiesLabel: string;
+      noteLabel: string;
+    };
+    offlineBarPrefix: string;
+    willSyncOnline: string;
     cogAnalysis: {
       title: string;
       insufficientFallback: string;
@@ -859,6 +909,9 @@ export interface TranslationDictionary {
       freqDaily: string;
       freqRisk: string;
       freqEveryGame: string;
+      eveningSummaryToggle: string;
+      eveningSummaryTimeLabel: string;
+      timezoneLabel: string;
       saveBtn: string;
       savingBtn: string;
       savedSuccess: string;

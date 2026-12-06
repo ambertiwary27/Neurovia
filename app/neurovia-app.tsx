@@ -1,7 +1,13 @@
 "use client";
 import "./dashboard-legacy.css";
 import dynamic from "next/dynamic";
-import { clearLocalUserData, saveDisplayPreferences } from "@/lib/storage";
+import { clearLocalUserData, getDisplayPreferences, saveDisplayPreferences } from "@/lib/storage";
+import {
+  flushOfflineReminderQueue,
+  loadOfflineEssentials,
+  queueOfflineReminderDone,
+  saveOfflineEssentials,
+} from "@/lib/offline-essentials";
 import { CareLinkApprovals } from "@/components/care-link-approvals";
 import { FeatureTile } from "@/components/dashboard/feature-tile";
 import { SosAlertBand } from "@/components/dashboard/sos-alert-band";
@@ -25,6 +31,11 @@ import { CognitiveHeatmapCalendar } from "@/components/dashboard/CognitiveHeatma
 import { DomainRadarChart } from "@/components/dashboard/DomainRadarChart";
 import { CaregiverBurnoutAssessment } from "@/components/dashboard/CaregiverBurnoutAssessment";
 import { CaregiverWellbeingSection } from "@/components/dashboard/CaregiverWellbeingSection";
+import { DueReminderCard } from "@/components/dashboard/DueReminderCard";
+import { CaregiverReminderToday } from "@/components/dashboard/CaregiverReminderToday";
+import { CaregiverEveningSummary } from "@/components/dashboard/CaregiverEveningSummary";
+import { EmergencyCardView } from "@/components/dashboard/EmergencyCardView";
+import { isReminderDue } from "@/lib/reminders/events";
 import { WeeklyReportButton } from "@/components/dashboard/WeeklyReportButton";
 import { SpeechInsightsCard } from "@/components/dashboard/SpeechInsightsCard";
 import { NotificationPreferences } from "@/components/dashboard/NotificationPreferences";
@@ -178,7 +189,7 @@ type Cognitive = {
   rating?: string;
 };
 type GameProgress = { level: number; bestScore: number; plays: number };
-type DashboardView = "overview" | "progress" | "reminders" | "games" | "care-team" | "safety" | "daily-activity" | "burnout";
+type DashboardView = "overview" | "progress" | "reminders" | "games" | "care-team" | "safety" | "daily-activity" | "burnout" | "emergency-card";
 type CareToolkitTab = "memories" | "voice" | "family" | "assistant" | "privacy";
 type CognitivePoint = {
   date: string;
@@ -2346,6 +2357,53 @@ export default function NeuroviaApp({
     applyTheme(newTheme);
   };
 
+  const [lowData, setLowData] = useState<boolean>(() => Boolean(getDisplayPreferences()?.lowData));
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine
+  );
+  const [offlineSavedAt, setOfflineSavedAt] = useState<string | null>(null);
+  const [willSyncOnline, setWillSyncOnline] = useState(false);
+
+  const handleLowDataChange = (enabled: boolean) => {
+    setLowData(enabled);
+    const prev = getDisplayPreferences() || {};
+    saveDisplayPreferences({ ...prev, lowData: enabled });
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.lowData = enabled ? "true" : "false";
+    }
+  };
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.lowData = lowData ? "true" : "false";
+    }
+  }, [lowData]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onOnline = () => {
+      setIsOnline(true);
+      const uid = state?.profile?.patient_code || "";
+      if (uid) {
+        void flushOfflineReminderQueue(uid, async (item) => {
+          await post({ action: "reminder:confirm", id: item.id, status: "done", actedAt: item.actedAt });
+        }).then((flushed) => {
+          if (flushed > 0) {
+            setWillSyncOnline(false);
+            void load();
+          }
+        });
+      }
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [state?.profile?.patient_code]);
+
   const [dashboardView, setDashboardView] = useState<DashboardView>("overview");
   const [pendingReminderIds, setPendingReminderIds] = useState<Set<number>>(() => new Set());
   const [emergencySending, setEmergencySending] = useState(false);
@@ -2536,6 +2594,22 @@ export default function NeuroviaApp({
       }
       const data = await r.json();
       setState(data);
+      setOfflineSavedAt(null);
+      if (data.profile?.patient_code) {
+        saveOfflineEssentials({
+          userId: data.profile.patient_code,
+          savedAt: new Date().toISOString(),
+          remindersToday: Array.isArray(data.reminders) ? data.reminders : [],
+          emergencyCard: data.emergencyCard || null,
+          caregiverToday:
+            data.profile.role === "caregiver"
+              ? {
+                  reminders: Array.isArray(data.reminders) ? data.reminders : [],
+                  reminderEvents: Array.isArray(data.reminderEvents) ? data.reminderEvents : [],
+                }
+              : null,
+        });
+      }
       const clientLang = getClientLanguage();
       const dbLang = data.profile?.preferred_language
         ? normalizeLanguage(data.profile.preferred_language)
@@ -2549,7 +2623,23 @@ export default function NeuroviaApp({
       setRole(!data.profile.consent_accepted && doctorPortal ? "doctor" : data.profile.role);
       setSetup(!data.profile.consent_accepted);
     } catch (e) {
-      setError(e instanceof Error ? translateApiError(getClientLanguage(), e.message) : dictionaries[getClientLanguage()].errors.somethingWentWrong);
+      const uid = state?.profile?.patient_code || "";
+      const cached = typeof navigator !== "undefined" && !navigator.onLine && uid ? loadOfflineEssentials(uid) : null;
+      if (cached) {
+        setOfflineSavedAt(cached.savedAt);
+        setState((prev) =>
+          prev
+            ? {
+                ...prev,
+                reminders: cached.remindersToday as any,
+                ...(cached.caregiverToday ? { reminderEvents: cached.caregiverToday.reminderEvents } : {}),
+                emergencyCard: cached.emergencyCard,
+              }
+            : prev
+        );
+      } else {
+        setError(e instanceof Error ? translateApiError(getClientLanguage(), e.message) : dictionaries[getClientLanguage()].errors.somethingWentWrong);
+      }
     } finally {
       loadingRef.current = false;
       setLoading(false);
@@ -2930,6 +3020,8 @@ export default function NeuroviaApp({
         onOpenChange={setSettingsOpen}
         currentTheme={currentTheme}
         onThemeChange={handleThemeChange}
+        lowData={lowData}
+        onLowDataChange={handleLowDataChange}
         currentLanguage={language}
         languages={languages}
         onLanguageChange={async (newLang) => {
@@ -2988,6 +3080,12 @@ export default function NeuroviaApp({
         userRole={state.profile?.role || "patient"}
       />
       <main className={`main-wrap ${dashboardView === "overview" && !isDoctor ? `overview-composition ${isCaregiver ? "caregiver-overview" : "patient-overview"}` : ""}`}>
+        {!isOnline && offlineSavedAt && (
+          <div role="status" className="mb-4 p-3 rounded-2xl border border-amber-300 bg-amber-50 text-xs font-semibold text-amber-950">
+            {dict.dashboard.offlineBarPrefix} {new Date(offlineSavedAt).toLocaleString()}
+            {willSyncOnline ? ` · ${dict.dashboard.willSyncOnline}` : ""}
+          </div>
+        )}
         {role === "patient" && <CareLinkApprovals links={state.careLinks || []} save={post} reload={() => load()} />}
         {dashboardView !== "overview" && (
           <button className="back-home" onClick={() => setDashboardView("overview")}>
@@ -3912,6 +4010,31 @@ function Patient({
     <>
       {view === "overview" && (
       <>
+      {(() => {
+        const dueReminder = (state.reminders || []).find((r: any) => isReminderDue(r));
+        if (!dueReminder) return null;
+        return (
+          <DueReminderCard
+            reminder={dueReminder}
+            onConfirm={async (id, status) => {
+              const actedAt = new Date().toISOString();
+              const uid = state.profile?.patient_code || "";
+              if (status === "done" && typeof navigator !== "undefined" && !navigator.onLine) {
+                if (uid) queueOfflineReminderDone(uid, id, actedAt);
+                return;
+              }
+              try {
+                await save({ action: "reminder:confirm", id, status, actedAt });
+                await reload();
+              } catch {
+                if (status === "done" && uid) {
+                  queueOfflineReminderDone(uid, id, actedAt);
+                }
+              }
+            }}
+          />
+        );
+      })()}
       <section className="cognitive-banner">
         <div className="score-orb">
           <Brain />
@@ -3970,7 +4093,7 @@ function Patient({
         </div>
 
         {/* Dedicated Standalone Full-Width SOS Alert Band */}
-        <div className="mb-6">
+        <div className="mb-6 space-y-3">
           <SosAlertBand
             onTriggerSos={() => !sosAccess.allowed ? triggerGate(dict.appExtras.sosModal.title, "normal") : sendEmergency()}
             title={t.emergency || dict.appExtras.sosModal.title}
@@ -3978,6 +4101,14 @@ function Patient({
             buttonLabel={dict.appExtras.sosModal.sendNowBtn}
             isLocked={!sosAccess.allowed}
           />
+          <button
+            type="button"
+            onClick={() => setView("emergency-card")}
+            className="w-full min-h-[48px] px-4 py-3 rounded-2xl border-2 border-rose-300 bg-white hover:bg-rose-50 text-rose-900 font-bold text-sm flex items-center justify-between transition cursor-pointer"
+          >
+            <span>{dict.dashboard.emergencyCard.title} — {dict.dashboard.emergencyCard.tileSubtitle}</span>
+            <ChevronRight className="w-4 h-4 shrink-0" />
+          </button>
         </div>
 
         {/* 5 Distinct Feature Tiles */}
@@ -4080,6 +4211,13 @@ function Patient({
       />
       <ModelDecisionTimeline decisions={state.aiDecisions || []} language={language} t={t} />
       </>}
+      {view === "emergency-card" && (
+        <EmergencyCardView
+          card={(state as any).emergencyCard || null}
+          canEdit={false}
+          onBack={() => setView("overview")}
+        />
+      )}
       {view === "reminders" && <>
       <section className="section-head">
         <div>
@@ -4278,6 +4416,17 @@ function Caregiver({
   );
   return (
     <>
+      {view === "emergency-card" && (
+        <EmergencyCardView
+          card={(state as any).emergencyCard || null}
+          canEdit={true}
+          onSave={async (cardData) => {
+            await save({ action: "emergency-card:save", card: cardData });
+            await reload();
+          }}
+          onBack={() => setView("overview")}
+        />
+      )}
       {(view === "overview" || view === "games") && <>
       {notifications.length > 0 && <section className="alert-feed"><h2>{t.careNotifications}</h2>{notifications.map((n) => <div className="alert-item" key={n.id}><b>{n.kind === "emergency" ? `🚨 ${t.emergencyAlert}` : n.kind}</b><span>{n.message}</span><small>{new Date(n.created_at).toLocaleString(locale)}</small></div>)}</section>}
       <div className="stat-grid">
@@ -4384,6 +4533,28 @@ function Caregiver({
             isLocked={!cgBurnoutAccess.allowed}
             requiredPlan="pro"
             onClick={() => !cgBurnoutAccess.allowed ? triggerGate(dict.dashboard.burnout.title, "pro") : setView("burnout")}
+          />
+          <FeatureTile
+            title={dict.dashboard.emergencyCard.title}
+            detail={dict.dashboard.emergencyCard.tileSubtitle}
+            icon={<HeartHandshake className="w-5 h-5" />}
+            onClick={() => setView("emergency-card")}
+          />
+        </div>
+      <div className="mt-8">
+          <CaregiverEveningSummary
+            reminders={state.reminders || []}
+            reminderEvents={(state as any).reminderEvents || []}
+            sessions={state.sessions || []}
+            safetyAlerts={state.safetyAlerts || []}
+            timeZone={(state.profile as any)?.notification_preferences?.timezone}
+          />
+        </div>
+        <div className="mt-8">
+          <CaregiverReminderToday
+            reminders={state.reminders || []}
+            events={(state as any).reminderEvents || []}
+            timeZone={(state.profile as any)?.notification_preferences?.timezone}
           />
         </div>
         <div className="mt-8">
@@ -4504,6 +4675,13 @@ function Caregiver({
         t={t}
       />
       </>}
+      {view === "emergency-card" && (
+        <EmergencyCardView
+          card={(state as any).emergencyCard || null}
+          canEdit={false}
+          onBack={() => setView("overview")}
+        />
+      )}
       {view === "reminders" && <>
       <section className="section-head">
         <div>

@@ -10,6 +10,8 @@ export const SENSITIVE_STORAGE_KEYS = [
   "neurovia_cached_state",
   "neurovia_subscription",
   "neurovia_daily_streak",
+  "neurovia_offline_essentials",
+  "neurovia_offline_done_queue",
 ] as const;
 
 /**
@@ -32,7 +34,7 @@ export function clearLocalUserData(): void {
 /**
  * Persists only non-sensitive user display preferences (e.g. language, theme).
  */
-export function saveDisplayPreferences(prefs: { language?: string; theme?: string }): void {
+export function saveDisplayPreferences(prefs: { language?: string; theme?: string; lowData?: boolean }): void {
   if (typeof window === "undefined" && typeof localStorage === "undefined") return;
   try {
     localStorage.setItem("neurovia_display_prefs", JSON.stringify(prefs));
@@ -41,7 +43,7 @@ export function saveDisplayPreferences(prefs: { language?: string; theme?: strin
   }
 }
 
-export function getDisplayPreferences(): { language?: string; theme?: string } | null {
+export function getDisplayPreferences(): { language?: string; theme?: string; lowData?: boolean } | null {
   if (typeof window === "undefined" && typeof localStorage === "undefined") return null;
   try {
     const raw = localStorage.getItem("neurovia_display_prefs");

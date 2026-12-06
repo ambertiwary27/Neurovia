@@ -39,9 +39,11 @@ export type ThemeOption = "light" | "dark" | "system";
 export interface SettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Appearance
+  // Appearance & Low Data
   currentTheme: ThemeOption;
   onThemeChange: (theme: ThemeOption) => void;
+  lowData?: boolean;
+  onLowDataChange?: (enabled: boolean) => void;
   // Language
   currentLanguage: string;
   languages: { id: string; name: string }[];
@@ -66,6 +68,8 @@ export function SettingsDialog({
   onOpenChange,
   currentTheme,
   onThemeChange,
+  lowData = false,
+  onLowDataChange,
   currentLanguage,
   languages,
   onLanguageChange,
@@ -294,6 +298,31 @@ export function SettingsDialog({
                   </span>
                 </button>
               </div>
+
+              {onLowDataChange && (
+                <div className="pt-4 border-t border-[var(--line)]">
+                  <button
+                    type="button"
+                    aria-pressed={lowData}
+                    onClick={() => onLowDataChange(!lowData)}
+                    className="w-full min-h-[48px] flex items-center justify-between p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface-soft)] text-left cursor-pointer"
+                  >
+                    <div>
+                      <b className="text-sm text-[var(--ink)] font-bold block">{s.lowDataTitle}</b>
+                      <span className="text-xs text-[var(--ink-soft)]">{s.lowDataDesc}</span>
+                    </div>
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                        lowData
+                          ? "bg-[var(--accent)] text-white border-[var(--accent)]"
+                          : "bg-[var(--surface)] text-[var(--ink)] border-[var(--line)]"
+                      }`}
+                    >
+                      {lowData ? "ON" : "OFF"}
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

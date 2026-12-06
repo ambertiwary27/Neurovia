@@ -28,6 +28,11 @@
       "kha": "DPDP Act 2023 & COPPA legal consent & Privacy/Terms clauses",
       "mni": "DPDP এক্ত ২০২৩ অমসুং COPPA লিগেল কনসেন্ত ক্লোজশিং",
       "nag": "DPDP Act 2023 aru COPPA legal consent wording"
+    },
+    "careEssentials.reminderEveningEmergencyOffline": {
+      "kha": "dashboard.reminderFlow, dashboard.eveningSummary, dashboard.emergencyCard, settings.lowDataTitle, dashboard.offlineBarPrefix, dashboard.willSyncOnline",
+      "mni": "dashboard.reminderFlow, dashboard.eveningSummary, dashboard.emergencyCard, settings.lowDataTitle, dashboard.offlineBarPrefix, dashboard.willSyncOnline",
+      "nag": "dashboard.reminderFlow, dashboard.eveningSummary, dashboard.emergencyCard, settings.lowDataTitle, dashboard.offlineBarPrefix, dashboard.willSyncOnline"
     }
   }
 }

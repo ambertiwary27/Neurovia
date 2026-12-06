@@ -31,6 +31,9 @@ export function NotificationPreferences({
     telegramTokenSet: Boolean(preferences.telegramTokenSet || preferences.telegramBotToken),
     telegramChatId: preferences.telegramChatId ?? "",
     frequency: preferences.frequency ?? "daily_summary",
+    eveningSummaryEnabled: preferences.eveningSummaryEnabled ?? true,
+    eveningSummaryTime: preferences.eveningSummaryTime ?? "20:00",
+    timezone: preferences.timezone ?? "Asia/Kolkata",
   });
 
   const [saving, setSaving] = useState(false);
@@ -217,29 +220,67 @@ export function NotificationPreferences({
         </div>
       </div>
 
-      {/* Frequency & Save */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{n.frequencyLabel}</label>
-          <select
-            value={prefs.frequency}
-            onChange={(e) => setPrefs({ ...prefs, frequency: e.target.value as any })}
-            className="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold"
-          >
-            <option value="daily_summary">{n.freqDaily}</option>
-            <option value="risk_changes_only">{n.freqRisk}</option>
-            <option value="all_sessions">{n.freqEveryGame}</option>
-          </select>
+      {/* Evening Summary & Frequency & Save */}
+      <div className="pt-4 border-t border-[var(--line)] dark:border-slate-800 space-y-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 min-h-[44px] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={prefs.eveningSummaryEnabled !== false}
+              onChange={(e) => setPrefs({ ...prefs, eveningSummaryEnabled: e.target.checked })}
+              className="w-4 h-4 accent-teal-700"
+            />
+            <span>{n.eveningSummaryToggle}</span>
+          </label>
+
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 min-h-[44px]">
+            <span>{n.eveningSummaryTimeLabel}</span>
+            <input
+              type="time"
+              value={prefs.eveningSummaryTime || "20:00"}
+              onChange={(e) => setPrefs({ ...prefs, eveningSummaryTime: e.target.value })}
+              className="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+            />
+          </label>
+
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 min-h-[44px]">
+            <span>{n.timezoneLabel}</span>
+            <select
+              value={prefs.timezone || "Asia/Kolkata"}
+              onChange={(e) => setPrefs({ ...prefs, timezone: e.target.value })}
+              className="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+            >
+              <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+              <option value="UTC">UTC</option>
+              <option value="America/New_York">America/New_York</option>
+              <option value="Europe/London">Europe/London</option>
+            </select>
+          </label>
         </div>
 
-        <button
-          type="button"
-          disabled={saving}
-          onClick={handleSave}
-          className="px-6 py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-md transition self-end sm:self-auto"
-        >
-          {saving ? n.savingBtn : n.saveBtn}
-        </button>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{n.frequencyLabel}</label>
+            <select
+              value={prefs.frequency}
+              onChange={(e) => setPrefs({ ...prefs, frequency: e.target.value as any })}
+              className="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold"
+            >
+              <option value="daily_summary">{n.freqDaily}</option>
+              <option value="risk_changes_only">{n.freqRisk}</option>
+              <option value="all_sessions">{n.freqEveryGame}</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSave}
+            className="min-h-[44px] px-6 py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-md transition self-end sm:self-auto"
+          >
+            {saving ? n.savingBtn : n.saveBtn}
+          </button>
+        </div>
       </div>
     </section>
   );

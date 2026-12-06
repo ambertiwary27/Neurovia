@@ -6894,3 +6894,10 @@ html[data-theme="dark"],
     transform: translateX(0);
   }
 }
+
+[data-low-data="true"] *,
+[data-low-data="true"] *::before,
+[data-low-data="true"] *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
