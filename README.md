@@ -107,3 +107,7 @@ See [`SECURITY.md`](SECURITY.md), [`docs/security.md`](docs/security.md), and [`
 - [AI/ML documentation](docs/AI_ML_DOCUMENTATION.md)
 
 `worker/`, `build/`, `.openai/`, `vite.config.ts`, `drizzle/`, and `db/schema.ts` are historical Sites references, excluded from the active runtime. Do not use them to provision this database.
+## Contributors
+
+- **Amber Kumar Tiwary** ([@ambertiwary27](https://github.com/ambertiwary27))
+- **Simran Tiwary** ([@tiwarisimran090-sketch](https://github.com/tiwarisimran090-sketch))
