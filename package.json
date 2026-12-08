@@ -90,7 +90,8 @@
     "wrangler": "^4.166.0"
   },
   "overrides": {
-    "image-size": "^2.1.0"
+    "image-size": "^2.1.0",
+    "tar": "^8.1.5"
   },
   "type": "module"
 }
