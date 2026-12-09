@@ -442,7 +442,7 @@ export const ta: TranslationDictionary = {
     backoffNotice: "அதிக முறை முயற்சி செய்துவிட்டீர்கள். {{seconds}} விநாடிகள் காத்திருக்கவும்.",
   },
   marketing: {
-    header: { mainNavAria: "முதன்மை வழிசெலுத்தல்", dashboard: "டாஷ்போர்டு" },
+    header: { mainNavAria: "முதன்மை வழிசெலுத்தல்", dashboard: "டாஷ்போர்டு", themeLight: "பகல்", themeDark: "இரவு", toggleThemeAria: "{{mode}} பயன்முறைக்கு மாற்று" },
     footer: { navAria: "அடிக்குறிப்பு வழிசெலுத்தல்", nonDiagnosticLabel: "நோயறிதல் சாராத பராமரிப்பு அறிவிப்பு:", copyright: "© {{year}} Neurovia Care. கண்ணியத்துடனும் அன்புடனும் உருவாக்கப்பட்டது.", overviewLink: "மேலோட்டம்", pricingLink: "விலை", contactLink: "தொடர்பு", privacyLink: "தனியுரிமைக் கொள்கை", termsLink: "விதிமுறைகள்", refundLink: "பணம் திரும்பப் பெறும் கொள்கை", deleteAccountLink: "கணக்கை நீக்கு" },
     consentBanner: { ariaLabel: "தனியுரிமை & குக்கீகள்", text: "உங்கள் அமர்வையும் மொழித் தேர்வையும் செயலில் வைத்திருக்கத் தேவையான சேமிப்பகத்தை மட்டுமே பயன்படுத்துகிறோம்.", privacyLink: "தனியுரிமைக் கொள்கையில் மேலும் அறிக", acceptBtn: "புரிந்தது" },
     homeView: { platformPill: "நினைவாற்றல் பராமரிப்புத் தளம்", privateByDesign: "வடிவமைப்பிலேயே தனிப்பட்டது", nineLanguages: "9 மொழிகளில் கிடைக்கிறது", oneTapSos: "1-தட்டு குடும்ப SOS", afternoonMedicineTitle: "மதிய மருந்து", recommended: "பரிந்துரைக்கப்பட்டது", billedAnnually: "ஆண்டுக்கு ஒருமுறை கட்டணம்", choosePlan: "தேர்ந்தெடு", selectLanguageLabel: "மொழியைத் தேர்ந்தெடு", languageAriaLabel: "மொழியை {{name}}-ஆக மாற்று", downloadAndroidApk: "Android செயலியைப் பதிவிறக்கவும் (.apk)", downloadMacDmg: "macOS செயலியைப் பதிவிறக்கவும் (.dmg)" },

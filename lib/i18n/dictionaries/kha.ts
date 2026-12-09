@@ -442,7 +442,7 @@ export const kha: TranslationDictionary = {
     backoffNotice: "La pyrshang bun sien palat. Sngewbha ap {{seconds}} sekond.",
   },
   marketing: {
-    header: { mainNavAria: "Ka Navigation Kongsan", dashboard: "Dashboard" },
+    header: { mainNavAria: "Ka Navigation Kongsan", dashboard: "Dashboard", themeLight: "Sngi", themeDark: "Miet", toggleThemeAria: "Kylliang sha {{mode}} mode" },
     footer: { navAria: "Footer Navigation", nonDiagnosticLabel: "Jingpynbna jingsumar:", copyright: "© {{year}} Neurovia Care. La shna na ka bynta ka burom bad jingsngewlem.", overviewLink: "Overview", pricingLink: "Ki Dor", contactLink: "Contact", privacyLink: "Privacy Policy", termsLink: "Ki Kyndon", refundLink: "Refund Policy", deleteAccountLink: "Pynduh Account" },
     consentBanner: { ariaLabel: "Privacy bad cookies", text: "Ngi pyndonkam tang ïa ka storage ba donkam ban ri ïa ka session bad ka ktien ba phi jied.", privacyLink: "Pule shuh ha ka Privacy Policy", acceptBtn: "Sngewthuh" },
     homeView: { platformPill: "Ka Platform Sumar Jingmut", privateByDesign: "Shimet naduh kaba sdang", nineLanguages: "Don ha 9 tylli ki ktien", oneTapSos: "1-Tap Family SOS", afternoonMedicineTitle: "Dawai Janmiet", recommended: "Ba Bha Tam", billedAnnually: "siew man u snem", choosePlan: "Jied", selectLanguageLabel: "Jied Ka Ktien", languageAriaLabel: "Kylliang ka ktien sha {{name}}", downloadAndroidApk: "Shim ia ka Android App (.apk)", downloadMacDmg: "Shim ia ka macOS App (.dmg)" },
