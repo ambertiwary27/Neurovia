@@ -461,6 +461,7 @@ export interface TranslationDictionary {
       selectLanguageLabel: string;
       languageAriaLabel: string;
       downloadAndroidApk: string;
+      downloadMacDmg: string;
     };
     overview: {
       badge: string;

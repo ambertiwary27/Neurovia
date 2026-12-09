@@ -445,7 +445,7 @@ export const as: TranslationDictionary = {
     header: { mainNavAria: "মুখ্য নেভিগেশ্যন", dashboard: "ডেশ্বব’ৰ্ড" },
     footer: { navAria: "ফুটাৰ নেভিগেশ্যন", nonDiagnosticLabel: "অ-ৰোগনিৰ্ণয় যত্ন জাননী:", copyright: "© {{year}} Neurovia Care. মৰ্যাদা আৰু আন্তৰিকতাৰে নিৰ্মিত।", overviewLink: "সামগ্ৰিক", pricingLink: "নিৰিখ", contactLink: "যোগাযোগ", privacyLink: "গোপনীয়তা নীতি", termsLink: "চৰ্তাৱলী", refundLink: "ৰিফাণ্ড নীতি", deleteAccountLink: "একাউণ্ট মচক" },
     consentBanner: { ariaLabel: "গোপনীয়তা আৰু কুকিজ", text: "আপোনাৰ যত্ন ছেশ্বন আৰু ভাষাৰ পছন্দ সক্ৰিয় ৰাখিবলৈ আমি কেৱল আৱশ্যকীয় ষ্ট’ৰেজ ব্যৱহাৰ কৰোঁ।", privacyLink: "গোপনীয়তা নীতিত সবিশেষ চাওক", acceptBtn: "বুজিলোঁ" },
-    homeView: { platformPill: "জ্ঞানীয় যত্ন মঞ্চ", privateByDesign: "আৰম্ভণিৰ পৰাই গোপনীয়", nineLanguages: "৯টা ভাষাত উপলব্ধ", oneTapSos: "১-টেপ পাৰিবাৰিক SOS", afternoonMedicineTitle: "আবেলিৰ ঔষধ", recommended: "পৰামৰ্শিত", billedAnnually: "বছৰেকীয়া বিলিং", choosePlan: "বাছক", selectLanguageLabel: "ভাষা বাছনি", languageAriaLabel: "ভাষা {{name}}-লৈ সলাওক", downloadAndroidApk: "Android এপ্প ডাউনলোড কৰক (.apk)" },
+    homeView: { platformPill: "জ্ঞানীয় যত্ন মঞ্চ", privateByDesign: "আৰম্ভণিৰ পৰাই গোপনীয়", nineLanguages: "৯টা ভাষাত উপলব্ধ", oneTapSos: "১-টেপ পাৰিবাৰিক SOS", afternoonMedicineTitle: "আবেলিৰ ঔষধ", recommended: "পৰামৰ্শিত", billedAnnually: "বছৰেকীয়া বিলিং", choosePlan: "বাছক", selectLanguageLabel: "ভাষা বাছনি", languageAriaLabel: "ভাষা {{name}}-লৈ সলাওক", downloadAndroidApk: "Android এপ্প ডাউনলোড কৰক (.apk)", downloadMacDmg: "macOS এপ্প ডাউনলোড কৰক (.dmg)" },
     overview: {
       badge: "ই কেনেকৈ কাম কৰে",
       heroTitle: "চিন্তাশীল যত্ন সমন্বয়, খোজত খোজ মিলাই।",
