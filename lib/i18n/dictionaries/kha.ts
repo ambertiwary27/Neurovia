@@ -445,7 +445,7 @@ export const kha: TranslationDictionary = {
     header: { mainNavAria: "Ka Navigation Kongsan", dashboard: "Dashboard" },
     footer: { navAria: "Footer Navigation", nonDiagnosticLabel: "Jingpynbna jingsumar:", copyright: "© {{year}} Neurovia Care. La shna na ka bynta ka burom bad jingsngewlem.", overviewLink: "Overview", pricingLink: "Ki Dor", contactLink: "Contact", privacyLink: "Privacy Policy", termsLink: "Ki Kyndon", refundLink: "Refund Policy", deleteAccountLink: "Pynduh Account" },
     consentBanner: { ariaLabel: "Privacy bad cookies", text: "Ngi pyndonkam tang ïa ka storage ba donkam ban ri ïa ka session bad ka ktien ba phi jied.", privacyLink: "Pule shuh ha ka Privacy Policy", acceptBtn: "Sngewthuh" },
-    homeView: { platformPill: "Ka Platform Sumar Jingmut", privateByDesign: "Shimet naduh kaba sdang", nineLanguages: "Don ha 9 tylli ki ktien", oneTapSos: "1-Tap Family SOS", afternoonMedicineTitle: "Dawai Janmiet", recommended: "Ba Bha Tam", billedAnnually: "siew man u snem", choosePlan: "Jied", selectLanguageLabel: "Jied Ka Ktien", languageAriaLabel: "Kylliang ka ktien sha {{name}}" },
+    homeView: { platformPill: "Ka Platform Sumar Jingmut", privateByDesign: "Shimet naduh kaba sdang", nineLanguages: "Don ha 9 tylli ki ktien", oneTapSos: "1-Tap Family SOS", afternoonMedicineTitle: "Dawai Janmiet", recommended: "Ba Bha Tam", billedAnnually: "siew man u snem", choosePlan: "Jied", selectLanguageLabel: "Jied Ka Ktien", languageAriaLabel: "Kylliang ka ktien sha {{name}}", downloadAndroidApk: "Download Android App (.apk)" },
     overview: {
       badge: "Kumno ka treikam",
       heroTitle: "Ka jingsumar ba don jingpyrkhat, shi kyrdan ha kawei.",

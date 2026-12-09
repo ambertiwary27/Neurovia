@@ -497,6 +497,7 @@ export const en: TranslationDictionary = {
       choosePlan: "Choose",
       selectLanguageLabel: "Select Language",
       languageAriaLabel: "Switch language to {{name}}",
+      downloadAndroidApk: "Download Android App (.apk)",
     },
     overview: {
       badge: "How it works",
