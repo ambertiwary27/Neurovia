@@ -430,6 +430,9 @@ export interface TranslationDictionary {
     header: {
       mainNavAria: string;
       dashboard: string;
+      themeLight: string;
+      themeDark: string;
+      toggleThemeAria: string;
     };
     footer: {
       navAria: string;

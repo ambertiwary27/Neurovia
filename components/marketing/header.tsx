@@ -7,6 +7,7 @@ import { useTranslation } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { MenuIcon, CloseIcon } from "./icons";
 import { LanguageSwitcher } from "./language-switcher";
+import { ThemeToggle } from "./theme-toggle";
 
 interface HeaderProps {
   currentPath?: string;
@@ -97,6 +98,7 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Accessible Universal Language Switcher */}
           <LanguageSwitcher />
+          <ThemeToggle />
 
           {/* Desktop Auth & CTAs (strictly hidden below lg / 1024px) */}
           <div className="hidden lg:flex items-center gap-3">

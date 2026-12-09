@@ -442,7 +442,7 @@ export const nag: TranslationDictionary = {
     backoffNotice: "Bisi bar try hoise. Please {{seconds}} seconds rukhibi.",
   },
   marketing: {
-    header: { mainNavAria: "Main Navigation", dashboard: "Dashboard" },
+    header: { mainNavAria: "Main Navigation", dashboard: "Dashboard", themeLight: "Din", themeDark: "Raat", toggleThemeAria: "{{mode}} mode te change koribi" },
     footer: { navAria: "Footer Navigation", nonDiagnosticLabel: "Non-diagnostic notice:", copyright: "© {{year}} Neurovia Care. Izzat aru morom nimite bonai ase.", overviewLink: "Overview", pricingLink: "Pricing", contactLink: "Contact", privacyLink: "Privacy Policy", termsLink: "Terms of Service", refundLink: "Refund Policy", deleteAccountLink: "Delete Account" },
     consentBanner: { ariaLabel: "Privacy & cookies", text: "Apuni laga session aru bhasha active rakhibole essential storage use kori ase.", privacyLink: "Privacy Policy te sabi", acceptBtn: "Bujise" },
     homeView: { platformPill: "Cognitive Care Platform", privateByDesign: "Design pora private", nineLanguages: "9 bhasha te ase", oneTapSos: "1-Tap Family SOS", afternoonMedicineTitle: "Dupur Laga Dawai", recommended: "Bhal Choice", billedAnnually: "bosor hisab", choosePlan: "Choose", selectLanguageLabel: "Bhasha Choose", languageAriaLabel: "Bhasha {{name}} te change koribi", downloadAndroidApk: "Android App Download Koribi (.apk)", downloadMacDmg: "macOS App Download Koribi (.dmg)" },

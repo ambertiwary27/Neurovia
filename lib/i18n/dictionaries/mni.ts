@@ -442,7 +442,7 @@ export const mni: TranslationDictionary = {
     backoffNotice: "য়াম্না তোয়না হোৎনরে। চানবিদুনা {{seconds}} সেকেন্দ ঙাইবিয়ু।",
   },
   marketing: {
-    header: { mainNavAria: "মরুওইবা নেভিগেসন", dashboard: "দেসবোর্দ" },
+    header: { mainNavAria: "মরুওইবা নেভিগেসন", dashboard: "দেসবোর্দ", themeLight: "নুংথিল", themeDark: "অহিং", toggleThemeAria: "{{mode}} মোদদা হোংদোকউ" },
     footer: { navAria: "ফুতর নেভিগেসন", nonDiagnosticLabel: "মেদিকেল দাইগনোসিস নত্তবা খঙহনবা:", copyright: "© {{year}} Neurovia Care. ইজ্জত অমসুং মীনুংশিগীদমক শেম্বা।", overviewLink: "ওভরভিউ", pricingLink: "মমল", contactLink: "কন্তেক্ত", privacyLink: "প্রাইভেসি পোলিসি", termsLink: "সর্ভিস নিয়ম", refundLink: "রিফন্দ পোলিসি", deleteAccountLink: "একাউন্ত মুথৎপা" },
     consentBanner: { ariaLabel: "প্রাইভেসি অমসুং কুকি", text: "নহাক্কী কেয়র সেসন অমসুং লোনগী খনবা অদু থম্নবা মথৌ তাবা স্তোরেজখক্তমক শিজিন্নৈ।", privacyLink: "প্রাইভেসি পোলিসিদা হেন্না খঙউ", acceptBtn: "খঙলে" },
     homeView: { platformPill: "কগনিতিভ কেয়র প্লেতফোর্ম", privateByDesign: "দিজাইন্দগী প্রাইভেত", nineLanguages: "লোন ৯দা ফংই", oneTapSos: "১-তেপ ইমুং SOS", afternoonMedicineTitle: "নুংথিলগী হিদাক", recommended: "রিকমেন্দেদ", billedAnnually: "চহীগী বিলিং", choosePlan: "খল্লো", selectLanguageLabel: "লোন খল্লো", languageAriaLabel: "লোন {{name}}-দা হোংদোকউ", downloadAndroidApk: "Android এপ্প দাউনলোদ তৌউ (.apk)", downloadMacDmg: "macOS এপ্প দাউনলোদ তৌউ (.dmg)" },

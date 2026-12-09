@@ -467,6 +467,9 @@ export const en: TranslationDictionary = {
     header: {
       mainNavAria: "Main Navigation",
       dashboard: "Dashboard",
+      themeLight: "Light",
+      themeDark: "Night",
+      toggleThemeAria: "Switch to {{mode}} mode",
     },
     footer: {
       navAria: "Footer Navigation",

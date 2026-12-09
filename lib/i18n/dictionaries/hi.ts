@@ -467,6 +467,9 @@ export const hi: TranslationDictionary = {
     header: {
       mainNavAria: "मुख्य नेविगेशन",
       dashboard: "डैशबोर्ड",
+      themeLight: "दिन",
+      themeDark: "रात",
+      toggleThemeAria: "{{mode}} मोड पर बदलें",
     },
     footer: {
       navAria: "फ़ुटर नेविगेशन",
