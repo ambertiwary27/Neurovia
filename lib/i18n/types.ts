@@ -460,6 +460,7 @@ export interface TranslationDictionary {
       choosePlan: string;
       selectLanguageLabel: string;
       languageAriaLabel: string;
+      downloadAndroidApk: string;
     };
     overview: {
       badge: string;

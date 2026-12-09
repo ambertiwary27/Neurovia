@@ -497,6 +497,7 @@ export const mr: TranslationDictionary = {
       choosePlan: "निवडा",
       selectLanguageLabel: "भाषा निवडा",
       languageAriaLabel: "भाषा {{name}} वर बदला",
+      downloadAndroidApk: "Android अ‍ॅप डाउनलोड करा (.apk)",
     },
     overview: {
       badge: "हे कसे कार्य करते",

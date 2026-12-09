@@ -74,6 +74,16 @@ export function MarketingHomeView() {
                 </Link>
               </div>
 
+              <div>
+                <a
+                  href="https://github.com/ambertiwary27/Neurovia/releases/latest/download/Neurovia.apk"
+                  download="Neurovia.apk"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--card-border)] bg-white px-4 py-2 text-sm font-semibold text-ink shadow-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky"
+                >
+                  <span>{hv.downloadAndroidApk}</span>
+                </a>
+              </div>
+
               {/* Trust Signal Line */}
               <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-ink-soft font-medium">
                 <div className="flex items-center gap-1.5">

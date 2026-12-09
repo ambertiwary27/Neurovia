@@ -445,7 +445,7 @@ export const bn: TranslationDictionary = {
     header: { mainNavAria: "প্রধান নেভিগেশন", dashboard: "ড্যাশবোর্ড" },
     footer: { navAria: "ফুটার নেভিগেশন", nonDiagnosticLabel: "অ-রোগনির্ণয়মূলক যত্ন বিজ্ঞপ্তি:", copyright: "© {{year}} Neurovia Care. মর্যাদা ও আন্তরিকতার সাথে নির্মিত।", overviewLink: "সারসংক্ষেপ", pricingLink: "মূল্য", contactLink: "যোগাযোগ", privacyLink: "গোপনীয়তা নীতি", termsLink: "শর্তাবলী", refundLink: "রিফান্ড নীতি", deleteAccountLink: "অ্যাকাউন্ট মুছুন" },
     consentBanner: { ariaLabel: "গোপনীয়তা ও কুকিজ", text: "আপনার যত্ন সেশন ও পছন্দের ভাষা সক্রিয় রাখতে আমরা শুধু প্রয়োজনীয় স্টোরেজ ব্যবহার করি।", privacyLink: "গোপনীয়তা নীতিতে বিস্তারিত জানুন", acceptBtn: "বুঝেছি" },
-    homeView: { platformPill: "কগনিটিভ কেয়ার প্ল্যাটফর্ম", privateByDesign: "নকশা থেকেই গোপনীয়", nineLanguages: "৯টি ভাষায় উপলব্ধ", oneTapSos: "১-ট্যাপ পারিবারিক SOS", afternoonMedicineTitle: "বিকেলের ওষুধ", recommended: "সুপারিশকৃত", billedAnnually: "বার্ষিক বিলিং", choosePlan: "বেছে নিন", selectLanguageLabel: "ভাষা নির্বাচন", languageAriaLabel: "ভাষা {{name}}-এ পরিবর্তন করুন" },
+    homeView: { platformPill: "কগনিটিভ কেয়ার প্ল্যাটফর্ম", privateByDesign: "নকশা থেকেই গোপনীয়", nineLanguages: "৯টি ভাষায় উপলব্ধ", oneTapSos: "১-ট্যাপ পারিবারিক SOS", afternoonMedicineTitle: "বিকেলের ওষুধ", recommended: "সুপারিশকৃত", billedAnnually: "বার্ষিক বিলিং", choosePlan: "বেছে নিন", selectLanguageLabel: "ভাষা নির্বাচন", languageAriaLabel: "ভাষা {{name}}-এ পরিবর্তন করুন", downloadAndroidApk: "Android অ্যাপ ডাউনলোড করুন (.apk)" },
     overview: {
       badge: "এটি কীভাবে কাজ করে",
       heroTitle: "চিন্তাশীল যত্ন সমন্বয়, ধাপে ধাপে।",
