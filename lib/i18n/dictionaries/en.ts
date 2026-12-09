@@ -498,6 +498,7 @@ export const en: TranslationDictionary = {
       selectLanguageLabel: "Select Language",
       languageAriaLabel: "Switch language to {{name}}",
       downloadAndroidApk: "Download Android App (.apk)",
+      downloadMacDmg: "Download macOS App (.dmg)",
     },
     overview: {
       badge: "How it works",

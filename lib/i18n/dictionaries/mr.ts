@@ -498,6 +498,7 @@ export const mr: TranslationDictionary = {
       selectLanguageLabel: "भाषा निवडा",
       languageAriaLabel: "भाषा {{name}} वर बदला",
       downloadAndroidApk: "Android अ‍ॅप डाउनलोड करा (.apk)",
+      downloadMacDmg: "macOS अ‍ॅप डाउनलोड करा (.dmg)",
     },
     overview: {
       badge: "हे कसे कार्य करते",
