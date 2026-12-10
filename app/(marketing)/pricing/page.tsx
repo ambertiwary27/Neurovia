@@ -765,7 +765,7 @@ export default function PricingPage() {
                         ? p.openingGateway
                         : verifying
                           ? dict.common.loading
-                          : localizedPlan.cta}
+                          : localizedPlan.cta.replace(/₹[\d,]+/, formatCurrencyINR(price))}
                     </button>
                   )}
                 </div>
@@ -798,7 +798,9 @@ export default function PricingPage() {
               onClick={() => handleSubscribe("normal")}
               className="marketing-btn-outline shrink-0 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              {loadingPlan === "normal" ? p.openingGateway : planCopy.normal.cta}
+              {loadingPlan === "normal"
+                ? p.openingGateway
+                : planCopy.normal.cta.replace(/₹[\d,]+/, formatCurrencyINR(getPrice("normal", interval)))}
             </button>
           )}
         </div>
