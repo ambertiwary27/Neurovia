@@ -439,7 +439,7 @@ export function InAppPricingModal({
                         </>
                       ) : (
                         <>
-                          <span>{locPlan.cta}</span>
+                          <span>{locPlan.cta.replace(/₹[\d,]+/, formatCurrencyINR(price))}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </>
                       )}
