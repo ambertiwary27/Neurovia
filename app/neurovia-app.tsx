@@ -3960,6 +3960,7 @@ function Patient({
   const locale = LOCALE_BY_LANGUAGE[normLang] || "en-IN";
   const [reminderView, setReminderView] = useState<"upcoming" | "completed">("upcoming");
   const [showAllCompleted, setShowAllCompleted] = useState(false);
+  const [dismissedDueIds, setDismissedDueIds] = useState<Set<number>>(() => new Set());
   const upcomingReminders = state.reminders.filter((r) => !r.completed);
   const completedReminders = state.reminders
     .filter((r) => r.completed)
@@ -4011,7 +4012,7 @@ function Patient({
       {view === "overview" && (
       <>
       {(() => {
-        const dueReminder = (state.reminders || []).find((r: any) => isReminderDue(r));
+        const dueReminder = (state.reminders || []).find((r: any) => !dismissedDueIds.has(r.id) && isReminderDue(r));
         if (!dueReminder) return null;
         return (
           <DueReminderCard
@@ -4019,17 +4020,31 @@ function Patient({
             onConfirm={async (id, status) => {
               const actedAt = new Date().toISOString();
               const uid = state.profile?.patient_code || "";
+              const markDismissed = () =>
+                setDismissedDueIds((prev) => {
+                  const next = new Set(prev);
+                  next.add(id);
+                  return next;
+                });
               if (status === "done" && typeof navigator !== "undefined" && !navigator.onLine) {
                 if (uid) queueOfflineReminderDone(uid, id, actedAt);
+                markDismissed();
                 return;
               }
               try {
                 await save({ action: "reminder:confirm", id, status, actedAt });
+                markDismissed();
                 await reload();
-              } catch {
-                if (status === "done" && uid) {
+              } catch (err) {
+                const isNetworkFailure =
+                  (typeof navigator !== "undefined" && !navigator.onLine) ||
+                  err instanceof TypeError;
+                if (status === "done" && uid && isNetworkFailure) {
                   queueOfflineReminderDone(uid, id, actedAt);
+                  markDismissed();
+                  return;
                 }
+                throw err;
               }
             }}
           />

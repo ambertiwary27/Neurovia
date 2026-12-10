@@ -14,11 +14,15 @@ export function DueReminderCard({ reminder, onConfirm }: DueReminderCardProps) {
   const { dict, formatTime } = useTranslation();
   const r = dict.dashboard.reminderFlow;
   const [busy, setBusy] = useState<"done" | "snoozed" | null>(null);
+  const [error, setError] = useState("");
 
   const handleAction = async (status: "done" | "snoozed") => {
     setBusy(status);
+    setError("");
     try {
       await onConfirm(reminder.id, status);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : dict.errors.somethingWentWrong);
     } finally {
       setBusy(null);
     }
@@ -42,6 +46,12 @@ export function DueReminderCard({ reminder, onConfirm }: DueReminderCardProps) {
           </h3>
         </div>
       </div>
+
+      {error ? (
+        <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         <button
