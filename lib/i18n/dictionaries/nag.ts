@@ -517,7 +517,7 @@ export const nag: TranslationDictionary = {
         { heading: "3. Ki Data Rakhe", paragraphs: [], bullets: [{ lead: "Account:", text: "Email aru token; password save nokore." }, { lead: "Cognitive Data:", text: "Game time aru daily log." }, { lead: "Location:", text: "Safety zone aru SOS nimite coordinates." }, { lead: "Contacts:", text: "SMS/WhatsApp nimite diya numbers." }, { lead: "Payment:", text: "Razorpay tokens; card number ba UPI PIN save nokore." }] },
         { heading: "4. Doctor Access", paragraphs: ["Sob data RLS te locked thake. Dui condition chara doctor sabo napare:", "Ghor address aru phone doctor pora lukai rakhe."], ordered: ["Doctor verify hoise hobo lage.", "Family doctor link approve koribole lage."] },
         { heading: "5. Apuni Laga Adhikar", paragraphs: ["Sob data laga malik apuni:"], bullets: [{ lead: "Export:", text: "1 click te JSON download koribo." }, { lead: "Delete:", text: "Request korile DPDP rules hisab sob delete hoijabo." }] },
-        { heading: "6. Contact", paragraphs: ["Data privacy nimite neurovia2707@gmail.com te likhibi."] },
+        { heading: "6. Grievance Officer, Providers & Retention", paragraphs: ["Grievance Officer: Amber Kumar Tiwary — privacy aru data delete nimite neurovia2707@gmail.com te likhibi (48 hours bhitor te reply aru 30 days te solve koribo).", "Use kora service providers: Supabase, Vercel, Razorpay, Resend, aru Cloudflare Turnstile.", "Account delete korile active data turant delete hoi."] },
       ],
       returnHome: "Home te wapas jai",
     },

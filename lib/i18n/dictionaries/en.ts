@@ -695,8 +695,12 @@ export const en: TranslationDictionary = {
           ],
         },
         {
-          heading: "6. Contacting the Data Privacy Desk",
-          paragraphs: ["For questions about data protection, privacy rights, or data deletion, contact our privacy desk at neurovia2707@gmail.com."],
+          heading: "6. Grievance Officer, Third-Party Processors & Retention",
+          paragraphs: [
+            "Grievance Officer: Amber Kumar Tiwary — contact neurovia2707@gmail.com for privacy rights, consent withdrawal, or data deletion requests. Requests are acknowledged within 48 hours and resolved within 30 days.",
+            "Trusted infrastructure providers used strictly to operate the service: Supabase (authentication, database, private media storage), Vercel (application hosting), Razorpay (payments), Resend (authentication emails), and Cloudflare Turnstile (bot protection).",
+            "Active account records and private media are erased immediately upon account deletion, subject to standard encrypted provider backup expiry.",
+          ],
         },
       ],
       returnHome: "Return to home page",
