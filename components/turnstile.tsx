@@ -42,6 +42,12 @@ export function Turnstile({
 }: TurnstileProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const onVerifyRef = useRef(onVerify);
+  const onExpireRef = useRef(onExpire);
+  const onErrorRef = useRef(onError);
+  onVerifyRef.current = onVerify;
+  onExpireRef.current = onExpire;
+  onErrorRef.current = onError;
   const siteKey =
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
     (process.env.NODE_ENV !== "production" ? "1x00000000000000000000AA" : "");
@@ -67,13 +73,13 @@ export function Turnstile({
         const id = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
           callback: (token: string) => {
-            if (isMounted) onVerify(token);
+            if (isMounted) onVerifyRef.current(token);
           },
           "expired-callback": () => {
-            if (isMounted) onExpire?.();
+            if (isMounted) onExpireRef.current?.();
           },
           "error-callback": (err) => {
-            if (isMounted) onError?.(err);
+            if (isMounted) onErrorRef.current?.(err);
           },
           theme,
           size,
@@ -118,7 +124,7 @@ export function Turnstile({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, theme, size, onVerify, onExpire, onError]);
+  }, [siteKey, theme, size]);
 
   if (!siteKey) {
     return null;
