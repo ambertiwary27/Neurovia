@@ -557,7 +557,7 @@ export default function PricingPage() {
     }
   };
 
-  const plansToDisplay: PlanTier[] = ["lite", "pro"];
+  const plansToDisplay: PlanTier[] = ["normal", "lite", "pro"];
 
   return (
     <div className="space-y-16 sm:space-y-24 pb-28">
@@ -678,7 +678,7 @@ export default function PricingPage() {
 
       {/* Plan Cards */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-8 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
           {plansToDisplay.map((planId) => {
             const localizedPlan = planCopy[planId];
             const price = getPrice(planId, interval);
@@ -772,37 +772,6 @@ export default function PricingPage() {
               </div>
             );
           })}
-        </div>
-
-        {/* Starter Normal Plan Option */}
-        <div className="max-w-4xl p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-ink dark:text-slate-100">{planCopy.normal.name}</h3>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-ink dark:text-slate-200 border border-slate-200 dark:border-slate-700 tabular-nums">
-                {formatCurrencyINR(getPrice("normal", interval))} {interval === "yearly" ? p.perYear : p.perMonth}
-              </span>
-            </div>
-            <p className="text-sm text-ink-soft dark:text-slate-400 mt-1">
-              {planCopy.normal.tagline}
-            </p>
-          </div>
-          {activeSubscription?.tier === "normal" ? (
-            <Link href="/dashboard" className="marketing-btn-primary shrink-0 text-center">
-              {p.currentBadge} · {dict.marketing.header.dashboard}
-            </Link>
-          ) : (
-            <button
-              type="button"
-              disabled={loadingPlan === "normal" || verifying}
-              onClick={() => handleSubscribe("normal")}
-              className="marketing-btn-outline shrink-0 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              {loadingPlan === "normal"
-                ? p.openingGateway
-                : planCopy.normal.cta.replace(/₹[\d,]+/, formatCurrencyINR(getPrice("normal", interval)))}
-            </button>
-          )}
         </div>
       </section>
 
