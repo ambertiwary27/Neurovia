@@ -579,8 +579,8 @@ export const mr: TranslationDictionary = {
       title: "आम्ही तुमच्या कुटुंबाच्या मदतीसाठी सदैव तयार आहोत.",
       subtitle: "सेटअप, डॉक्टर पडताळणी, भाषा सहाय्य किंवा गोपनीयता विनंत्यांसाठी संपर्क साधा.",
       cards: [
-        { title: "सामान्य आणि कौटुंबिक सहाय्य", description: "नोंदणी, स्मरणपत्रे, कुटुंब जोडणी किंवा भाषा सेटिंग्जबाबत मदत.", emailLabel: "support@neurovia.care" },
-        { title: "डेटा गोपनीयता आणि विलोपन कक्ष", description: "डेटा निर्यात, संमती प्रश्न किंवा कायमचे खाते हटवण्याची विनंती.", emailLabel: "privacy@neurovia.care" },
+        { title: "सामान्य आणि कौटुंबिक सहाय्य", description: "नोंदणी, स्मरणपत्रे, कुटुंब जोडणी किंवा भाषा सेटिंग्जबाबत मदत.", emailLabel: "neurovia2707@gmail.com" },
+        { title: "डेटा गोपनीयता आणि विलोपन कक्ष", description: "डेटा निर्यात, संमती प्रश्न किंवा कायमचे खाते हटवण्याची विनंती.", emailLabel: "neurovia2707@gmail.com" },
         { title: "डॉक्टर आणि रुग्णालय कक्ष", description: "न्यूरोलॉजिस्ट आणि क्लिनिक पडताळणीसाठी संपर्क.", emailLabel: "clinical@neurovia.care" },
       ],
       responseNotice: "सामान्य प्रतिसाद वेळ: कामकाजाच्या दिवसांत 24 तासांच्या आत.",
@@ -619,7 +619,7 @@ export const mr: TranslationDictionary = {
             { lead: "कायमचे हटवणे:", text: "विनंती केल्यावर DPDP नियमांनुसार सर्व नोंदी, फोटो व स्थान माहिती कायमची पुसली जाते." },
           ],
         },
-        { heading: "6. गोपनीयता कक्षाशी संपर्क", paragraphs: ["डेटा संरक्षण प्रश्नांसाठी privacy@neurovia.care वर संपर्क साधा."] },
+        { heading: "6. गोपनीयता कक्षाशी संपर्क", paragraphs: ["डेटा संरक्षण प्रश्नांसाठी neurovia2707@gmail.com वर संपर्क साधा."] },
       ],
       returnHome: "मुख्य पृष्ठावर परत जा",
     },
@@ -646,7 +646,7 @@ export const mr: TranslationDictionary = {
         { heading: "3. 7-दिवसांची परतावा मुदत", paragraphs: ["खरेदीपासून 7 दिवसांच्या आत पूर्ण परताव्यासाठी पात्र."] },
         { heading: "4. परतावा प्रक्रिया वेळ", paragraphs: ["मंजूर परतावा Razorpay द्वारे 5 ते 7 कामकाजाच्या दिवसांत खात्यात जमा होतो."] },
       ],
-      contactEmailNote: "परताव्यासाठी support@neurovia.care वर ईमेल आणि पेमेंट ID पाठवा.",
+      contactEmailNote: "परताव्यासाठी neurovia2707@gmail.com वर ईमेल आणि पेमेंट ID पाठवा.",
       returnHome: "मुख्य पृष्ठावर परत जा",
     },
     deleteAccount: {

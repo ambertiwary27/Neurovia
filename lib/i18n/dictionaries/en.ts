@@ -635,8 +635,8 @@ export const en: TranslationDictionary = {
       title: "We are here to support your family.",
       subtitle: "Reach out with questions about setting up your care space, doctor verification, language support, or privacy requests.",
       cards: [
-        { title: "General & Family Support", description: "Help with onboarding, daily reminders, family linking, or language settings.", emailLabel: "support@neurovia.care" },
-        { title: "Data Privacy & Erasure Desk", description: "Account export, consent inquiries, or permanent deletion requests.", emailLabel: "privacy@neurovia.care" },
+        { title: "General & Family Support", description: "Help with onboarding, daily reminders, family linking, or language settings.", emailLabel: "neurovia2707@gmail.com" },
+        { title: "Data Privacy & Erasure Desk", description: "Account export, consent inquiries, or permanent deletion requests.", emailLabel: "neurovia2707@gmail.com" },
         { title: "Clinician & Hospital Desk", description: "Verification for neurologists, clinics, and memory care institutions.", emailLabel: "clinical@neurovia.care" },
       ],
       responseNotice: "Typical response time: within 24 hours on working days.",
@@ -694,7 +694,7 @@ export const en: TranslationDictionary = {
         },
         {
           heading: "6. Contacting the Data Privacy Desk",
-          paragraphs: ["For questions about data protection, privacy rights, or data deletion, contact our privacy desk at privacy@neurovia.care."],
+          paragraphs: ["For questions about data protection, privacy rights, or data deletion, contact our privacy desk at neurovia2707@gmail.com."],
         },
       ],
       returnHome: "Return to home page",
@@ -743,7 +743,7 @@ export const en: TranslationDictionary = {
         { heading: "3. 7-Day Unconditional Refund Window", paragraphs: ["If you subscribe to the Lite or Pro plan and decide that Neurovia is not the right fit for your family, or if you encounter any difficulty using the features, you are eligible for a full refund within 7 days of purchase."] },
         { heading: "4. Refund Processing Timeline", paragraphs: ["Approved refunds are initiated immediately through our Razorpay payment processor. The funds typically reflect in your original payment source (UPI account, debit card, or credit card) within 5 to 7 business days depending on your bank's processing schedule."] },
       ],
-      contactEmailNote: "To request a refund, contact our support team at support@neurovia.care with your registered email and payment ID.",
+      contactEmailNote: "To request a refund, contact our support team at neurovia2707@gmail.com with your registered email and payment ID.",
       returnHome: "Return to home page",
     },
     deleteAccount: {

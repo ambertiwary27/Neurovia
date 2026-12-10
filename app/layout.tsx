@@ -15,7 +15,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://neurovia-care.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://www.neurovia-care.in"),
   title: {
     default: "Neurovia — Cognitive care, together",
     template: "%s | Neurovia",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     title: "Neurovia — Cognitive Care, Together",
     description:
       "Private reminders, gentle cognitive activities, and supportive caregiver coordination.",
-    url: "https://neurovia-care.vercel.app",
+    url: "https://www.neurovia-care.in",
     siteName: "Neurovia",
     locale: "en_IN",
     type: "website",

@@ -1,7 +1,9 @@
 const { app, BrowserWindow, shell } = require("electron");
 
-const APP_URL = "https://neurovia-care.vercel.app";
+const APP_URL = "https://www.neurovia-care.in";
 const ALLOWED_HOSTS = new Set([
+  "neurovia-care.in",
+  "www.neurovia-care.in",
   "neurovia-care.vercel.app",
   "neurovia-amber2707.vercel.app",
 ]);

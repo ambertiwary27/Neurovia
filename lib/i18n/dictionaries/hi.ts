@@ -615,8 +615,8 @@ export const hi: TranslationDictionary = {
       title: "हम आपके परिवार की सहायता के लिए यहाँ हैं।",
       subtitle: "देखभाल स्थान सेटअप, डॉक्टर सत्यापन, भाषा सहायता या गोपनीयता अनुरोधों से जुड़े प्रश्नों के लिए संपर्क करें।",
       cards: [
-        { title: "सामान्य और पारिवारिक सहायता", description: "ऑनबोर्डिंग, दैनिक रिमाइंडर, परिवार जोड़ने या भाषा सेटिंग में सहायता।", emailLabel: "support@neurovia.care" },
-        { title: "डेटा गोपनीयता और विलोपन डेस्क", description: "खाता निर्यात, सहमति प्रश्न या स्थायी खाता हटाने का अनुरोध।", emailLabel: "privacy@neurovia.care" },
+        { title: "सामान्य और पारिवारिक सहायता", description: "ऑनबोर्डिंग, दैनिक रिमाइंडर, परिवार जोड़ने या भाषा सेटिंग में सहायता।", emailLabel: "neurovia2707@gmail.com" },
+        { title: "डेटा गोपनीयता और विलोपन डेस्क", description: "खाता निर्यात, सहमति प्रश्न या स्थायी खाता हटाने का अनुरोध।", emailLabel: "neurovia2707@gmail.com" },
         { title: "चिकित्सक और अस्पताल डेस्क", description: "न्यूरोलॉजिस्ट, क्लिनिक और स्मृति देखभाल संस्थानों के लिए सत्यापन।", emailLabel: "clinical@neurovia.care" },
       ],
       responseNotice: "सामान्य उत्तर समय: कार्यदिवसों में 24 घंटे के भीतर।",
@@ -674,7 +674,7 @@ export const hi: TranslationDictionary = {
         },
         {
           heading: "6. डेटा गोपनीयता डेस्क से संपर्क करें",
-          paragraphs: ["डेटा संरक्षण या विलोपन प्रश्नों के लिए privacy@neurovia.care पर संपर्क करें।"],
+          paragraphs: ["डेटा संरक्षण या विलोपन प्रश्नों के लिए neurovia2707@gmail.com पर संपर्क करें।"],
         },
       ],
       returnHome: "होम पृष्ठ पर लौटें",
@@ -702,7 +702,7 @@ export const hi: TranslationDictionary = {
         { heading: "3. 7-दिन की बिना शर्त रिफंड अवधि", paragraphs: ["यदि आप लाइट या प्रो प्लान लेते हैं और 7 दिनों के भीतर रिफंड चाहते हैं, तो आप पूर्ण रिफंड के पात्र हैं।"] },
         { heading: "4. रिफंड प्रक्रिया समय-सीमा", paragraphs: ["स्वीकृत रिफंड Razorpay के माध्यम से तुरंत शुरू किए जाते हैं और आपके बैंक के अनुसार 5 से 7 कार्यदिवसों में मूल भुगतान माध्यम में दिखते हैं।"] },
       ],
-      contactEmailNote: "रिफंड अनुरोध के लिए अपने पंजीकृत ईमेल और भुगतान ID के साथ support@neurovia.care पर लिखें।",
+      contactEmailNote: "रिफंड अनुरोध के लिए अपने पंजीकृत ईमेल और भुगतान ID के साथ neurovia2707@gmail.com पर लिखें।",
       returnHome: "होम पृष्ठ पर लौटें",
     },
     deleteAccount: {

@@ -498,8 +498,8 @@ export const kha: TranslationDictionary = {
       title: "Ngi don hangne ban kyrshan ïa ka ïing jong phi.",
       subtitle: "Kren bad ngi lada phi don jingkylli shaphang ka setup, doktor verification, ka ktien ne ka privacy.",
       cards: [
-        { title: "Jingïarap Ka Ïing & General Support", description: "Jingïarap ha ka onboarding, jingpynkynmaw, family linking ne ktien.", emailLabel: "support@neurovia.care" },
-        { title: "Data Privacy & Deletion Desk", description: "Jingexport data, consent ne jingpynduh account junom.", emailLabel: "privacy@neurovia.care" },
+        { title: "Jingïarap Ka Ïing & General Support", description: "Jingïarap ha ka onboarding, jingpynkynmaw, family linking ne ktien.", emailLabel: "neurovia2707@gmail.com" },
+        { title: "Data Privacy & Deletion Desk", description: "Jingexport data, consent ne jingpynduh account junom.", emailLabel: "neurovia2707@gmail.com" },
         { title: "Clinician & Hospital Desk", description: "Jingpynshisha na ka bynta ki neurologist bad ki clinic.", emailLabel: "clinical@neurovia.care" },
       ],
       responseNotice: "Ka por jubab: hapoh 24 kynta ha ki sngi treikam.",
@@ -517,7 +517,7 @@ export const kha: TranslationDictionary = {
         { heading: "3. Ki Data Ba Ngi Lum", paragraphs: [], bullets: [{ lead: "Account:", text: "Email bad cryptographic token; ngim ju buh password." }, { lead: "Cognitive Telemetry:", text: "Ka por ïalehkai bad ki score man ka sngi." }, { lead: "Location:", text: "Coordinates tang na ka bynta safety zone ne SOS." }, { lead: "Care Circle:", text: "Ki phone number ba phi ai na ka bynta SMS/WhatsApp." }, { lead: "Payments:", text: "Razorpay tokens; ngim ju ioh card number ne UPI PIN." }] },
         { heading: "4. Jingkhang & Jingmynjur Doktor", paragraphs: ["Baroh ki record ki shah iada da RLS. U doktor um lah ban peit haduh:", "Address ïing bad personal phone ki rieh na u doktor."], ordered: ["U doktor u hap shah pynshisha.", "Ka ïing ka hap mynjur ïa u doktor ha Care Circle."] },
         { heading: "5. Ki Hok Jong Phi", paragraphs: ["Man ka ïing ka bat ïa ka jinglongtrai:"], bullets: [{ lead: "Export:", text: "Download JSON baroh da uwei u click." }, { lead: "Pynduh Junom:", text: "Baroh ki record kin shah weng junom katkum ka DPDP." }] },
-        { heading: "6. Contact Privacy Desk", paragraphs: ["Thoh sha privacy@neurovia.care na ka bynta ki jingkylli data."] },
+        { heading: "6. Contact Privacy Desk", paragraphs: ["Thoh sha neurovia2707@gmail.com na ka bynta ki jingkylli data."] },
       ],
       returnHome: "Phai sha home page",
     },
@@ -544,7 +544,7 @@ export const kha: TranslationDictionary = {
         { heading: "3. 7-Sngi Ka Jingphai Pisa", paragraphs: ["Phi lah ban pan bai phai pura hapoh 7 sngi naduh ba thied."] },
         { heading: "4. Ka Por Pynphai Pisa", paragraphs: ["Razorpay kan pynphai sha ka account jong phi hapoh 5 haduh 7 sngi treikam."] },
       ],
-      contactEmailNote: "Thoh sha support@neurovia.care bad payment ID na ka bynta refund.",
+      contactEmailNote: "Thoh sha neurovia2707@gmail.com bad payment ID na ka bynta refund.",
       returnHome: "Phai sha home page",
     },
     deleteAccount: {
