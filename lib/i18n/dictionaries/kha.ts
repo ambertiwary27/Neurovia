@@ -517,7 +517,7 @@ export const kha: TranslationDictionary = {
         { heading: "3. Ki Data Ba Ngi Lum", paragraphs: [], bullets: [{ lead: "Account:", text: "Email bad cryptographic token; ngim ju buh password." }, { lead: "Cognitive Telemetry:", text: "Ka por ïalehkai bad ki score man ka sngi." }, { lead: "Location:", text: "Coordinates tang na ka bynta safety zone ne SOS." }, { lead: "Care Circle:", text: "Ki phone number ba phi ai na ka bynta SMS/WhatsApp." }, { lead: "Payments:", text: "Razorpay tokens; ngim ju ioh card number ne UPI PIN." }] },
         { heading: "4. Jingkhang & Jingmynjur Doktor", paragraphs: ["Baroh ki record ki shah iada da RLS. U doktor um lah ban peit haduh:", "Address ïing bad personal phone ki rieh na u doktor."], ordered: ["U doktor u hap shah pynshisha.", "Ka ïing ka hap mynjur ïa u doktor ha Care Circle."] },
         { heading: "5. Ki Hok Jong Phi", paragraphs: ["Man ka ïing ka bat ïa ka jinglongtrai:"], bullets: [{ lead: "Export:", text: "Download JSON baroh da uwei u click." }, { lead: "Pynduh Junom:", text: "Baroh ki record kin shah weng junom katkum ka DPDP." }] },
-        { heading: "6. Contact Privacy Desk", paragraphs: ["Thoh sha neurovia2707@gmail.com na ka bynta ki jingkylli data."] },
+        { heading: "6. Grievance Officer, Processors & Retention", paragraphs: ["Grievance Officer: Amber Kumar Tiwary — thoh sha neurovia2707@gmail.com na ka bynta ki jingkylli data ne pynduh account (jubab hapoh 48 kynta, pynbeit hapoh 30 sngi).", "Ki provider ba pyndonkam: Supabase, Vercel, Razorpay, Resend, bad Cloudflare Turnstile.", "Ynda pynduh account, ki data baroh ki jah mar mar."] },
       ],
       returnHome: "Phai sha home page",
     },
