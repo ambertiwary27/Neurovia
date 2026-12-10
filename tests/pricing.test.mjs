@@ -9,31 +9,31 @@ import {
   CORE_GAMES,
 } from "../lib/pricing.ts";
 
-test("PRICING_PLANS defines Normal tier at 1 rupee for monthly and yearly", () => {
+test("PRICING_PLANS defines Normal tier at 49/mo and 399/yr", () => {
   const normal = PRICING_PLANS.normal;
   assert.equal(normal.id, "normal");
-  assert.equal(normal.monthlyPrice, 1);
-  assert.equal(normal.yearlyPrice, 1);
-  assert.equal(getPrice("normal", "monthly"), 1);
-  assert.equal(getPrice("normal", "yearly"), 1);
+  assert.equal(normal.monthlyPrice, 49);
+  assert.equal(normal.yearlyPrice, 399);
+  assert.equal(getPrice("normal", "monthly"), 49);
+  assert.equal(getPrice("normal", "yearly"), 399);
 });
 
-test("PRICING_PLANS defines Lite tier at 2/mo and 3/yr", () => {
+test("PRICING_PLANS defines Lite tier at 199/mo and 1499/yr", () => {
   const lite = PRICING_PLANS.lite;
   assert.equal(lite.id, "lite");
-  assert.equal(lite.monthlyPrice, 2);
-  assert.equal(lite.yearlyPrice, 3);
-  assert.equal(getPrice("lite", "monthly"), 2);
-  assert.equal(getPrice("lite", "yearly"), 3);
+  assert.equal(lite.monthlyPrice, 199);
+  assert.equal(lite.yearlyPrice, 1499);
+  assert.equal(getPrice("lite", "monthly"), 199);
+  assert.equal(getPrice("lite", "yearly"), 1499);
 });
 
-test("PRICING_PLANS defines Pro tier at 3/mo and 4/yr", () => {
+test("PRICING_PLANS defines Pro tier at 299/mo and 2399/yr", () => {
   const pro = PRICING_PLANS.pro;
   assert.equal(pro.id, "pro");
-  assert.equal(pro.monthlyPrice, 3);
-  assert.equal(pro.yearlyPrice, 4);
-  assert.equal(getPrice("pro", "monthly"), 3);
-  assert.equal(getPrice("pro", "yearly"), 4);
+  assert.equal(pro.monthlyPrice, 299);
+  assert.equal(pro.yearlyPrice, 2399);
+  assert.equal(getPrice("pro", "monthly"), 299);
+  assert.equal(getPrice("pro", "yearly"), 2399);
 });
 
 test("formatINR formats prices in Indian Rupees currency format", () => {
@@ -68,7 +68,7 @@ test("unsubscribed users (tier=none) cannot use any features", () => {
   assert.equal(canAccessFeature("doctor_portal", "none").allowed, false);
 });
 
-test("Normal tier users (₹1) can only use core games and basic features", () => {
+test("Normal tier users (₹49) can only use core games and basic features", () => {
   assert.equal(canAccessFeature("game_core", "normal").allowed, true);
   assert.equal(canAccessFeature("memories_basic", "normal").allowed, true);
   assert.equal(canAccessFeature("sos_manual", "normal").allowed, true);

@@ -3505,7 +3505,7 @@ function Landing({
             }}
           >
             <Sparkles style={{ width: 14, height: 14, color: "#857159" }} />
-            <span>{dict.nav.upgradePlan} (₹1)</span>
+            <span>{dict.nav.upgradePlan} (₹49)</span>
           </a>
           <label className="language">
             <Languages />
@@ -3680,7 +3680,7 @@ function Landing({
               </p>
               <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
-                  <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹1</span>
+                  <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹49</span>
                   <span style={{ fontSize: "13px", color: "#786b59" }}>{pr.perMonth}</span>
                 </div>
                 <div style={{ fontSize: "11px", color: "#786b59", marginTop: "2px" }}>{pr.normalPriceDesc}</div>
@@ -3773,10 +3773,10 @@ function Landing({
                 </p>
                 <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
                   <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
-                    <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹2</span>
+                    <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹199</span>
                     <span style={{ fontSize: "13px", color: "#786b59" }}>{pr.perMonth}</span>
                   </div>
-                  <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹3 {pr.homeTiersAnnualNote}</div>
+                  <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹1,499 {pr.homeTiersAnnualNote}</div>
                 </div>
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
                   {pr.liteFeatures.slice(0, 4).map((feat) => (
@@ -3850,10 +3850,10 @@ function Landing({
               </p>
               <div style={{ borderTop: "1px solid #eee8dc", paddingTop: "14px", marginBottom: "18px" }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
-                  <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹3</span>
+                  <span style={{ fontFamily: "Georgia, serif", fontSize: "36px", fontWeight: 800, color: "#29231d" }}>₹299</span>
                   <span style={{ fontSize: "13px", color: "#786b59" }}>{pr.perMonth}</span>
                 </div>
-                <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹4 {pr.homeTiersAnnualNote}</div>
+                <div style={{ fontSize: "11px", color: "#5c4e3f", marginTop: "2px" }}>₹2,399 {pr.homeTiersAnnualNote}</div>
               </div>
               <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "12px", color: "#524433", display: "flex", flexDirection: "column", gap: "8px" }}>
                 {pr.proFeatures.slice(0, 5).map((feat) => (

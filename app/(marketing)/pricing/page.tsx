@@ -142,11 +142,11 @@ const comparisonFeatures = [
 const faqs = [
   {
     q: "Can I try Neurovia before paying?",
-    a: "Yes. Basic memory tools, simple reminders, and manual SOS are accessible for all registered families under the Normal tier (₹1). You can upgrade to Lite or Pro whenever you need adaptive games, automated boundary alerts, or clinical summaries.",
+    a: "Yes. Basic memory tools, simple reminders, and manual SOS are accessible for all registered families under the Normal tier (₹49). You can upgrade to Lite or Pro whenever you need adaptive games, automated boundary alerts, or clinical summaries.",
   },
   {
     q: "How does the annual billing discount work?",
-    a: "When you select annual billing, you pay for the entire year upfront at a discounted rate (e.g. ₹3/year for Lite instead of ₹2/month, or ₹4/year for Pro instead of ₹3/month).",
+    a: "When you select annual billing, you pay for the entire year upfront at a discounted rate (e.g. ₹1,499/year for Lite instead of ₹199/month, or ₹2,399/year for Pro instead of ₹299/month).",
   },
   {
     q: "Where does my payment go?",
@@ -157,8 +157,8 @@ const faqs = [
     a: "We accept all major Indian payment methods: UPI (Google Pay, PhonePe, Paytm, BHIM), Indian RuPay/Visa/MasterCard Debit & Credit cards, and NetBanking across 50+ banks.",
   },
   {
-    q: "Why is the Normal tier ₹1?",
-    a: "The ₹1 nominal token fee verifies the digital identity of the registered care account, preventing automated spam bots while keeping essential cognitive exercises accessible to every family.",
+    q: "Why is the Normal tier ₹49?",
+    a: "The ₹49 nominal token fee verifies the digital identity of the registered care account, preventing automated spam bots while keeping essential cognitive exercises accessible to every family.",
   },
   {
     q: "Can I cancel or change plans anytime?",
