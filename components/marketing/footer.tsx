@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { getMarketingContent } from "@/content/marketing";
 import { useTranslation } from "@/lib/i18n";
+import { ShareNeuroviaButton } from "@/components/marketing/share-button";
 
 export function MarketingFooter() {
   const { lang, dict } = useTranslation();
@@ -29,13 +30,14 @@ export function MarketingFooter() {
           <p className="text-lg sm:text-xl max-w-xl mx-auto leading-relaxed text-slate-300">
             {closing.subheadline}
           </p>
-          <div className="pt-4">
+          <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/auth?mode=signup"
               className="marketing-btn-primary text-[1.1875rem] sm:text-xl px-8 py-3.5 inline-flex items-center justify-center font-bold"
             >
               {closing.primaryCta}
             </Link>
+            <ShareNeuroviaButton />
           </div>
         </div>
       </section>
