@@ -498,8 +498,8 @@ export const nag: TranslationDictionary = {
       title: "Ami khan apuni laga family ke help koribole ase.",
       subtitle: "Setup, doctor verify, bhasha help nohoile privacy request nimite contact koribi.",
       cards: [
-        { title: "Family & General Support", description: "Setup, reminder, linking nohoile bhasha help.", emailLabel: "support@neurovia.care" },
-        { title: "Data Privacy & Delete Desk", description: "Data export nohoile account permanently delete.", emailLabel: "privacy@neurovia.care" },
+        { title: "Family & General Support", description: "Setup, reminder, linking nohoile bhasha help.", emailLabel: "neurovia2707@gmail.com" },
+        { title: "Data Privacy & Delete Desk", description: "Data export nohoile account permanently delete.", emailLabel: "neurovia2707@gmail.com" },
         { title: "Doctor & Hospital Desk", description: "Neurologist aru clinic verify.", emailLabel: "clinical@neurovia.care" },
       ],
       responseNotice: "Reply time: kaam din te 24 ghanta bhitor.",
@@ -517,7 +517,7 @@ export const nag: TranslationDictionary = {
         { heading: "3. Ki Data Rakhe", paragraphs: [], bullets: [{ lead: "Account:", text: "Email aru token; password save nokore." }, { lead: "Cognitive Data:", text: "Game time aru daily log." }, { lead: "Location:", text: "Safety zone aru SOS nimite coordinates." }, { lead: "Contacts:", text: "SMS/WhatsApp nimite diya numbers." }, { lead: "Payment:", text: "Razorpay tokens; card number ba UPI PIN save nokore." }] },
         { heading: "4. Doctor Access", paragraphs: ["Sob data RLS te locked thake. Dui condition chara doctor sabo napare:", "Ghor address aru phone doctor pora lukai rakhe."], ordered: ["Doctor verify hoise hobo lage.", "Family doctor link approve koribole lage."] },
         { heading: "5. Apuni Laga Adhikar", paragraphs: ["Sob data laga malik apuni:"], bullets: [{ lead: "Export:", text: "1 click te JSON download koribo." }, { lead: "Delete:", text: "Request korile DPDP rules hisab sob delete hoijabo." }] },
-        { heading: "6. Contact", paragraphs: ["Data privacy nimite privacy@neurovia.care te likhibi."] },
+        { heading: "6. Contact", paragraphs: ["Data privacy nimite neurovia2707@gmail.com te likhibi."] },
       ],
       returnHome: "Home te wapas jai",
     },
@@ -544,7 +544,7 @@ export const nag: TranslationDictionary = {
         { heading: "3. 7-Din Refund", paragraphs: ["Kina laga 7 din bhitor pura refund pabo."] },
         { heading: "4. Refund Time", paragraphs: ["Razorpay pora 5-7 kaam din te account wapas ahibo."] },
       ],
-      contactEmailNote: "Refund nimite payment ID logot support@neurovia.care te email koribi.",
+      contactEmailNote: "Refund nimite payment ID logot neurovia2707@gmail.com te email koribi.",
       returnHome: "Home te wapas jai",
     },
     deleteAccount: {

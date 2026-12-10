@@ -57,10 +57,10 @@ export function DeleteAccountView() {
               <span className="text-xs font-bold text-sky uppercase tracking-wide">{d.deskEmailLabel}</span>
               <p className="text-lg font-bold text-ink">
                 <a
-                  href="mailto:privacy@neurovia.care?subject=Account%20Deletion%20Request"
+                  href="mailto:neurovia2707@gmail.com?subject=Account%20Deletion%20Request"
                   className="text-accent underline hover:text-accent-hover"
                 >
-                  privacy@neurovia.care
+                  neurovia2707@gmail.com
                 </a>
               </p>
             </div>

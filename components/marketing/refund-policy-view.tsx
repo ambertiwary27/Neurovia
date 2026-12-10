@@ -35,10 +35,10 @@ export function RefundPolicyView() {
               <p className="text-ink-soft">
                 {r.contactEmailNote}{" "}
                 <a
-                  href="mailto:support@neurovia.care"
+                  href="mailto:neurovia2707@gmail.com"
                   className="font-bold text-accent underline hover:text-accent-hover"
                 >
-                  support@neurovia.care
+                  neurovia2707@gmail.com
                 </a>
               </p>
             )}

@@ -2,7 +2,7 @@ export const dynamic = "force-static";
 
 export function GET() {
   const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "https://neurovia-care.vercel.app"
+    process.env.NEXT_PUBLIC_APP_URL || "https://www.neurovia-care.in"
   ).replace(/\/$/, "");
 
   const body = [

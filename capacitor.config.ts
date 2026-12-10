@@ -9,7 +9,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * To switch target URL, set CAPACITOR_SERVER_URL before syncing:
  *   CAPACITOR_SERVER_URL=https://neurovia-care.vercel.app npx cap copy
  */
-const serverUrl = process.env.CAPACITOR_SERVER_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://neurovia-care.vercel.app';
+const serverUrl = process.env.CAPACITOR_SERVER_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://www.neurovia-care.in';
 
 const config: CapacitorConfig = {
   appId: 'com.neurovia.app',
@@ -20,6 +20,8 @@ const config: CapacitorConfig = {
     cleartext: false,
     androidScheme: 'https',
     allowNavigation: [
+      'neurovia-care.in',
+      'www.neurovia-care.in',
       'neurovia-care.vercel.app',
       'neurovia-amber2707.vercel.app',
       '*.razorpay.com',
