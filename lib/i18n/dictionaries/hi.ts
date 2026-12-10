@@ -482,6 +482,8 @@ export const hi: TranslationDictionary = {
       termsLink: "सेवा की शर्तें",
       refundLink: "रिफंड नीति",
       deleteAccountLink: "खाता हटाएँ",
+      shareBtn: "परिवार के साथ साझा करें",
+      shareText: "Neurovia — 9 भारतीय भाषाओं में दैनिक रिमाइंडर, इमरजेंसी कार्ड और पारिवारिक सुरक्षा के लिए देखभाल साथी: https://www.neurovia-care.in",
     },
     consentBanner: {
       ariaLabel: "गोपनीयता और कुकीज़",

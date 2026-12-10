@@ -445,6 +445,8 @@ export interface TranslationDictionary {
       termsLink: string;
       refundLink: string;
       deleteAccountLink: string;
+      shareBtn: string;
+      shareText: string;
     };
     consentBanner: {
       ariaLabel: string;

@@ -482,6 +482,8 @@ export const en: TranslationDictionary = {
       termsLink: "Terms of Service",
       refundLink: "Refund Policy",
       deleteAccountLink: "Delete Account",
+      shareBtn: "Share with a family",
+      shareText: "Neurovia — cognitive care companion for reminders, emergency card, and family safety in 9 Indian languages: https://www.neurovia-care.in",
     },
     consentBanner: {
       ariaLabel: "Privacy and cookies",
