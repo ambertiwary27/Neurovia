@@ -286,7 +286,7 @@ export const en: TranslationDictionary = {
     liteName: "Lite",
     liteSubtitle: "Family Peace of Mind",
     liteTagline: "Full adaptive cognitive exercises and automated safety alerts.",
-    litePriceDesc: "₹1,990/yr (Annual billing)",
+    litePriceDesc: "₹1,499/yr (Annual billing)",
     liteCta: "Upgrade to Lite (₹199) →",
     liteFeatures: [
       "All 12 Adaptive Cognitive Games",
@@ -298,7 +298,7 @@ export const en: TranslationDictionary = {
     proName: "Pro",
     proSubtitle: "Clinical & Telehealth",
     proTagline: "Complete neurocognitive telemetry, doctor collaboration, and ML insights.",
-    proPriceDesc: "₹2,990/yr (Annual billing)",
+    proPriceDesc: "₹2,399/yr (Annual billing)",
     proCta: "Upgrade to Pro (₹299) →",
     proFeatures: [
       "Everything in Lite plan",
@@ -337,7 +337,7 @@ export const en: TranslationDictionary = {
     faqTitle: "Frequently Asked Questions",
     faqs: [
       { q: "Can I try Neurovia before paying?", a: "Yes. Basic memory tools, simple reminders, and manual SOS are accessible for all registered families under the Normal tier (₹49). You can upgrade to Lite or Pro whenever you need adaptive games, automated boundary alerts, or clinical summaries." },
-      { q: "How does the annual billing discount work?", a: "When you select annual billing, you pay for the entire year upfront at a discounted rate (e.g. ₹1,990/year for Lite instead of ₹199/month, or ₹2,990/year for Pro instead of ₹299/month)." },
+      { q: "How does the annual billing discount work?", a: "When you select annual billing, you pay for the entire year upfront at a discounted rate (e.g. ₹1,499/year for Lite instead of ₹199/month, or ₹2,399/year for Pro instead of ₹299/month)." },
       { q: "Where does my payment go?", a: "All payments are processed securely through Razorpay and settled directly into the platform's registered Indian bank account via NEFT/IMPS settlement." },
       { q: "Which payment methods are supported?", a: "We accept all major Indian payment methods: UPI (Google Pay, PhonePe, Paytm, BHIM), Indian RuPay/Visa/MasterCard Debit & Credit cards, and NetBanking across 50+ banks." },
       { q: "Why is the Normal tier ₹49?", a: "The ₹49 nominal token fee verifies the digital identity of the registered care account, preventing automated spam bots while keeping essential cognitive exercises accessible to every family." },
@@ -718,7 +718,7 @@ export const en: TranslationDictionary = {
         {
           heading: "3. Subscription Terms and Payments",
           paragraphs: [
-            "Neurovia provides subscription plans for families (Lite at ₹199/month or ₹1,990/year; Pro at ₹299/month or ₹2,990/year) and a basic verification tier. Subscriptions are billed in advance on a fixed interval basis and are processed securely through Razorpay.",
+            "Neurovia provides subscription plans for families (Lite at ₹199/month or ₹1,499/year; Pro at ₹299/month or ₹2,399/year) and a basic verification tier. Subscriptions are billed in advance on a fixed interval basis and are processed securely through Razorpay.",
             "You may cancel your subscription renewal at any time. When cancelled, access continues through the end of the current paid billing cycle.",
           ],
         },

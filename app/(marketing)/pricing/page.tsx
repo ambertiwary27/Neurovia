@@ -146,7 +146,7 @@ const faqs = [
   },
   {
     q: "How does the annual billing discount work?",
-    a: "When you select annual billing, you pay for the entire year upfront at a discounted rate (e.g. ₹1,990/year for Lite instead of ₹199/month, or ₹2,990/year for Pro instead of ₹299/month).",
+    a: "When you select annual billing, you pay for the entire year upfront at a discounted rate (e.g. ₹1,499/year for Lite instead of ₹199/month, or ₹2,399/year for Pro instead of ₹299/month).",
   },
   {
     q: "Where does my payment go?",

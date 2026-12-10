@@ -9,31 +9,31 @@ import {
   CORE_GAMES,
 } from "../lib/pricing.ts";
 
-test("PRICING_PLANS defines Normal tier at 49/mo and 490/yr", () => {
+test("PRICING_PLANS defines Normal tier at 49/mo and 399/yr", () => {
   const normal = PRICING_PLANS.normal;
   assert.equal(normal.id, "normal");
   assert.equal(normal.monthlyPrice, 49);
-  assert.equal(normal.yearlyPrice, 490);
+  assert.equal(normal.yearlyPrice, 399);
   assert.equal(getPrice("normal", "monthly"), 49);
-  assert.equal(getPrice("normal", "yearly"), 490);
+  assert.equal(getPrice("normal", "yearly"), 399);
 });
 
-test("PRICING_PLANS defines Lite tier at 199/mo and 1990/yr", () => {
+test("PRICING_PLANS defines Lite tier at 199/mo and 1499/yr", () => {
   const lite = PRICING_PLANS.lite;
   assert.equal(lite.id, "lite");
   assert.equal(lite.monthlyPrice, 199);
-  assert.equal(lite.yearlyPrice, 1990);
+  assert.equal(lite.yearlyPrice, 1499);
   assert.equal(getPrice("lite", "monthly"), 199);
-  assert.equal(getPrice("lite", "yearly"), 1990);
+  assert.equal(getPrice("lite", "yearly"), 1499);
 });
 
-test("PRICING_PLANS defines Pro tier at 299/mo and 2990/yr", () => {
+test("PRICING_PLANS defines Pro tier at 299/mo and 2399/yr", () => {
   const pro = PRICING_PLANS.pro;
   assert.equal(pro.id, "pro");
   assert.equal(pro.monthlyPrice, 299);
-  assert.equal(pro.yearlyPrice, 2990);
+  assert.equal(pro.yearlyPrice, 2399);
   assert.equal(getPrice("pro", "monthly"), 299);
-  assert.equal(getPrice("pro", "yearly"), 2990);
+  assert.equal(getPrice("pro", "yearly"), 2399);
 });
 
 test("formatINR formats prices in Indian Rupees currency format", () => {

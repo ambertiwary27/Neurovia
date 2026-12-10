@@ -37,7 +37,7 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
     badge: "Token Access",
     tagline: "Essential cognitive wellness & verified basic safety.",
     monthlyPrice: 49, // ₹49 / month
-    yearlyPrice: 490,  // ₹490 / year
+    yearlyPrice: 399,  // ₹399 / year
     features: [
       { text: "3 Core Cognitive Games (Color Recall, Word Scramble, Sound Match)", included: true },
       { text: "Up to 5 Autobiographical Memories & Photo Cards", included: true },
@@ -67,7 +67,7 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
     badge: "Family Peace of Mind",
     tagline: "Full adaptive cognitive exercises and automated safety alerts.",
     monthlyPrice: 199,     // ₹199 / month
-    yearlyPrice: 1990,      // ₹1,990 / year
+    yearlyPrice: 1499,      // ₹1,499 / year
     popular: true,
     features: [
       { text: "All 12 Adaptive Cognitive Games with AI Difficulty Progression", included: true, highlight: true },
@@ -98,7 +98,7 @@ export const PRICING_PLANS: Record<PlanTier, PlanConfig> = {
     badge: "Clinical & Telehealth",
     tagline: "Complete neurocognitive telemetry, doctor collaboration, and ML insights.",
     monthlyPrice: 299,     // ₹299 / month
-    yearlyPrice: 2990,      // ₹2,990 / year
+    yearlyPrice: 2399,      // ₹2,399 / year
     features: [
       { text: "Everything included in the Lite plan", included: true, highlight: true },
       { text: "Cognitive Trend Insights with Longitudinal Regression Slopes", included: true, highlight: true },
