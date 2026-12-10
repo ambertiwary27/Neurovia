@@ -21,7 +21,10 @@ class Statement {
   bind(...values: unknown[]) { return new Statement(this.sql, this.query, values); }
   async all<T = Record<string, unknown>>() {
     let index = 0;
-    const query = this.query.replace(/\?/g, () => `$${++index}`).replace(/MAX\(game_progress.best_score,excluded.best_score\)/g, "GREATEST(game_progress.best_score,excluded.best_score)");
+    const query = this.query
+      .replace(/\?(\d+)/g, (_match, num) => `$${num}`)
+      .replace(/\?/g, () => `$${++index}`)
+      .replace(/MAX\(game_progress.best_score,excluded.best_score\)/g, "GREATEST(game_progress.best_score,excluded.best_score)");
     const rows = await this.sql.unsafe(query, this.values as never[]);
     return { results: rows as T[] };
   }

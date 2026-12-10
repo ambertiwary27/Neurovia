@@ -1022,7 +1022,7 @@ async function handlePOST(request: Request) {
       await env.DB.prepare("UPDATE reminders SET completed=1 WHERE id=?").bind(id).run();
       await env.DB.prepare(
         `INSERT INTO reminder_events (reminder_id, patient_email, due_at, status, acted_at)
-         VALUES (?, ?, ?, 'done', ?)
+         VALUES (?, ?, ?, 'done', ?::timestamptz)
          ON CONFLICT (reminder_id, due_at) DO UPDATE
          SET status='done',
              acted_at=LEAST(COALESCE(reminder_events.acted_at, excluded.acted_at), excluded.acted_at)`
