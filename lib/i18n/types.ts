@@ -625,6 +625,27 @@ export interface TranslationDictionary {
       verifiedNeurologistBadge: string;
       manageCircleBtn: string;
     };
+    founders: {
+      badge: string;
+      sectionTitle: string;
+      sectionSubtitle: string;
+      amberName: string;
+      amberRole: string;
+      amberBio: string;
+      simranName: string;
+      simranRole: string;
+      simranBio: string;
+      linkedinLabel: string;
+      viewFoundersPage: string;
+      footerLink: string;
+      pageBadge: string;
+      pageTitle: string;
+      pageSubtitle: string;
+      missionTitle: string;
+      missionBody: string;
+      backHome: string;
+      backOverview: string;
+    };
   };
   dashboard: {
     featureTile: {

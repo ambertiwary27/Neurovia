@@ -7,6 +7,7 @@ import { getMarketingContent } from "@/content/marketing";
 import { useTranslation, setLanguageCookie, Language } from "@/lib/i18n";
 import { ArrowRightIcon, CheckIcon } from "@/components/marketing/icons";
 import { CaregiverFeaturePill } from "@/components/marketing/floating-swatches";
+import { FoundersSection } from "@/components/marketing/founders-section";
 
 export function MarketingHomeView() {
   const { lang, dict } = useTranslation();
@@ -472,6 +473,9 @@ export function MarketingHomeView() {
           </div>
         </div>
       </section>
+
+      {/* 10. FOUNDERS & LEADERSHIP */}
+      <FoundersSection />
     </div>
   );
 }

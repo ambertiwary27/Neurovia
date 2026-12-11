@@ -17,16 +17,44 @@ export default function MarketingLayout({
     "@graph": [
       {
         "@type": "Organization",
-        name: "Neurovia Care",
-        url: "https://www.neurovia-care.in",
+        "@id": "https://www.neurovia-care.in/#organization",
+        name: "Neurovia",
+        url: "https://www.neurovia-care.in/",
+        logo: "https://www.neurovia-care.in/neurovia-icon-512.png",
+        description:
+          "Cognitive care platform for people living with memory loss, family caregivers, and clinicians, offering gentle daily reminders, adaptive cognitive exercises, familiar voice vault, and location safety.",
         email: "neurovia2707@gmail.com",
+        sameAs: ["https://www.linkedin.com/company/neurovia-care/"],
+        founder: [
+          { "@id": "https://www.neurovia-care.in/founder#amber-kumar-tiwary" },
+          { "@id": "https://www.neurovia-care.in/founder#simran-kumari" },
+        ],
+      },
+      {
+        "@type": "Person",
+        "@id": "https://www.neurovia-care.in/founder#amber-kumar-tiwary",
+        name: "Amber Kumar Tiwary",
+        jobTitle: "Founder",
+        url: "https://www.neurovia-care.in/founder",
+        worksFor: { "@id": "https://www.neurovia-care.in/#organization" },
+        sameAs: ["https://in.linkedin.com/in/amber-kumar-tiwary-074b8a2b0"],
+      },
+      {
+        "@type": "Person",
+        "@id": "https://www.neurovia-care.in/founder#simran-kumari",
+        name: "Simran Kumari",
+        jobTitle: "Co-Founder",
+        url: "https://www.neurovia-care.in/founder",
+        worksFor: { "@id": "https://www.neurovia-care.in/#organization" },
+        sameAs: ["https://www.linkedin.com/in/simran-kumari-2aa755353/"],
       },
       {
         "@type": "SoftwareApplication",
         name: "Neurovia",
         applicationCategory: "LifestyleApplication",
         operatingSystem: "Web, Android, macOS",
-        url: "https://www.neurovia-care.in",
+        url: "https://www.neurovia-care.in/",
+        publisher: { "@id": "https://www.neurovia-care.in/#organization" },
         inLanguage: ["en", "hi", "as", "bn", "kha", "mni", "nag", "ta", "mr"],
         description:
           "Cognitive care companion for people living with memory loss, family caregivers, and doctors, with reminders, emergency card, family vault, and safety zones.",
