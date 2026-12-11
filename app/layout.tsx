@@ -55,8 +55,13 @@ export const metadata: Metadata = {
     follow: true,
   },
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/neurovia-icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/neurovia-icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/neurovia-icon-192.png",
+    apple: "/neurovia-icon-192.png",
   },
 };
 
@@ -76,7 +81,7 @@ export default async function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Neurovia" />
-        <link rel="apple-touch-icon" href="/neurovia-icon-192.svg" />
+        <link rel="apple-touch-icon" href="/neurovia-icon-192.png" />
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
