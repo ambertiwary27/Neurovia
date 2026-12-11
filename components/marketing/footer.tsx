@@ -73,6 +73,12 @@ export function MarketingFooter() {
                   {link.label}
                 </Link>
               ))}
+              <Link
+                href="/founder"
+                className="hover:text-accent min-h-[48px] inline-flex items-center transition-colors"
+              >
+                {dict.marketing.founders.footerLink}
+              </Link>
             </nav>
           </div>
 
