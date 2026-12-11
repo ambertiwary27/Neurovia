@@ -29,6 +29,9 @@ export default function MarketingLayout({
           { "@id": "https://www.neurovia-care.in/founder#amber-kumar-tiwary" },
           { "@id": "https://www.neurovia-care.in/founder#simran-kumari" },
         ],
+        member: [
+          { "@id": "https://www.neurovia-care.in/founder#nikhil-choudhary" },
+        ],
       },
       {
         "@type": "Person",
@@ -47,6 +50,14 @@ export default function MarketingLayout({
         url: "https://www.neurovia-care.in/founder",
         worksFor: { "@id": "https://www.neurovia-care.in/#organization" },
         sameAs: ["https://www.linkedin.com/in/simran-kumari-2aa755353/"],
+      },
+      {
+        "@type": "Person",
+        "@id": "https://www.neurovia-care.in/founder#nikhil-choudhary",
+        name: "Nikhil Choudhary",
+        jobTitle: "Founding Member",
+        url: "https://www.neurovia-care.in/founder",
+        worksFor: { "@id": "https://www.neurovia-care.in/#organization" },
       },
       {
         "@type": "SoftwareApplication",
