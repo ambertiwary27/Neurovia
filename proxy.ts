@@ -9,12 +9,47 @@ function isRateLimitedRoute(pathname: string, request: NextRequest): boolean {
     request.headers.get("purpose") === "prefetch";
   if (isPrefetch) return false;
 
+  const isReadMethod = request.method === "GET" || request.method === "HEAD";
+  if (pathname === "/" && isReadMethod) return false;
+  if (pathname.startsWith("/auth") && isReadMethod) return false;
+
   return (
-    pathname === "/" ||
     pathname.startsWith("/auth") ||
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/api/")
   );
+}
+
+function buildRateLimitHtml(message: string, retryAfterSeconds: number): string {
+  const safeSeconds = Math.max(1, Math.min(300, Math.round(retryAfterSeconds || 15)));
+  const escapedMessage = message
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="refresh" content="${safeSeconds}" />
+  <title>Please wait — Neurovia</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #FDFDFE; color: #0F2A44; padding: 24px; }
+    .card { max-width: 440px; width: 100%; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 20px; padding: 32px; box-shadow: 0 10px 30px rgba(15, 42, 68, 0.06); text-align: center; }
+    h1 { font-size: 20px; margin: 0 0 10px; }
+    p { font-size: 15px; line-height: 1.55; color: #475569; margin: 0 0 20px; }
+    a { display: inline-block; background: #E8250E; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 14px; padding: 11px 22px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Taking a quick breather</h1>
+    <p>${escapedMessage}</p>
+    <a href="">Try again</a>
+  </div>
+</body>
+</html>`;
 }
 
 export async function proxy(request: NextRequest) {
@@ -111,11 +146,14 @@ export async function proxy(request: NextRequest) {
       }
 
       return new NextResponse(
-        rateLimitResult.error || "Too many requests. Please try again later.",
+        buildRateLimitHtml(
+          rateLimitResult.error || "Too many requests. Please try again later.",
+          rateLimitResult.retryAfter ?? 15
+        ),
         {
           status: 429,
           headers: {
-            "Content-Type": "text/plain",
+            "Content-Type": "text/html; charset=utf-8",
             ...rateLimitResult.headers,
             [cspHeaderName]: cspHeader,
           },
