@@ -533,9 +533,13 @@ export default function AuthPage() {
     <main className="auth-page">
       <section className="auth-story">
         <Link href="/" className="auth-brand">
-          <span>
-            <Brain />
-          </span>
+          <img
+            src="/neurovia-icon-192.png"
+            alt=""
+            width={32}
+            height={32}
+            className="w-8 h-8 rounded-lg"
+          />
           <b>{dict.common.appName}</b>
         </Link>
         <div>

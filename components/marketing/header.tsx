@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { getMarketingContent } from "@/content/marketing";
 import { useTranslation } from "@/lib/i18n";
@@ -51,8 +52,15 @@ export function MarketingHeader({ currentPath = "/" }: HeaderProps) {
         {/* Brand */}
         <Link
           href="/"
-          className="text-2xl font-bold text-ink tracking-tight hover:opacity-95 transition min-h-[48px] inline-flex items-center gap-1.5 group"
+          className="text-2xl font-bold text-ink tracking-tight hover:opacity-95 transition min-h-[48px] inline-flex items-center gap-2.5 group"
         >
+          <Image
+            src="/neurovia-icon-192.png"
+            alt=""
+            width={32}
+            height={32}
+            className="w-8 h-8 rounded-lg shadow-xs"
+          />
           <span>{t.brand}</span>
           <span className="w-2 h-2 rounded-full bg-accent inline-block mb-1 group-hover:scale-125 transition-transform" />
         </Link>

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { getMarketingContent } from "@/content/marketing";
 import { useTranslation } from "@/lib/i18n";
@@ -49,8 +50,15 @@ export function MarketingFooter() {
             <div>
               <Link
                 href="/"
-                className="text-xl font-bold text-ink inline-flex items-center gap-1 hover:opacity-90 transition"
+                className="text-xl font-bold text-ink inline-flex items-center gap-2 hover:opacity-90 transition"
               >
+                <Image
+                  src="/neurovia-icon-192.png"
+                  alt=""
+                  width={28}
+                  height={28}
+                  className="w-7 h-7 rounded-lg shadow-xs"
+                />
                 <span>{dict.common.appName}</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block mb-0.5" />
               </Link>

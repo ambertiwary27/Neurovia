@@ -93,9 +93,13 @@ export function AppNavDrawer({
         <SheetHeader className="p-5 pb-4 border-b border-[var(--line)] bg-[var(--surface-soft)] text-left">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[var(--accent)] text-white flex items-center justify-center font-serif font-black text-lg shadow-sm">
-                N
-              </div>
+              <img
+                src="/neurovia-icon-192.png"
+                alt=""
+                width={32}
+                height={32}
+                className="w-8 h-8 rounded-xl shadow-sm"
+              />
               <span className="font-serif font-bold text-xl tracking-tight text-[var(--ink)]">
                 {dict.common.appName}
               </span>
