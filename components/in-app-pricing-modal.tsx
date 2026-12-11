@@ -77,6 +77,7 @@ export function InAppPricingModal({
   const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [trialEligible, setTrialEligible] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -85,8 +86,20 @@ export function InAppPricingModal({
       if (activeInterval) {
         setInterval(activeInterval);
       }
+      if (activeTier === "none") {
+        const headers: Record<string, string> = {};
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        fetch("/api/subscription/status", { headers, credentials: "include", cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d && typeof d.trialEligible === "boolean") {
+              setTrialEligible(d.trialEligible);
+            }
+          })
+          .catch(() => {});
+      }
     }
-  }, [open, activeInterval]);
+  }, [open, activeInterval, activeTier, token]);
 
   if (!open) return null;
 
@@ -96,14 +109,40 @@ export function InAppPricingModal({
     setSuccessMsg(null);
 
     try {
-      await loadRazorpay();
-
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
       if (token) {
         headers["Authorization"] = `Bearer ${token}`;
       }
+
+      if (planId === "normal" && trialEligible && activeTier === "none") {
+        const trialRes = await fetch("/api/subscription/trial", {
+          method: "POST",
+          headers,
+          credentials: "include",
+        });
+        const trialData = await trialRes.json().catch(() => ({}));
+        if (!trialRes.ok) {
+          throw new Error(trialData.error ? translateError(trialData.error) : p.errInitOrder);
+        }
+        const activatedSub: UserSubscription = {
+          tier: "normal",
+          interval: "monthly",
+          expiresAt: trialData.expiresAt,
+        };
+        saveStoredSubscription(activatedSub);
+        window.dispatchEvent(new Event("storage"));
+        onSubscriptionUpdated(activatedSub);
+        setTrialEligible(false);
+        setSuccessMsg(`${planMap.normal.name} (7-Day Free Trial) — ${p.activeOnAccount}`);
+        setTimeout(() => {
+          onOpenChange(false);
+        }, 1800);
+        return;
+      }
+
+      await loadRazorpay();
 
       // 1. Create Order
       const orderRes = await fetch("/api/subscription/create-order", {
@@ -439,7 +478,11 @@ export function InAppPricingModal({
                         </>
                       ) : (
                         <>
-                          <span>{locPlan.cta.replace(/₹[\d,]+/, formatCurrencyINR(price))}</span>
+                          <span>
+                            {pId === "normal" && trialEligible && activeTier === "none"
+                              ? "Start 7-Day Free Trial"
+                              : locPlan.cta.replace(/₹[\d,]+/, formatCurrencyINR(price))}
+                          </span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </>
                       )}
