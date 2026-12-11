@@ -635,6 +635,9 @@ export interface TranslationDictionary {
       simranName: string;
       simranRole: string;
       simranBio: string;
+      nikhilName: string;
+      nikhilRole: string;
+      nikhilBio: string;
       linkedinLabel: string;
       viewFoundersPage: string;
       footerLink: string;

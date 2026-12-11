@@ -21,6 +21,13 @@ export const FOUNDER_PROFILES = [
     dotClass: "bg-accent",
     linkedinUrl: "https://www.linkedin.com/in/simran-kumari-2aa755353/",
   },
+  {
+    id: "nikhil-choudhary",
+    initials: "NC",
+    accentClass: "bg-slate-100 text-navy border-slate-200",
+    dotClass: "bg-navy",
+    linkedinUrl: null,
+  },
 ] as const;
 
 export function FoundersSection({ showPageLink = true }: { showPageLink?: boolean }) {
@@ -39,6 +46,12 @@ export function FoundersSection({ showPageLink = true }: { showPageLink?: boolea
       name: f.simranName,
       role: f.simranRole,
       bio: f.simranBio,
+    },
+    {
+      ...FOUNDER_PROFILES[2],
+      name: f.nikhilName,
+      role: f.nikhilRole,
+      bio: f.nikhilBio,
     },
   ];
 
@@ -75,7 +88,7 @@ export function FoundersSection({ showPageLink = true }: { showPageLink?: boolea
           ) : null}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
           {profiles.map((person) => (
             <article
               key={person.id}
@@ -104,17 +117,19 @@ export function FoundersSection({ showPageLink = true }: { showPageLink?: boolea
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-slate-100">
-                <a
-                  href={person.linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-accent transition-colors"
-                >
-                  <span>{f.linkedinLabel}</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </a>
-              </div>
+              {person.linkedinUrl ? (
+                <div className="pt-4 border-t border-slate-100">
+                  <a
+                    href={person.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-accent transition-colors"
+                  >
+                    <span>{f.linkedinLabel}</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </a>
+                </div>
+              ) : null}
             </article>
           ))}
         </div>
