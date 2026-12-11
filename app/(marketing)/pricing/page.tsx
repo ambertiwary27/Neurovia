@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  PRICING_PLANS,
   BillingInterval,
   PlanTier,
   UserSubscription,
@@ -70,110 +69,6 @@ declare global {
   }
 }
 
-const comparisonFeatures = [
-  {
-    name: "Cognitive Memory & Word Games",
-    normal: "3 Core games",
-    lite: "All 12 adaptive games",
-    pro: "All 12 adaptive games",
-  },
-  {
-    name: "Adaptive Difficulty Tuning",
-    normal: "Standard baseline",
-    lite: "50 Dynamic levels",
-    pro: "50 Dynamic levels",
-  },
-  {
-    name: "Family Vault (Photos & Voice)",
-    normal: "5 Photo cards",
-    lite: "Unlimited uploads & audio",
-    pro: "Unlimited uploads & audio",
-  },
-  {
-    name: "Location Safety Zone & Alerts",
-    normal: "Manual SOS only",
-    lite: "Automated SMS & WhatsApp",
-    pro: "Automated SMS & WhatsApp",
-  },
-  {
-    name: "Spoken Voice Prompts & Languages",
-    normal: "English & Hindi",
-    lite: "9 Supported languages",
-    pro: "9 Supported languages",
-  },
-  {
-    name: "Care Circle Access",
-    normal: "Up to 2 caregivers",
-    lite: "Up to 3 caregivers",
-    pro: "Unlimited family + verified clinicians",
-  },
-  {
-    name: "Clinical CDR Trajectory Engine",
-    normal: "—",
-    lite: "—",
-    pro: "Included",
-  },
-  {
-    name: "Explainable Trend Factors",
-    normal: "—",
-    lite: "—",
-    pro: "Included",
-  },
-  {
-    name: "Doctor-Ready PDF Summaries",
-    normal: "—",
-    lite: "—",
-    pro: "1-Click PDF export",
-  },
-  {
-    name: "Caregiver Burnout Check-ins",
-    normal: "—",
-    lite: "—",
-    pro: "Monthly wellness assessments",
-  },
-  {
-    name: "Support Channel",
-    normal: "Community FAQ",
-    lite: "Standard email assistance",
-    pro: "Priority response from care specialists",
-  },
-];
-
-const faqs = [
-  {
-    q: "Can I try Neurovia before paying?",
-    a: "Yes. Basic memory tools, simple reminders, and manual SOS are accessible for all registered families under the Normal tier (₹49). You can upgrade to Lite or Pro whenever you need adaptive games, automated boundary alerts, or clinical summaries.",
-  },
-  {
-    q: "How does the annual billing discount work?",
-    a: "When you select annual billing, you pay for the entire year upfront at a discounted rate (e.g. ₹1,499/year for Lite instead of ₹199/month, or ₹2,399/year for Pro instead of ₹299/month).",
-  },
-  {
-    q: "Where does my payment go?",
-    a: "All payments are processed securely through Razorpay and settled directly into the platform's registered Indian bank account via NEFT/IMPS settlement.",
-  },
-  {
-    q: "Which payment methods are supported?",
-    a: "We accept all major Indian payment methods: UPI (Google Pay, PhonePe, Paytm, BHIM), Indian RuPay/Visa/MasterCard Debit & Credit cards, and NetBanking across 50+ banks.",
-  },
-  {
-    q: "Why is the Normal tier ₹49?",
-    a: "The ₹49 nominal token fee verifies the digital identity of the registered care account, preventing automated spam bots while keeping essential cognitive exercises accessible to every family.",
-  },
-  {
-    q: "Can I cancel or change plans anytime?",
-    a: "Yes. You can cancel anytime directly from your dashboard or switch between Monthly and Yearly billing. Your existing memory records and gameplay logs are never deleted upon tier change.",
-  },
-  {
-    q: "Can other family members use the app without paying separately?",
-    a: "Yes. Subscriptions apply to the family care circle. Once one caregiver subscribes, all linked family members and the person with memory loss access the covered features without extra charges.",
-  },
-  {
-    q: "How do cancellations and refunds work?",
-    a: "You can cancel anytime directly from your dashboard. We offer a full 14-day refund on initial subscriptions with no complicated questions.",
-  },
-];
-
 const loadRazorpay = (): Promise<boolean> => {
   return new Promise((resolve) => {
     if (typeof window === "undefined") return resolve(false);
@@ -231,36 +126,58 @@ export default function PricingPage() {
   const router = useRouter();
   const { dict, formatDate, translateError, formatCurrencyINR } = useTranslation();
   const p = dict.pricing;
-  const planCopy: Record<
-    PlanTier,
-    { name: string; badge: string; tagline: string; cta: string; features: string[] }
-  > = {
-    normal: {
-      name: p.normalName,
-      badge: p.normalSubtitle,
-      tagline: p.normalTagline,
-      cta: p.normalCta,
-      features: p.normalFeatures,
-    },
-    lite: {
-      name: p.liteName,
-      badge: p.liteSubtitle,
-      tagline: p.liteTagline,
-      cta: p.liteCta,
-      features: p.liteFeatures,
-    },
-    pro: {
-      name: p.proName,
-      badge: p.proSubtitle,
-      tagline: p.proTagline,
-      cta: p.proCta,
-      features: p.proFeatures,
-    },
-  };
+  const planCopy = useMemo<
+    Record<
+      PlanTier,
+      { name: string; badge: string; tagline: string; cta: string; features: string[] }
+    >
+  >(
+    () => ({
+      normal: {
+        name: p.normalName,
+        badge: p.normalSubtitle,
+        tagline: p.normalTagline,
+        cta: p.normalCta,
+        features: p.normalFeatures,
+      },
+      lite: {
+        name: p.liteName,
+        badge: p.liteSubtitle,
+        tagline: p.liteTagline,
+        cta: p.liteCta,
+        features: p.liteFeatures,
+      },
+      pro: {
+        name: p.proName,
+        badge: p.proSubtitle,
+        tagline: p.proTagline,
+        cta: p.proCta,
+        features: p.proFeatures,
+      },
+    }),
+    [
+      p.normalName,
+      p.normalSubtitle,
+      p.normalTagline,
+      p.normalCta,
+      p.normalFeatures,
+      p.liteName,
+      p.liteSubtitle,
+      p.liteTagline,
+      p.liteCta,
+      p.liteFeatures,
+      p.proName,
+      p.proSubtitle,
+      p.proTagline,
+      p.proCta,
+      p.proFeatures,
+    ]
+  );
   const [interval, setInterval] = useState<BillingInterval>("monthly");
   const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [trialEligible, setTrialEligible] = useState(true);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [simulatedModal, setSimulatedModal] = useState<{
     planId: PlanTier;
@@ -414,6 +331,9 @@ export default function PricingPage() {
         if (res.ok) {
           const data = await res.json();
           setIsAuthenticated(true);
+          if (typeof data.trialEligible === "boolean") {
+            setTrialEligible(data.trialEligible);
+          }
           if (data.subscription) {
             const sub: UserSubscription = {
               tier: data.subscription.tier,
@@ -475,6 +395,36 @@ export default function PricingPage() {
       const token = auth.token;
       if (!token) {
         redirectToAuthForPricing(planId, interval);
+        return;
+      }
+
+      // 7-day free trial is exclusively available for first-time Normal plan users
+      if (planId === "normal" && trialEligible && !activeSubscription) {
+        const trialRes = await fetch("/api/subscription/trial", {
+          method: "POST",
+          headers,
+          credentials: "include",
+        });
+        const trialData = await trialRes.json().catch(() => ({}));
+        if (!trialRes.ok) {
+          throw new Error(trialData.error ? translateError(trialData.error) : p.errInitOrder);
+        }
+        const trialSub: UserSubscription = {
+          tier: "normal",
+          interval: "monthly",
+          expiresAt: trialData.expiresAt,
+        };
+        saveStoredSubscription(trialSub);
+        window.dispatchEvent(new Event("storage"));
+        setActiveSubscription(trialSub);
+        setTrialEligible(false);
+        setSuccessNotice(
+          `${planCopy.normal.name} (7-Day Free Trial) — ${p.activeOnAccount}`
+        );
+        if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = setTimeout(() => {
+          router.push("/dashboard?subscription=activated");
+        }, 1500);
         return;
       }
 
@@ -687,12 +637,15 @@ export default function PricingPage() {
               activeSubscription?.tier === planId &&
               activeSubscription?.interval === interval;
 
+            const isNormalTrialAvailable =
+              planId === "normal" && trialEligible && !activeSubscription;
+
             return (
               <div
                 key={planId}
-                className={`p-8 sm:p-10 rounded-3xl border transition-all duration-300 ${
+                className={`p-8 sm:p-10 rounded-3xl border transition-shadow duration-200 ${
                   isLite
-                    ? "bg-gradient-to-b from-white via-white to-sky-50 border-2 border-sky ring-4 ring-sky/10 shadow-xl shadow-sky/10"
+                    ? "bg-gradient-to-b from-white via-white to-sky-50 border-2 border-sky shadow-lg shadow-sky/10"
                     : "bg-white border-slate-200 hover:border-slate-300 shadow-sm hover:shadow-md"
                 } flex flex-col justify-between space-y-8`}
               >
@@ -709,15 +662,24 @@ export default function PricingPage() {
                         <span className="w-2 h-2 rounded-full bg-sky" />
                         {p.recommendedBadge}
                       </span>
+                    ) : isNormalTrialAvailable ? (
+                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-900 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 flex items-center gap-1.5 self-start sm:self-auto shrink-0">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        7-Day Free Trial
+                      </span>
                     ) : null}
                   </div>
 
                   <div className="pt-2">
                     <span className="text-4xl font-extrabold text-ink tabular-nums">
-                      {formatCurrencyINR(price)}
+                      {isNormalTrialAvailable ? formatCurrencyINR(0) : formatCurrencyINR(price)}
                     </span>
                     <span className="text-sm text-ink-soft ml-2 font-medium">
-                      {interval === "yearly" ? p.perYear : p.perMonth}
+                      {isNormalTrialAvailable
+                        ? `for 7 days · then ${formatCurrencyINR(price)} ${interval === "yearly" ? p.perYear : p.perMonth}`
+                        : interval === "yearly"
+                          ? p.perYear
+                          : p.perMonth}
                     </span>
                   </div>
 
@@ -765,7 +727,9 @@ export default function PricingPage() {
                         ? p.openingGateway
                         : verifying
                           ? dict.common.loading
-                          : localizedPlan.cta.replace(/₹[\d,]+/, formatCurrencyINR(price))}
+                          : isNormalTrialAvailable
+                            ? "Start 7-Day Free Trial →"
+                            : localizedPlan.cta.replace(/₹[\d,]+/, formatCurrencyINR(price))}
                     </button>
                   )}
                 </div>
@@ -883,7 +847,7 @@ export default function PricingPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
         >
           <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6 animate-fadeIn">
             <div className="space-y-2">

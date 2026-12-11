@@ -108,16 +108,30 @@ export async function activateCapturedPayment(
       return;
     }
 
-    // 3. Extend from existing active subscription end if later than now
+    // 3. If switching plans or billing intervals, supersede previous own active plans so the switch takes effect immediately.
+    // Only extend current_period_end when renewing the exact same plan_id and interval.
     const existingActive = await sql`
-      SELECT current_period_end
+      SELECT id, plan_id, interval, current_period_end
       FROM subscriptions
       WHERE user_id = ${userId}::uuid AND status = 'active' AND current_period_end > now()
-      ORDER BY current_period_end DESC LIMIT 1
+      ORDER BY current_period_end DESC
     `;
 
+    const isSamePlanRenewal =
+      existingActive.length > 0 &&
+      existingActive[0].plan_id === planId &&
+      existingActive[0].interval === interval;
+
+    if (existingActive.length > 0 && !isSamePlanRenewal) {
+      await sql`
+        UPDATE subscriptions
+        SET status = 'cancelled', updated_at = now()
+        WHERE user_id = ${userId}::uuid AND status = 'active'
+      `;
+    }
+
     const baseTime =
-      existingActive.length > 0 && new Date(existingActive[0].current_period_end as string) > now
+      isSamePlanRenewal && new Date(existingActive[0].current_period_end as string) > now
         ? new Date(existingActive[0].current_period_end as string)
         : now;
 
@@ -238,6 +252,47 @@ export async function reconcilePendingRazorpayOrders(userId: string): Promise<vo
       // Best-effort reconciliation; ignore transient Razorpay errors
     }
   }
+}
+
+export async function isUserEligibleForNormalTrial(userId: string): Promise<boolean> {
+  const rows = await systemTransaction(async (sql) => {
+    return await sql`
+      SELECT 1 FROM subscriptions
+      WHERE user_id = ${userId}::uuid
+      LIMIT 1
+    `;
+  });
+  return rows.length === 0;
+}
+
+export async function activateNormalFreeTrial(userId: string): Promise<{
+  activatedAt: string;
+  expiresAt: string;
+}> {
+  const now = new Date();
+  const activatedAt = now.toISOString();
+  const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+  await systemTransaction(async (sql) => {
+    const existing = await sql`
+      SELECT 1 FROM subscriptions
+      WHERE user_id = ${userId}::uuid
+      LIMIT 1
+    `;
+    if (existing.length > 0) {
+      throw new Error("TRIAL_ALREADY_USED");
+    }
+
+    await sql`
+      INSERT INTO subscriptions (
+        user_id, plan_id, interval, status, current_period_start, current_period_end, payment_id
+      ) VALUES (
+        ${userId}::uuid, 'normal', 'monthly', 'active', ${activatedAt}, ${expiresAt}, NULL
+      )
+    `;
+  });
+
+  return { activatedAt, expiresAt };
 }
 
 export interface EffectiveSubscriptionInfo {
