@@ -90,7 +90,6 @@ export function SettingsDialog({
   const [activeTab, setActiveTab] = useState<"appearance" | "language" | "plan" | "logout">("appearance");
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [languageChanging, setLanguageChanging] = useState(false);
   const [accountAction, setAccountAction] = useState<null | "deactivate" | "delete">(null);
   const [accountBusy, setAccountBusy] = useState(false);
   const [accountError, setAccountError] = useState<string | null>(null);
@@ -107,14 +106,9 @@ export function SettingsDialog({
   const planPrice = activeTier !== "none" ? getPrice(activeTier, billingInterval) : 0;
   const intervalLabel = billingInterval === "yearly" ? p.yearly : p.monthly;
 
-  const handleSelectLanguage = async (langId: string) => {
-    if (langId === currentLanguage || languageChanging) return;
-    setLanguageChanging(true);
-    try {
-      await onLanguageChange(langId);
-    } finally {
-      setLanguageChanging(false);
-    }
+  const handleSelectLanguage = (langId: string) => {
+    if (langId === currentLanguage) return;
+    void Promise.resolve(onLanguageChange(langId)).catch(() => {});
   };
 
   const handleConfirmLogout = async () => {
@@ -343,7 +337,6 @@ export function SettingsDialog({
                     <button
                       key={lang.id}
                       type="button"
-                      disabled={languageChanging}
                       onClick={() => handleSelectLanguage(lang.id)}
                       className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                         isSelected
