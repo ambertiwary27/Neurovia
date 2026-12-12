@@ -3024,14 +3024,14 @@ export default function NeuroviaApp({
         onLowDataChange={handleLowDataChange}
         currentLanguage={language}
         languages={languages}
-        onLanguageChange={async (newLang) => {
+        onLanguageChange={(newLang) => {
           setLanguage(newLang);
-          await post({
+          void post({
             action: "profile",
             role: state.profile.role,
             language: newLang,
             consent: true,
-          });
+          }).catch(() => {});
         }}
         activeTier={activeTier}
         activeInterval={activeInterval}
